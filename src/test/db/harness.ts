@@ -92,6 +92,8 @@ export const PENDING_IN_ORDER = [
   "db/pending/P4-01-platform-dashboard.sql",
   "db/pending/P4-02-school-dashboard.sql",
   "db/pending/P4-04-learner-dashboard.sql",
+  "db/pending/P4-05-parent-dashboard.sql",
+  "db/pending/P4-06-timetable.sql",
   "db/pending/P4-07-notifications.sql",
   "db/pending/P5-01-resource-library.sql",
 ];

@@ -24,6 +24,12 @@ import {
   type DemoNotification,
   type DemoNotificationPref,
 } from "./demo-notification-data";
+import {
+  demoTimetable,
+  type DemoCalendarEvent,
+  type DemoLessonCancellation,
+  type DemoSlot,
+} from "./demo-timetable-data";
 
 export type DemoRole = Extract<
   PlatformRole,
@@ -255,7 +261,7 @@ export interface DemoTeaching {
 }
 
 export interface DemoState {
-  version: 10;
+  version: 11;
   users: DemoUser[];
   schools: DemoSchool[];
   memberships: DemoMembership[];
@@ -288,6 +294,10 @@ export interface DemoState {
   /** P5-01: the resource library. */
   resources: DemoResource[];
   resourceFolders: DemoResourceFolder[];
+  /** P4-06: recurring lessons, single-date cancellations and the school calendar. */
+  timetableSlots: DemoSlot[];
+  lessonCancellations: DemoLessonCancellation[];
+  calendarEvents: DemoCalendarEvent[];
   nextId: number;
 }
 
@@ -448,7 +458,7 @@ const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).t
 export function createDemoSeed(): DemoState {
   auditId = 0;
   return {
-    version: 10,
+    version: 11,
     users: [
       user(PLATFORM, "Thandi Nkosi", "thandi.nkosi", ["platform_admin"], { mfaFactors: 1 }),
       user(HEAD, "Lerato Mokoena", "lerato.mokoena", [], {
@@ -729,6 +739,7 @@ export function createDemoSeed(): DemoState {
     teaching: demoTeaching(),
     ...demoNotifications(),
     ...demoResources(),
+    ...demoTimetable(),
     nextId: 100,
   };
 }

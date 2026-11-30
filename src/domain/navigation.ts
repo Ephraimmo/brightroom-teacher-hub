@@ -119,6 +119,7 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
       icon: "resources",
       phone: false,
     },
+    { id: "timetable", label: "Timetable", to: "/school/timetable", icon: "timetable", phone: false },
     { id: "notices", label: "Notices", to: "/school/notices", icon: "notices", phone: false },
     { id: "settings", label: "Settings", to: "/school/settings", icon: "settings", phone: false },
   ],
@@ -126,8 +127,12 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
     { id: "home", label: "Home", to: "/learn", icon: "home" },
     { id: "profile", label: "My profile", to: "/learn/profile", icon: "learners" },
     { id: "resources", label: "Resources", to: "/learn/resources", icon: "resources" },
+    { id: "timetable", label: "Timetable", to: "/learn/timetable", icon: "timetable" },
   ],
-  parent: [{ id: "home", label: "Home", to: "/family", icon: "home" }],
+  parent: [
+    { id: "home", label: "Home", to: "/family", icon: "home" },
+    { id: "timetable", label: "Timetable", to: "/family/timetable", icon: "timetable" },
+  ],
 };
 
 export function navigationFor(role: PlatformRole): readonly NavItem[] {

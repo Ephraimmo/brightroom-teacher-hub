@@ -3161,6 +3161,129 @@
   font-weight: 650;
 }
 
+/* Resource library (P5-01) */
+.resource-toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(140px, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.resource-search {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.resource-search > .form-field,
+.resource-search > div:first-child {
+  flex: 1 1 auto;
+}
+
+form.workspace-panel.resource-search {
+  margin-bottom: 14px;
+}
+
+.resource-archived-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.resource-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.resource-actions + .form-message,
+.resource-actions ~ .workspace-panel {
+  margin-bottom: 14px;
+}
+
+.resource-items {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.resource-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.resource-item:last-child {
+  border-bottom: 0;
+}
+
+.resource-item-main {
+  display: grid;
+  flex: 1 1 280px;
+  gap: 3px;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.resource-meta {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.resource-desc {
+  font-size: 13px;
+}
+
+.resource-item-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.inline-icon {
+  display: inline;
+  width: 12px;
+  height: 12px;
+  vertical-align: -1px;
+}
+
+.resource-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.resource-form > .form-field:last-of-type,
+.resource-form > .form-message,
+.resource-form-actions {
+  grid-column: 1 / -1;
+}
+
+.resource-form-actions {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 880px) {
+  .resource-toolbar,
+  .resource-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Learner dashboard (P4-04) */
 .learn-term {
   display: grid;
@@ -3554,4 +3677,253 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+/* Timetable and calendar (P4-06) */
+.timetable-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.timetable-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.timetable-events {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.timetable-events li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.timetable-events span {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.timetable-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timetable-days > li {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.timetable-days > li.is-today {
+  border-color: var(--primary);
+}
+
+.timetable-days h3,
+.timetable-grid-day h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.timetable-days ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timetable-none {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.lesson-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--muted);
+}
+
+.lesson-time {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.lesson-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lesson-body strong {
+  font-size: 13px;
+}
+
+.lesson-body small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.lesson-card.is-cancelled .lesson-time,
+.lesson-card.is-cancelled .lesson-body strong {
+  text-decoration: line-through;
+}
+
+.lesson-cancelled {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+
+.lesson-cancel-form {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.lesson-cancel-form div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.timetable-admin {
+  display: grid;
+  gap: 18px;
+}
+
+.timetable-class-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.timetable-class-picker select,
+.timetable-form select {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+}
+
+.timetable-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.timetable-grid-day {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.timetable-slot {
+  display: grid;
+  gap: 2px;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--muted);
+  font-size: 13px;
+}
+
+.timetable-slot small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.timetable-slot-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.timetable-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.timetable-form h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.timetable-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.timetable-form-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.timetable-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.calendar-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.calendar-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.calendar-list li:first-child {
+  border-top: 0;
+}
+
+.calendar-list li > div {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 2px;
+}
+
+.calendar-list small {
+  color: var(--muted-foreground);
+  font-size: 11px;
 }

@@ -196,6 +196,27 @@ test("a learner sees only their own subjects", async ({ page }) => {
   await expect(list.getByText("Physical Sciences")).toHaveCount(0);
 });
 
+test("a teacher adds a resource that their learners can then see", async ({ page }) => {
+  await exploreAs(page, "Teacher");
+  await page.goto("/teach/resources");
+  await page.getByRole("button", { name: "Add a resource" }).click();
+  const editor = page.getByRole("region", { name: "Add a resource" });
+  await editor.getByLabel(/Title/).fill("Exponents practice");
+  await editor.getByLabel(/Grade and subject/).selectOption("G09|MATH");
+  await editor.getByRole("button", { name: "Add resource" }).click();
+  await expect(page.getByText("Exponents practice added.")).toBeVisible();
+
+  await page
+    .getByRole("region", { name: "Demo mode" })
+    .getByRole("link", { name: "Switch role" })
+    .click();
+  await page.getByRole("link", { name: "Explore as Learner" }).click();
+  await page.goto("/learn/resources");
+  const maths = page.getByRole("region", { name: "Mathematics" });
+  await expect(maths.getByRole("listitem", { name: "Exponents practice" })).toBeVisible();
+  await expect(page.getByText("Algebra worksheet memo")).toHaveCount(0);
+});
+
 test("a school admin offers a subject in another grade", async ({ page }) => {
   await exploreAs(page, "School admin");
   await page.goto("/school/subjects");
@@ -247,4 +268,15 @@ test("a parent opens a child's profile and sees only their own link", async ({ p
   await expect(page.getByRole("region", { name: "Attendance" })).toContainText(
     "Nothing recorded yet",
   );
+});
+
+test("a parent switches between children on the family dashboard", async ({ page }) => {
+  await exploreAs(page, "Parent");
+  const dashboard = page.getByRole("region", { name: "Child dashboard" });
+  await expect(
+    dashboard.getByRole("list", { name: "Ayanda's subjects" }).getByText("Taught by Amina Dlamini"),
+  ).toBeVisible();
+  await dashboard.getByLabel("Showing").selectOption({ label: "Lwazi" });
+  await expect(dashboard.getByRole("list", { name: "Lwazi's subjects" })).toBeVisible();
+  await expect(dashboard.getByText(/Not recorded yet \(tracker task P6-09\)/)).toBeVisible();
 });

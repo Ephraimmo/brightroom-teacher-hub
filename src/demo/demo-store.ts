@@ -24,6 +24,13 @@ import type { PlatformRole } from "@/domain/permissions";
 import type { PlatformSummary } from "@/domain/platform-dashboard";
 import type { SchoolSummary } from "@/domain/school-dashboard";
 import type { LearningOverview } from "@/domain/learner-dashboard";
+import {
+  splitTarget,
+  validateResource,
+  type ResourceForm,
+  type ResourceTarget,
+} from "@/domain/resources";
+import type { MyResource, ResourceFilter, ResourceFolder, SchoolResource } from "@/lib/resources";
 import { normalizeSaMobile, validateProfile, type ProfileForm } from "@/domain/profile";
 import {
   groupPeriods,
@@ -53,6 +60,7 @@ import type { ClassHistoryEntry, ClassListEntry, SchoolClass } from "@/lib/class
 import type { MySubject, OfferedSubject } from "@/lib/subjects";
 import type { ClassTeaching, MyTeaching, TaughtLearner, TeachingRole } from "@/lib/teaching";
 import type { LearnerProfile, ProfileView } from "@/lib/learner-profile";
+import type { FamilyChild } from "@/domain/family-dashboard";
 import type { ClassForm } from "@/domain/classes";
 import type { MyProfile } from "@/lib/profile-service";
 import type { SchoolDetailsForm, SchoolSettings, GradeLevel } from "@/lib/school-settings";
@@ -80,6 +88,22 @@ import type {
 } from "@/lib/notifications";
 
 import type { DemoNotification } from "./demo-notification-data";
+import type { DemoCalendarEvent, DemoSlot } from "./demo-timetable-data";
+import {
+  addDays,
+  daysBetween,
+  DEFAULT_TIMEZONE,
+  findClash,
+  lessonDates,
+  localToInstant,
+  MAX_RANGE_DAYS,
+  validateEvent,
+  validateSlot,
+  type EventForm,
+  type SlotForm,
+  type SlotTimes,
+} from "@/domain/timetable";
+import type { CalendarEvent, Lesson, LessonRelation, TimetableSlot } from "@/lib/timetable";
 import {
   createDemoSeed,
   DEMO_GRADE_LEVELS,
@@ -114,7 +138,7 @@ function state(): DemoState {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.version === 10) return (cache = parsed);
+      if (parsed.version === 11) return (cache = parsed);
     } catch {
       // Unreadable: start again from the sample data.
     }
@@ -3923,7 +3947,9 @@ export const learnerProfile = async (learnerId: string): Promise<LearnerProfile>
             institutionId: school.id,
             name: school.name,
             enrolled: isEnrolledAt(s, l.id, school.id),
-            className: current ? (s.classes.find((c) => c.id === current.classId)?.name ?? null) : null,
+            className: current
+              ? (s.classes.find((c) => c.id === current.classId)?.name ?? null)
+              : null,
             enrolments:
               view === "school"
                 ? s.enrolments
@@ -3959,7 +3985,9 @@ export const learnerProfile = async (learnerId: string): Promise<LearnerProfile>
                             a.institutionId === school.id &&
                             m?.userId === u.id &&
                             isCurrentTeaching(a) &&
-                            memberships.some((cm) => cm.classId === a.classId && cm.endedOn === null)
+                            memberships.some(
+                              (cm) => cm.classId === a.classId && cm.endedOn === null,
+                            )
                           );
                         })
                         .map((a) => subjectName(a.subjectCode)),
@@ -3998,4 +4026,864 @@ export const myLearnerId = async (): Promise<string | null> =>
   read((s) => {
     const u = me(s);
     return isActive(u) ? (s.learners.find((l) => l.userId === u.id)?.id ?? null) : null;
+  });
+
+// ---------------------------------------------------------------------------
+// Resource library (P5-01)
+
+/** can_add_resource(): school admins for what the school offers; teachers for what they teach. */
+function canAddResource(s: DemoState, institutionId: string, grade: string, subject: string) {
+  const u = me(s);
+  const role = schoolRoleOf(s, u, institutionId);
+  if (role === "school_admin") {
+    const school = s.schools.find((x) => x.id === institutionId);
+    return (
+      Boolean(school?.grades.includes(grade)) && subjectOffered(s, institutionId, subject, grade)
+    );
+  }
+  if (!role) return false;
+  const today = new Date().toISOString().slice(0, 10);
+  return s.teaching.some((a) => {
+    const m = s.memberships.find((x) => x.id === a.membershipId);
+    const cls = s.classes.find((c) => c.id === a.classId);
+    return (
+      a.institutionId === institutionId &&
+      m?.userId === u.id &&
+      m.status === "active" &&
+      cls?.gradeCode === grade &&
+      a.subjectCode === subject &&
+      (a.endsOn === null || a.endsOn >= today)
+    );
+  });
+}
+
+function requireStaff(s: DemoState, institutionId: string) {
+  const u = me(s);
+  const role = schoolRoleOf(s, u, institutionId);
+  return role ? { u, admin: role === "school_admin" } : notAllowed();
+}
+
+const resourceSubjectName = (s: DemoState, institutionId: string, code: string) =>
+  visibleSubjects(s, institutionId).find((x) => x.code === code)?.name ?? code;
+const resourceGradeLabel = (code: string) =>
+  DEMO_GRADE_LEVELS.find((g) => g.code === code)?.label ?? code;
+const resourceOwnerName = (s: DemoState, userId: string | null, fallback: string) =>
+  s.users.find((u) => u.id === userId)?.fullName.trim() || fallback;
+const resourceMatches = (q: string, ...parts: (string | null)[]) =>
+  !q.trim() || parts.join(" ").toLowerCase().includes(q.trim().toLowerCase());
+
+export const listResourceTargets = async (institutionId: string): Promise<ResourceTarget[]> =>
+  read((s) => {
+    requireStaff(s, institutionId);
+    const school = s.schools.find((x) => x.id === institutionId);
+    return DEMO_GRADE_LEVELS.filter((g) => school?.grades.includes(g.code)).flatMap((g) =>
+      visibleSubjects(s, institutionId)
+        .filter((x) => canAddResource(s, institutionId, g.code, x.code))
+        .map((x) => ({
+          gradeCode: g.code,
+          gradeLabel: g.label,
+          subjectCode: x.code,
+          subjectName: x.name,
+        })),
+    );
+  });
+
+export const listSchoolResources = async (
+  institutionId: string,
+  filter: ResourceFilter,
+): Promise<SchoolResource[]> =>
+  read((s) => {
+    const { u, admin } = requireStaff(s, institutionId);
+    return s.resources
+      .filter((r) => r.institutionId === institutionId)
+      .filter((r) =>
+        filter.archived ? r.archived && (admin || r.ownerUserId === u.id) : !r.archived,
+      )
+      .filter((r) => !filter.gradeCode || r.gradeCode === filter.gradeCode)
+      .filter((r) => !filter.subjectCode || r.subjectCode === filter.subjectCode)
+      .filter((r) => !filter.folderId || r.folderId === filter.folderId)
+      .filter((r) => resourceMatches(filter.query, r.title, r.description, r.topic))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.title.localeCompare(b.title))
+      .map((r) => ({
+        id: r.id,
+        title: r.title,
+        description: r.description,
+        kind: r.kind,
+        gradeCode: r.gradeCode,
+        gradeLabel: resourceGradeLabel(r.gradeCode),
+        subjectCode: r.subjectCode,
+        subjectName: resourceSubjectName(s, institutionId, r.subjectCode),
+        topic: r.topic,
+        linkUrl: r.linkUrl,
+        audience: r.audience,
+        folderId: r.folderId,
+        folderName: s.resourceFolders.find((f) => f.id === r.folderId)?.name ?? null,
+        ownerName: resourceOwnerName(s, r.ownerUserId, "A colleague"),
+        isMine: r.ownerUserId === u.id,
+        canEdit: admin || r.ownerUserId === u.id,
+        archived: r.archived,
+        updatedAt: r.updatedAt,
+      }));
+  });
+
+export const listResourceFolders = async (institutionId: string): Promise<ResourceFolder[]> =>
+  read((s) => {
+    const { u, admin } = requireStaff(s, institutionId);
+    return s.resourceFolders
+      .filter((f) => f.institutionId === institutionId)
+      .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))
+      .map((f) => ({
+        id: f.id,
+        name: f.name,
+        gradeCode: f.gradeCode,
+        subjectCode: f.subjectCode,
+        resourceCount: s.resources.filter((r) => r.folderId === f.id && !r.archived).length,
+        canEdit: admin || f.createdBy === u.id,
+      }));
+  });
+
+export const saveResource = async (
+  institutionId: string,
+  id: string | null,
+  form: ResourceForm,
+): Promise<string> =>
+  change((s) => {
+    const { u, admin } = requireStaff(s, institutionId);
+    const old = id
+      ? s.resources.find((r) => r.id === id && r.institutionId === institutionId)
+      : undefined;
+    if (id && (!old || !(admin || old.ownerUserId === u.id))) notFound();
+    const first = Object.keys(validateResource(form))[0];
+    if (first) fail(first === "subject" ? "LBRR2" : "LBRR1", "Invalid detail", first);
+    const target = splitTarget(form.target)!;
+    if (!canAddResource(s, institutionId, target.gradeCode, target.subjectCode)) {
+      fail("LBRR2", "Not a grade and subject you can add to", "subject");
+    }
+    if (form.folderId) {
+      const f = s.resourceFolders.find(
+        (x) => x.id === form.folderId && x.institutionId === institutionId,
+      );
+      if (
+        !f ||
+        (f.gradeCode !== null &&
+          (f.gradeCode !== target.gradeCode || f.subjectCode !== target.subjectCode))
+      ) {
+        fail("LBRR3", "Folder is for another grade or subject", "folder");
+      }
+    }
+    const values = {
+      folderId: form.folderId || null,
+      title: form.title.trim(),
+      description: form.description.trim() || null,
+      kind: form.kind,
+      gradeCode: target.gradeCode,
+      subjectCode: target.subjectCode,
+      topic: form.topic.trim() || null,
+      linkUrl: form.linkUrl.trim() || null,
+      audience: form.audience,
+      updatedAt: new Date().toISOString(),
+    };
+    let resourceId = id ?? "";
+    const before = old ? { audience: old.audience } : null;
+    if (old) Object.assign(old, values);
+    else {
+      resourceId = newId(s, "resource");
+      s.resources.push({
+        id: resourceId,
+        institutionId,
+        ownerUserId: u.id,
+        archived: false,
+        ...values,
+      });
+    }
+    log(
+      s,
+      { u, actorRole: admin ? "school_admin" : "teacher" },
+      {
+        action: old ? "resource.update" : "resource.create",
+        entityType: "resource",
+        entityId: resourceId,
+        targetEmail: null,
+        before,
+        after: { audience: form.audience, grade: target.gradeCode, subject: target.subjectCode },
+        reason: null,
+        institutionId,
+      },
+    );
+    return resourceId;
+  });
+
+export const setResourceArchived = async (id: string, archived: boolean): Promise<boolean> =>
+  change((s) => {
+    const r = s.resources.find((x) => x.id === id) ?? notFound();
+    const u = me(s);
+    const role = schoolRoleOf(s, u, r.institutionId);
+    if (!(role === "school_admin" || (role && r.ownerUserId === u.id))) notFound();
+    if (r.archived === archived) return false;
+    r.archived = archived;
+    r.updatedAt = new Date().toISOString();
+    log(
+      s,
+      { u, actorRole: role === "school_admin" ? "school_admin" : "teacher" },
+      {
+        action: archived ? "resource.archive" : "resource.restore",
+        entityType: "resource",
+        entityId: id,
+        targetEmail: null,
+        before: null,
+        after: null,
+        reason: null,
+        institutionId: r.institutionId,
+      },
+    );
+    return true;
+  });
+
+export const saveResourceFolder = async (
+  institutionId: string,
+  name: string,
+  target: string,
+): Promise<string> =>
+  change((s) => {
+    const { u, admin } = requireStaff(s, institutionId);
+    const clean = name.trim();
+    if (clean.length < 2 || clean.length > 80) fail("LBRR1", "Invalid folder name", "name");
+    const t = target ? splitTarget(target) : null;
+    if (!t && !admin) fail("LBRR2", "Teachers choose a grade and subject they teach", "subject");
+    if (t && !canAddResource(s, institutionId, t.gradeCode, t.subjectCode)) {
+      fail("LBRR2", "Not a grade and subject you can add to", "subject");
+    }
+    if (
+      s.resourceFolders.some(
+        (f) => f.institutionId === institutionId && f.name.toLowerCase() === clean.toLowerCase(),
+      )
+    ) {
+      fail("LBRR4", "A folder with this name exists", "name");
+    }
+    const id = newId(s, "folder");
+    s.resourceFolders.push({
+      id,
+      institutionId,
+      name: clean,
+      gradeCode: t?.gradeCode ?? null,
+      subjectCode: t?.subjectCode ?? null,
+      createdBy: u.id,
+    });
+    return id;
+  });
+
+/** my_resources(): learner material for the learner's grade and subjects, while enrolled. */
+export const listMyResources = async (query: string): Promise<MyResource[]> =>
+  read((s) => {
+    const u = me(s);
+    const learner = s.learners.find((l) => l.userId === u.id);
+    if (!isActive(u) || !learner) return [];
+    return s.enrolments
+      .filter((e) => e.learnerId === learner.id && e.status === "active")
+      .flatMap((e) => {
+        const school = s.schools.find((x) => x.id === e.institutionId);
+        if (school?.status !== "active") return [];
+        return s.resources
+          .filter(
+            (r) =>
+              r.institutionId === school.id &&
+              r.audience === "learners" &&
+              !r.archived &&
+              r.gradeCode === learner.gradeCode &&
+              learner.subjects.includes(r.subjectCode) &&
+              resourceMatches(query, r.title, r.description, r.topic),
+          )
+          .map((r) => ({
+            id: r.id,
+            title: r.title,
+            description: r.description,
+            kind: r.kind,
+            subjectCode: r.subjectCode,
+            subjectName: resourceSubjectName(s, school.id, r.subjectCode),
+            topic: r.topic,
+            linkUrl: r.linkUrl,
+            institutionName: school.name,
+            ownerName: resourceOwnerName(s, r.ownerUserId, "Your teacher"),
+            updatedAt: r.updatedAt,
+          }));
+      })
+      .sort(
+        (a, b) =>
+          a.subjectName.localeCompare(b.subjectName) || b.updatedAt.localeCompare(a.updatedAt),
+      );
+  });
+
+// ---------------------------------------------------------------------------
+// The parent dashboard (P4-05)
+
+/** my_family_overview(): only children linked to this parent's verified records. */
+export const myFamilyOverview = async (): Promise<FamilyChild[]> =>
+  read((s) => {
+    const u = me(s);
+    if (!isActive(u)) return [];
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Johannesburg" }).format(
+      new Date(),
+    );
+    const records = s.guardians.filter(
+      (g) =>
+        g.userId === u.id &&
+        g.status === "active" &&
+        s.schools.find((x) => x.id === g.institutionId)?.status === "active",
+    );
+    const links = s.learnerGuardians.filter((lg) => records.some((g) => g.id === lg.guardianId));
+    const termOf = (t: { number: number; startsOn: string; endsOn: string } | undefined) =>
+      t ? { number: t.number, startsOn: t.startsOn, endsOn: t.endsOn } : null;
+    const teacherName = (membershipId: string) => {
+      const m = s.memberships.find((x) => x.id === membershipId && x.status === "active");
+      const person = m ? s.users.find((x) => x.id === m.userId) : undefined;
+      return m ? person?.fullName.trim() || "Teacher" : null;
+    };
+
+    return [...new Set(links.map((lg) => lg.learnerId))]
+      .flatMap((learnerId) => s.learners.filter((l) => l.id === learnerId))
+      .map((l) => {
+        const mine = links.filter((lg) => lg.learnerId === l.id);
+        const primary = mine.find((lg) => lg.isPrimary) ?? mine[0];
+        const record = records.find((g) => g.id === primary?.guardianId);
+        const schoolIds = [
+          ...new Set(
+            mine.flatMap((lg) =>
+              records.filter((g) => g.id === lg.guardianId).map((g) => g.institutionId),
+            ),
+          ),
+        ];
+        const schools = schoolIds
+          .flatMap((id) => s.schools.filter((x) => x.id === id))
+          .map((school) => {
+            const year = s.years.find((y) => y.institutionId === school.id && y.isCurrent);
+            const membership = s.classMemberships.find(
+              (m) => m.learnerId === l.id && m.institutionId === school.id && m.endedOn === null,
+            );
+            const cls = membership ? s.classes.find((c) => c.id === membership.classId) : undefined;
+            const schoolTerms = s.terms
+              .filter((t) =>
+                s.years.some((y) => y.id === t.yearId && y.institutionId === school.id),
+              )
+              .sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+            const names = new Map(visibleSubjects(s, school.id).map((x) => [x.code, x]));
+            return {
+              institutionId: school.id,
+              name: school.name,
+              className: cls?.name ?? null,
+              academicYear: year?.label ?? null,
+              term: termOf(
+                schoolTerms.find(
+                  (t) => t.yearId === year?.id && t.startsOn <= today && today <= t.endsOn,
+                ),
+              ),
+              nextTerm: termOf(schoolTerms.find((t) => t.startsOn > today)),
+              subjects: l.subjects
+                .map((code) => names.get(code))
+                .filter((x): x is NonNullable<typeof x> => Boolean(x))
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map((x) => ({
+                  code: x.code,
+                  name: x.name,
+                  teachers: cls
+                    ? s.teaching
+                        .filter(
+                          (a) =>
+                            a.classId === cls.id &&
+                            a.subjectCode === x.code &&
+                            a.startsOn <= today &&
+                            (a.endsOn === null || a.endsOn >= today),
+                        )
+                        .sort((a, b) => Number(a.role !== "lead") - Number(b.role !== "lead"))
+                        .flatMap((a) => teacherName(a.membershipId) ?? [])
+                    : [],
+                })),
+            };
+          })
+          .sort((a, b) => a.name.localeCompare(b.name));
+        return {
+          learnerId: l.id,
+          relationship: primary?.relationship ?? record?.relationship ?? null,
+          overview: {
+            learner: {
+              firstName: l.firstName,
+              preferredName: l.preferredName,
+              learnerNumber: l.learnerNumber,
+              gradeLabel: DEMO_GRADE_LEVELS.find((g) => g.code === l.gradeCode)?.label ?? "",
+            },
+            schools,
+          },
+        };
+      })
+      .sort((a, b) => a.overview.learner.firstName.localeCompare(b.overview.learner.firstName));
+  });
+
+// ---------------------------------------------------------------------------
+// Timetable and school calendar (P4-06)
+
+const demoSubjectName = (s: DemoState, code: string) =>
+  s.ownSubjects.find((x) => x.code === code)?.name ??
+  DEMO_SUBJECTS.find((x) => x.code === code)?.name ??
+  code;
+
+const slotTeacherUser = (s: DemoState, membershipId: string) =>
+  s.memberships.find((m) => m.id === membershipId)?.userId ?? "";
+
+function slotTimes(s: DemoState, x: DemoSlot): SlotTimes {
+  return {
+    id: x.id,
+    classId: x.classId,
+    teacherUserId: slotTeacherUser(s, x.membershipId),
+    institutionId: x.institutionId,
+    weekday: x.weekday,
+    startsAt: x.startsAt,
+    endsAt: x.endsAt,
+    room: x.room,
+    startsOn: x.startsOn,
+    endsOn: x.endsOn,
+  };
+}
+
+/** lesson_occurrences(): the dates a slot happens between two dates. */
+function slotDates(s: DemoState, x: DemoSlot, from: string, to: string): string[] {
+  const terms = s.terms.filter((t) => t.yearId === x.academicYearId);
+  const closures = s.calendarEvents.filter(
+    (e) => e.institutionId === x.institutionId && e.cancelsLessons,
+  );
+  return lessonDates(x, from, to, terms, closures);
+}
+
+export const listSchoolTimetable = async (institutionId: string): Promise<TimetableSlot[]> =>
+  read((s) => {
+    requireSchoolAdmin(s, institutionId);
+    return s.timetableSlots
+      .filter((x) => x.institutionId === institutionId && x.endsOn >= x.startsOn)
+      .flatMap((x) => {
+        const c = s.classes.find((k) => k.id === x.classId);
+        if (!c) return [];
+        return [
+          {
+            id: x.id,
+            classId: c.id,
+            className: c.name,
+            gradeCode: c.gradeCode,
+            subjectCode: x.subjectCode,
+            subjectName: demoSubjectName(s, x.subjectCode),
+            membershipId: x.membershipId,
+            teacherName: teacherName(s, x.membershipId).name,
+            weekday: x.weekday,
+            startsAt: x.startsAt,
+            endsAt: x.endsAt,
+            room: x.room,
+            startsOn: x.startsOn,
+            endsOn: x.endsOn,
+          },
+        ];
+      })
+      .sort(
+        (a, b) =>
+          a.className.localeCompare(b.className) ||
+          a.weekday - b.weekday ||
+          a.startsAt.localeCompare(b.startsAt),
+      );
+  });
+
+export const saveTimetableSlot = async (
+  institutionId: string,
+  slotId: string | null,
+  form: SlotForm,
+): Promise<string> =>
+  change((s) => {
+    const actor = requireSchoolAdmin(s, institutionId);
+    const before = slotId
+      ? (s.timetableSlots.find((x) => x.id === slotId && x.institutionId === institutionId) ??
+        notFound())
+      : null;
+    const c =
+      s.classes.find((k) => k.id === form.classId && k.institutionId === institutionId) ??
+      notFound();
+    if (c.status !== "active") fail("LBRT1", "Class is archived", "class");
+    const year = s.years.find((y) => y.id === c.academicYearId) ?? notFound();
+    const errors = validateSlot({ ...form, subjectCode: "x", membershipId: "x" }, year);
+    const first = (["weekday", "times", "room", "dates"] as const).find((f) => errors[f]);
+    if (first) fail("LBRT1", "Invalid lesson", first);
+    const from = form.startsOn || year.startsOn;
+    const to = form.endsOn || year.endsOn;
+    const assigned = s.teaching.some((a) => {
+      const m = s.memberships.find((x) => x.id === a.membershipId);
+      return (
+        a.classId === c.id &&
+        a.subjectCode === form.subjectCode &&
+        a.membershipId === form.membershipId &&
+        m?.status === "active" &&
+        m.institutionId === institutionId &&
+        a.startsOn <= to &&
+        (a.endsOn === null || a.endsOn >= from)
+      );
+    });
+    if (!assigned) fail("LBRT3", "Not assigned to teach this", "teacher");
+    const room = form.room.trim() || null;
+    const candidate: SlotTimes = {
+      id: slotId ?? "",
+      classId: c.id,
+      teacherUserId: slotTeacherUser(s, form.membershipId),
+      institutionId,
+      weekday: Number(form.weekday),
+      startsAt: form.startsAt,
+      endsAt: form.endsAt,
+      room,
+      startsOn: from,
+      endsOn: to,
+    };
+    const clash = findClash(
+      s.timetableSlots.map((x) => slotTimes(s, x)),
+      candidate,
+    );
+    if (clash) {
+      const other = s.timetableSlots.find((x) => x.id === clash.with.id)!;
+      const detail =
+        other.institutionId === institutionId || clash.kind !== "teacher"
+          ? `${s.classes.find((k) => k.id === other.classId)?.name ?? ""} ${demoSubjectName(s, other.subjectCode)}, ${other.startsAt}-${other.endsAt}${other.room ? ` in ${other.room}` : ""}`
+          : "a lesson at another school";
+      throw Object.assign(new Error("Timetable clash"), {
+        code: "LBRT2",
+        hint: clash.kind,
+        details: detail,
+      });
+    }
+    const fields = {
+      academicYearId: c.academicYearId,
+      classId: c.id,
+      subjectCode: form.subjectCode,
+      membershipId: form.membershipId,
+      weekday: Number(form.weekday),
+      startsAt: form.startsAt,
+      endsAt: form.endsAt,
+      room,
+      startsOn: from,
+      endsOn: to,
+    };
+    let id: string;
+    if (before) {
+      Object.assign(before, fields);
+      id = before.id;
+    } else {
+      id = newId(s, "slot");
+      s.timetableSlots.push({ id, institutionId, ...fields });
+    }
+    log(s, actor, {
+      action: before ? "timetable.update" : "timetable.add",
+      entityType: "timetable_slot",
+      entityId: id,
+      targetEmail: null,
+      before: null,
+      after: { class_id: c.id, subject: form.subjectCode, weekday: fields.weekday },
+      reason: null,
+      institutionId,
+    });
+    return id;
+  });
+
+export const endTimetableSlot = async (slotId: string, from: string): Promise<void> =>
+  change((s) => {
+    const x = s.timetableSlots.find((k) => k.id === slotId) ?? notFound();
+    let actor;
+    try {
+      actor = requireSchoolAdmin(s, x.institutionId);
+    } catch {
+      return notFound();
+    }
+    const last = addDays(from > x.startsOn ? from : x.startsOn, -1);
+    if (last >= x.endsOn) return;
+    const previous = x.endsOn;
+    x.endsOn = last;
+    log(s, actor, {
+      action: "timetable.end",
+      entityType: "timetable_slot",
+      entityId: x.id,
+      targetEmail: null,
+      before: { ends_on: previous },
+      after: { ends_on: last },
+      reason: null,
+      institutionId: x.institutionId,
+    });
+  });
+
+/** my_lessons(): what I teach, my own class's lessons, and my children's. */
+export const listMyLessons = async (from: string, to: string): Promise<Lesson[]> =>
+  read((s) => {
+    const u = me(s);
+    if (!isActive(u)) notAllowed();
+    if (to < from || daysBetween(from, to) > MAX_RANGE_DAYS) {
+      fail("LBRT1", "Choose up to 62 days", "range");
+    }
+    const activeSchool = (id: string) => s.schools.find((x) => x.id === id)?.status === "active";
+    type Mine = {
+      slot: DemoSlot;
+      relation: LessonRelation;
+      learnerId: string | null;
+      f: string | null;
+      t: string | null;
+    };
+    const mine: Mine[] = [];
+    for (const x of s.timetableSlots) {
+      const m = s.memberships.find((k) => k.id === x.membershipId);
+      if (m?.userId === u.id && m.status === "active" && activeSchool(m.institutionId)) {
+        mine.push({ slot: x, relation: "teaching", learnerId: null, f: null, t: null });
+      }
+    }
+    const placements = (learnerId: string, schoolFilter: string | null) =>
+      s.classMemberships.filter(
+        (cm) =>
+          cm.learnerId === learnerId &&
+          (schoolFilter === null || cm.institutionId === schoolFilter),
+      );
+    for (const l of s.learners.filter((k) => k.userId === u.id)) {
+      for (const cm of placements(l.id, null)) {
+        for (const x of s.timetableSlots.filter(
+          (k) => k.classId === cm.classId && activeSchool(k.institutionId),
+        )) {
+          mine.push({
+            slot: x,
+            relation: "learning",
+            learnerId: l.id,
+            f: cm.startedOn,
+            t: cm.endedOn,
+          });
+        }
+      }
+    }
+    for (const g of s.guardians.filter(
+      (k) => k.userId === u.id && k.status === "active" && activeSchool(k.institutionId),
+    )) {
+      for (const lg of s.learnerGuardians.filter((k) => k.guardianId === g.id)) {
+        for (const cm of placements(lg.learnerId, g.institutionId)) {
+          for (const x of s.timetableSlots.filter((k) => k.classId === cm.classId)) {
+            mine.push({
+              slot: x,
+              relation: "child",
+              learnerId: lg.learnerId,
+              f: cm.startedOn,
+              t: cm.endedOn,
+            });
+          }
+        }
+      }
+    }
+    const lessons: Lesson[] = [];
+    for (const m of mine) {
+      const x = m.slot;
+      const c = s.classes.find((k) => k.id === x.classId);
+      const school = s.schools.find((k) => k.id === x.institutionId);
+      const l = m.learnerId ? s.learners.find((k) => k.id === m.learnerId) : undefined;
+      if (!c || !school) continue;
+      for (const date of slotDates(s, x, from, to)) {
+        if ((m.f && date < m.f) || (m.t && date > m.t)) continue;
+        const cancelled = s.lessonCancellations.find((k) => k.slotId === x.id && k.date === date);
+        lessons.push({
+          slotId: x.id,
+          date,
+          startsAt: localToInstant(date, x.startsAt, DEFAULT_TIMEZONE),
+          endsAt: localToInstant(date, x.endsAt, DEFAULT_TIMEZONE),
+          relation: m.relation,
+          learnerId: m.learnerId,
+          learnerName:
+            m.relation === "child" && l ? `${l.preferredName ?? l.firstName} ${l.lastName}` : null,
+          institutionId: school.id,
+          institutionName: school.name,
+          timezone: DEFAULT_TIMEZONE,
+          classId: c.id,
+          className: c.name,
+          subjectCode: x.subjectCode,
+          subjectName: demoSubjectName(s, x.subjectCode),
+          teacherName: teacherName(s, x.membershipId).name,
+          room: x.room,
+          cancelled: Boolean(cancelled),
+          cancelReason: cancelled?.reason ?? null,
+        });
+      }
+    }
+    return lessons.sort(
+      (a, b) => a.startsAt.localeCompare(b.startsAt) || a.className.localeCompare(b.className),
+    );
+  });
+
+/** can_change_lesson(): the school's admins or the lesson's own teacher. */
+function changeableSlot(s: DemoState, slotId: string) {
+  const x = s.timetableSlots.find((k) => k.id === slotId) ?? notFound();
+  const u = me(s);
+  if (isPlatformAdmin(u) || schoolRoleOf(s, u, x.institutionId) === "school_admin") {
+    return { x, actor: { u, actorRole: isPlatformAdmin(u) ? "platform_admin" : "school_admin" } };
+  }
+  const m = s.memberships.find((k) => k.id === x.membershipId);
+  if (
+    isActive(u) &&
+    m?.userId === u.id &&
+    m.status === "active" &&
+    schoolRoleOf(s, u, x.institutionId)
+  ) {
+    return { x, actor: { u, actorRole: "teacher" } };
+  }
+  return notFound();
+}
+
+export const cancelLesson = async (slotId: string, date: string, reason: string): Promise<void> =>
+  change((s) => {
+    const { x, actor } = changeableSlot(s, slotId);
+    needReason(reason);
+    if (reason.trim().length > 300) fail("LBRT1", "Reason too long", "reason");
+    if (slotDates(s, x, date, date).length === 0) fail("LBRT1", "No lesson on that date", "date");
+    const existing = s.lessonCancellations.find((k) => k.slotId === slotId && k.date === date);
+    if (existing) existing.reason = reason.trim();
+    else s.lessonCancellations.push({ slotId, date, reason: reason.trim() });
+    log(s, actor, {
+      action: "lesson.cancel",
+      entityType: "timetable_slot",
+      entityId: slotId,
+      targetEmail: null,
+      before: null,
+      after: { on: date },
+      reason: reason.trim(),
+      institutionId: x.institutionId,
+    });
+  });
+
+export const restoreLesson = async (slotId: string, date: string): Promise<void> =>
+  change((s) => {
+    const { x, actor } = changeableSlot(s, slotId);
+    const before = s.lessonCancellations.length;
+    s.lessonCancellations = s.lessonCancellations.filter(
+      (k) => !(k.slotId === slotId && k.date === date),
+    );
+    if (s.lessonCancellations.length === before) return;
+    log(s, actor, {
+      action: "lesson.restore",
+      entityType: "timetable_slot",
+      entityId: slotId,
+      targetEmail: null,
+      before: null,
+      after: { on: date },
+      reason: null,
+      institutionId: x.institutionId,
+    });
+  });
+
+function toCalendarEvent(s: DemoState, e: DemoCalendarEvent): CalendarEvent {
+  return {
+    id: e.id,
+    institutionId: e.institutionId,
+    institutionName: s.schools.find((k) => k.id === e.institutionId)?.name ?? null,
+    title: e.title,
+    kind: e.kind,
+    startsOn: e.startsOn,
+    endsOn: e.endsOn,
+    cancelsLessons: e.cancelsLessons,
+    details: e.details,
+  };
+}
+
+const byStart = (a: DemoCalendarEvent, b: DemoCalendarEvent) =>
+  a.startsOn.localeCompare(b.startsOn) || a.title.localeCompare(b.title);
+
+/** my_calendar_events(): events at schools where I'm staff, an enrolled learner, or a linked parent. */
+export const listMyCalendarEvents = async (from: string, to: string): Promise<CalendarEvent[]> =>
+  read((s) => {
+    const u = me(s);
+    if (!isActive(u)) return [];
+    const belongs = (schoolId: string) =>
+      s.memberships.some(
+        (m) => m.institutionId === schoolId && m.userId === u.id && m.status === "active",
+      ) ||
+      s.learners.some(
+        (l) =>
+          l.userId === u.id &&
+          s.enrolments.some(
+            (e) => e.learnerId === l.id && e.institutionId === schoolId && e.status === "active",
+          ),
+      ) ||
+      s.guardians.some(
+        (g) => g.userId === u.id && g.institutionId === schoolId && g.status === "active",
+      );
+    return s.calendarEvents
+      .filter(
+        (e) =>
+          e.startsOn <= to &&
+          e.endsOn >= from &&
+          s.schools.find((k) => k.id === e.institutionId)?.status === "active" &&
+          belongs(e.institutionId),
+      )
+      .sort(byStart)
+      .map((e) => toCalendarEvent(s, e));
+  });
+
+export const listSchoolCalendar = async (institutionId: string): Promise<CalendarEvent[]> =>
+  read((s) => {
+    requireMember(s, institutionId);
+    return s.calendarEvents
+      .filter((e) => e.institutionId === institutionId)
+      .sort(byStart)
+      .map((e) => toCalendarEvent(s, e));
+  });
+
+export const saveCalendarEvent = async (
+  institutionId: string,
+  eventId: string | null,
+  form: EventForm,
+): Promise<string> =>
+  change((s) => {
+    const actor = requireSchoolAdmin(s, institutionId);
+    const errors = validateEvent(form);
+    const first = (["title", "kind", "dates", "details"] as const).find((f) => errors[f]);
+    if (first) fail("LBRT1", "Invalid event", first);
+    const fields = {
+      title: form.title.trim(),
+      kind: form.kind,
+      startsOn: form.startsOn,
+      endsOn: form.endsOn || form.startsOn,
+      cancelsLessons: form.cancelsLessons,
+      details: form.details.trim() || null,
+    };
+    let id: string;
+    if (eventId) {
+      const e =
+        s.calendarEvents.find((k) => k.id === eventId && k.institutionId === institutionId) ??
+        notFound();
+      Object.assign(e, fields);
+      id = e.id;
+    } else {
+      id = newId(s, "event");
+      s.calendarEvents.push({ id, institutionId, ...fields });
+    }
+    log(s, actor, {
+      action: eventId ? "calendar.update" : "calendar.add",
+      entityType: "calendar_event",
+      entityId: id,
+      targetEmail: null,
+      before: null,
+      after: { title: fields.title, kind: fields.kind, starts_on: fields.startsOn },
+      reason: null,
+      institutionId,
+    });
+    return id;
+  });
+
+export const deleteCalendarEvent = async (eventId: string): Promise<void> =>
+  change((s) => {
+    const e = s.calendarEvents.find((k) => k.id === eventId) ?? notFound();
+    let actor;
+    try {
+      actor = requireSchoolAdmin(s, e.institutionId);
+    } catch {
+      return notFound();
+    }
+    s.calendarEvents = s.calendarEvents.filter((k) => k.id !== eventId);
+    log(s, actor, {
+      action: "calendar.delete",
+      entityType: "calendar_event",
+      entityId: eventId,
+      targetEmail: null,
+      before: { title: e.title, starts_on: e.startsOn },
+      after: null,
+      reason: null,
+      institutionId: e.institutionId,
+    });
   });
