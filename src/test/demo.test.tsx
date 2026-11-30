@@ -383,6 +383,19 @@ describe("demo learner profiles (P3-11)", () => {
   });
 });
 
+describe("demo parent dashboard (P4-05)", () => {
+  it("Mpho sees Ayanda and Lwazi separately; other roles see no children", async () => {
+    startDemo("parent");
+    const kids = await store.myFamilyOverview();
+    expect(kids.map((k) => k.overview.learner.firstName)).toEqual(["Ayanda", "Lwazi"]);
+    const ayanda = kids[0]!.overview.schools[0]!;
+    expect(ayanda.className).toBe("9A");
+    expect(ayanda.subjects.find((s) => s.code === "MATH")?.teachers).toEqual(["Amina Dlamini"]);
+    startDemo("teacher");
+    expect(await store.myFamilyOverview()).toEqual([]);
+  });
+});
+
 describe("demo data is kept for the tab and can be reset", () => {
   it("survives a reload and resets", async () => {
     startDemo("school_admin");

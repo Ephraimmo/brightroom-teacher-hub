@@ -280,3 +280,16 @@ test("a parent switches between children on the family dashboard", async ({ page
   await expect(dashboard.getByRole("list", { name: "Lwazi's subjects" })).toBeVisible();
   await expect(dashboard.getByText(/Not recorded yet \(tracker task P6-09\)/)).toBeVisible();
 });
+
+test("timetable: the school admin's class timetable and the teacher's week", async ({ page }) => {
+  await exploreAs(page, "School admin");
+  await page.goto("/school/timetable");
+  await page.getByLabel("Class").selectOption({ label: "8A (2026)" });
+  await expect(page.getByRole("list", { name: "Timetable for 8A" })).toContainText("Mathematics");
+
+  await exploreAs(page, "Teacher");
+  await page.goto("/teach/timetable");
+  await expect(page.getByText(/^Week of /)).toBeVisible();
+  await page.getByRole("button", { name: "Next week" }).click();
+  await expect(page.getByRole("region", { name: "Week" })).toBeVisible();
+});
