@@ -2,6 +2,7 @@
  * Schools and tenancy rules (tracker P3-01). The database enforces the same
  * checks (db/pending/P3-01-schools-and-tenancy.sql).
  */
+import type { StatusTone } from "@/components/design/status-pill";
 
 export const PROVINCES = [
   { code: "EC", name: "Eastern Cape" },
@@ -31,6 +32,13 @@ export const INSTITUTION_STATUS_LABELS: Record<InstitutionStatus, string> = {
   active: "Active",
   suspended: "Suspended",
   closed: "Closed",
+};
+
+export const INSTITUTION_STATUS_TONES: Record<InstitutionStatus, StatusTone> = {
+  pending: "info",
+  active: "success",
+  suspended: "warning",
+  closed: "danger",
 };
 
 export type MembershipRole = "school_admin" | "teacher";

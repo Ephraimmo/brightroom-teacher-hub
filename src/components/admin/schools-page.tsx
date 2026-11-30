@@ -6,7 +6,7 @@ import { AppShell } from "@/components/app-shell/app-shell";
 import { SectionHeader } from "@/components/design/page-header";
 import { FormField } from "@/components/design/form-field";
 import { EmptyState, ErrorState, LoadingState } from "@/components/design/states";
-import { StatusPill, type StatusTone } from "@/components/design/status-pill";
+import { StatusPill } from "@/components/design/status-pill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,6 +14,7 @@ import { reasonProblem, ROLE_CHANGE_MESSAGES, roleChangeProblem } from "@/domain
 import {
   DUPLICATE_EMIS_MESSAGE,
   INSTITUTION_STATUS_LABELS,
+  INSTITUTION_STATUS_TONES,
   INSTITUTION_TYPES,
   PROVINCES,
   provinceName,
@@ -33,12 +34,7 @@ import {
   type Institution,
 } from "@/lib/schools";
 
-const STATUS_TONES: Record<InstitutionStatus, StatusTone> = {
-  pending: "info",
-  active: "success",
-  suspended: "warning",
-  closed: "danger",
-};
+const STATUS_TONES = INSTITUTION_STATUS_TONES;
 
 const NEXT_STATUS: Record<InstitutionStatus, { to: InstitutionStatus; label: string }[]> = {
   pending: [{ to: "active", label: "Approve" }],

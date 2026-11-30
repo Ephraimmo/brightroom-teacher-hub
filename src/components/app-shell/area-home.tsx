@@ -7,14 +7,9 @@ import { Button } from "@/components/ui/button";
 import { ROLE_AREAS } from "@/domain/navigation";
 import type { PlatformRole } from "@/domain/permissions";
 
-type AreaWithoutPages = Exclude<PlatformRole, "teacher">;
+type AreaWithoutPages = Exclude<PlatformRole, "teacher" | "platform_admin">;
 
 const COMING: Record<AreaWithoutPages, { eyebrow: string; contents: string; task: string }> = {
-  platform_admin: {
-    eyebrow: "PLATFORM ADMINISTRATION",
-    contents: "Schools, users, subscriptions and platform health",
-    task: "P4-01",
-  },
   school_admin: {
     eyebrow: "SCHOOL ADMINISTRATION",
     contents: "Learners, teachers, classes, attendance and academic summaries for your school",
