@@ -9,6 +9,7 @@ import {
   homePathFor,
   navigationFor,
   orderedRoles,
+  phoneNavigationFor,
   ROLE_AREAS,
 } from "@/domain/navigation";
 import type { PlatformRole } from "@/domain/permissions";
@@ -39,7 +40,12 @@ describe("navigation for each role", () => {
   });
 
   it("keeps phone navigation to five tabs or fewer", () => {
-    for (const role of ALL_ROLES) expect(navigationFor(role).length).toBeLessThanOrEqual(5);
+    for (const role of ALL_ROLES) expect(phoneNavigationFor(role).length).toBeLessThanOrEqual(5);
+  });
+
+  it("keeps pages left off the phone bar in the desktop menu", () => {
+    expect(phoneNavigationFor("school_admin").map((i) => i.id)).not.toContain("settings");
+    expect(navigationFor("school_admin").map((i) => i.id)).toContain("settings");
   });
 
   it("only links to pages that exist", () => {

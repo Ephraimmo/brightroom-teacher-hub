@@ -1,6 +1,7 @@
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 
 import { InvitationsPanel } from "@/components/account/invitations-panel";
+import { LinkChildPanel } from "@/components/account/link-child-panel";
 import { AccountStatusGate } from "@/components/app-shell/account-status-gate";
 import { useAuth } from "@/components/auth/auth-provider";
 import { StatusPage } from "@/components/design/status-page";
@@ -61,6 +62,7 @@ function AccessPendingPage() {
         }
       >
         <InvitationsPanel />
+        <LinkChildPanel compact />
       </StatusPage>
     </AccountStatusGate>
   );

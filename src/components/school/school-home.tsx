@@ -12,6 +12,16 @@ import { usePeriodFilter } from "./use-period-filter";
 /** The links on the school home page, one per school-admin page that exists. */
 const SECTIONS: { to: string; title: string; text: string }[] = [
   {
+    to: "/school/learners",
+    title: "Learners",
+    text: "Register learners with their grade, subjects and parents; withdraw or reinstate them.",
+  },
+  {
+    to: "/school/classes",
+    title: "Classes",
+    text: "Classes for each year and grade, class lists, moves and promotion.",
+  },
+  {
     to: "/school/staff",
     title: "Staff",
     text: "Invite teachers and administrators; edit, suspend or remove them.",

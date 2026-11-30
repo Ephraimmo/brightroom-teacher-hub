@@ -83,7 +83,7 @@ Every signed-in page sits in **`AppShell`** (`src/components/app-shell/app-shell
 - Each area's layout route wraps its pages in `RoleAreaGuard`, which shows a "no access" page to anyone without that role. This is a convenience, not security: the database and, from P2-03, server-side checks are what protect data.
 - Old teacher addresses (`/classes`, `/timetable`, `/resources`, `/homework`) redirect to `/teach/...`.
 
-**To add a page to a role's menu:** create the route file inside the area (e.g. `src/routes/school.learners.tsx`), render it in `AppShell` with that role, and add an item to `NAVIGATION` in `src/domain/navigation.ts`. A test fails if a menu item points to a page that doesn't exist, or if a phone menu has more than five tabs.
+**To add a page to a role's menu:** create the route file inside the area (e.g. `src/routes/school.learners.tsx`), render it in `AppShell` with that role, and add an item to `NAVIGATION` in `src/domain/navigation.ts`. A test fails if a menu item points to a page that doesn't exist, or if a phone menu has more than five tabs. When a menu grows past five, mark the less-used items `phone: false`: they stay in the desktop sidebar and must be linked from the area's home page.
 
 Full-page messages (checking the account, 404, error, no access, waiting for a role) use **`StatusPage`**.
 

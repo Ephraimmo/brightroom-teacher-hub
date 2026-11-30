@@ -2680,3 +2680,352 @@
     font-size: 26px;
   }
 }
+
+/* ------------------------------------------------------------------------ */
+/* Learners (P3-05)                                                          */
+
+.learner-form {
+  display: grid;
+  gap: 18px;
+}
+
+.learner-form-section {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0 0 16px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.learner-form-section legend {
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.learner-choices {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.learner-choices--grid {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.learner-choices li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.learner-choices label,
+.learner-consent,
+.learners-withdrawn-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.learner-consent {
+  align-items: flex-start;
+  line-height: 1.5;
+}
+
+.learner-choices input,
+.learner-consent input,
+.learners-withdrawn-toggle input {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  accent-color: var(--primary);
+}
+
+.learner-consent input {
+  margin-top: 3px;
+}
+
+.learner-primary {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.learners-withdrawn-toggle {
+  margin: -6px 0 14px;
+}
+
+.learner-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.learner-link:hover,
+.learner-link:focus-visible {
+  text-decoration: underline;
+}
+
+.learner-detail {
+  display: grid;
+  gap: 16px;
+}
+
+.learner-back {
+  margin: 0;
+  font-size: 14px;
+}
+
+.learner-back a {
+  color: var(--primary);
+}
+
+.learner-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+
+.learner-facts dt {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.learner-facts dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.learner-plain-list,
+.learner-history {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.learner-history p {
+  margin: 2px 0 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.learner-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.learner-tags li {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--muted);
+  font-size: 13px;
+}
+
+.family-child {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.family-child strong {
+  font-size: 16px;
+}
+
+.family-coming {
+  margin-top: 20px;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Parent link codes (P3-06)                                                 */
+
+.link-child-panel {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+  text-align: left;
+}
+
+.link-code-slip {
+  display: grid;
+  gap: 6px;
+  max-width: 460px;
+  margin: 8px 0 12px;
+  padding: 18px 20px;
+  border: 2px dashed var(--primary);
+  border-radius: 8px;
+}
+
+.link-code-slip p,
+.link-code-slip ol {
+  margin: 0;
+}
+
+.link-code-slip ol {
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.link-code-school {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.link-code-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .link-code-slip,
+  .link-code-slip * {
+    visibility: visible;
+  }
+  .link-code-slip {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+  .link-code-actions {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------------ */
+/* Bulk learner import (P3-07)                                               */
+
+.learner-import,
+.learner-import-preview,
+.learner-import-steps {
+  display: grid;
+  gap: 12px;
+}
+
+.learner-import-steps ol {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.6;
+}
+
+.learner-import-file input {
+  font-size: 14px;
+}
+
+.learner-import-columns summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.learner-import-columns table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.learner-import-columns th,
+.learner-import-columns td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.learner-import-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.learner-import-problems {
+  display: grid;
+  gap: 8px;
+  max-height: 360px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.learner-import-problems li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--destructive);
+  background: var(--muted);
+  font-size: 13px;
+}
+
+.learner-import-progress progress {
+  width: 100%;
+  max-width: 420px;
+}
+
+.learner-import-past {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Classes (P3-08)                                                           */
+
+.classes-year {
+  margin-bottom: 20px;
+}
+
+.classes-year-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+
+.class-picker {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--muted);
+}
+
+.class-member {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.class-past {
+  margin-top: 12px;
+}
+
+.class-past summary {
+  cursor: pointer;
+  font-weight: 600;
+}

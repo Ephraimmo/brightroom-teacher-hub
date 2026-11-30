@@ -5,6 +5,7 @@ import {
   CheckCheck,
   ClipboardList,
   GraduationCap,
+  HeartHandshake,
   Home,
   LayoutDashboard,
   LogOut,
@@ -24,6 +25,7 @@ import {
   areaRoleForPath,
   navigationFor,
   orderedRoles,
+  phoneNavigationFor,
   ROLE_AREAS,
   type NavIcon,
 } from "@/domain/navigation";
@@ -42,6 +44,8 @@ const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   audit: ScrollText,
   schools: School,
   settings: Settings,
+  learners: GraduationCap,
+  family: HeartHandshake,
 };
 
 export interface AppShellProps {
@@ -84,6 +88,7 @@ export function AppShell({
 
   const area = role ? ROLE_AREAS[role] : null;
   const items = role ? navigationFor(role) : [];
+  const phoneItems = role ? phoneNavigationFor(role) : [];
   const activeId = activeNavId(items, pathname);
   const homeHref = area?.base ?? "/";
   const myRoles = orderedRoles((rolesQuery.data ?? []).map((r) => r.role));
@@ -230,13 +235,13 @@ export function AppShell({
         </main>
       </div>
 
-      {items.length > 1 ? (
+      {phoneItems.length > 1 ? (
         <nav
           className="mobile-nav"
           aria-label="Main navigation"
-          style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+          style={{ gridTemplateColumns: `repeat(${phoneItems.length}, minmax(0, 1fr))` }}
         >
-          {items.map((item) => {
+          {phoneItems.map((item) => {
             const Icon = NAV_ICONS[item.icon];
             const active = item.id === activeId;
             return (

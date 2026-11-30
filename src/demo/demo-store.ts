@@ -10,6 +10,15 @@
 import type { AccountStatus } from "@/domain/account-status";
 import type { AuditEntry } from "@/domain/audit";
 import { validateGuardian, type GuardianField, type GuardianForm } from "@/domain/guardians";
+import { formatLearnerNumber } from "@/domain/learner-number";
+import { LINK_CODE_ALPHABET, normalizeLinkCode } from "@/domain/link-codes";
+import {
+  importErrorMessage,
+  type CleanImportRow,
+  type ImportResult,
+} from "@/domain/learner-import";
+import type { Relationship } from "@/domain/guardians";
+import { ageOn, subjectsForGrade, type LearnerForm, type Subject } from "@/domain/learners";
 import type { MfaInfo } from "@/hooks/use-mfa";
 import type { PlatformRole } from "@/domain/permissions";
 import { normalizeSaMobile, validateProfile, type ProfileForm } from "@/domain/profile";
@@ -34,6 +43,11 @@ import {
 import type { FoundUser, RoleChange } from "@/lib/admin-people";
 import type { AuditQuery } from "@/lib/admin-audit";
 import type { Guardian, GuardianInvitation } from "@/lib/guardians";
+import type { LearnerDetail, LearnerSummary, MyChild } from "@/lib/learners";
+import type { IssuedCode, LinkResult, OpenCode } from "@/lib/link-codes";
+import type { PastImport, ReportLine } from "@/lib/learner-import";
+import type { ClassHistoryEntry, ClassListEntry, SchoolClass } from "@/lib/classes";
+import type { ClassForm } from "@/domain/classes";
 import type { MyProfile } from "@/lib/profile-service";
 import type { SchoolDetailsForm, SchoolSettings, GradeLevel } from "@/lib/school-settings";
 import type { Institution, MyInvitation, MySchool } from "@/lib/schools";
@@ -42,6 +56,8 @@ import type { OpenInvitation, StaffMember } from "@/lib/staff";
 import {
   createDemoSeed,
   DEMO_GRADE_LEVELS,
+  DEMO_SUBJECTS,
+  type DemoLearner,
   type DemoAuditEntry,
   type DemoGuardian,
   type DemoState,
@@ -71,7 +87,7 @@ function state(): DemoState {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.version === 1) return (cache = parsed);
+      if (parsed.version === 5) return (cache = parsed);
     } catch {
       // Unreadable: start again from the sample data.
     }
@@ -124,8 +140,9 @@ function fail(code: string, message: string, hint?: string): never {
 }
 const notAllowed = () => fail("42501", "permission denied");
 const notFound = () => fail("LBR03", "Not found");
+/** Same rule as require_reason() in the SQL: at least 3 characters. */
 function needReason(reason: string) {
-  if (!reason.trim()) fail("LBR02", "A reason is required");
+  if (reason.trim().length < 3) fail("LBR02", "A reason is required");
 }
 
 // ---------------------------------------------------------------------------
@@ -1396,4 +1413,1183 @@ export const claimGuardianRecord = async (id: string): Promise<void> =>
         institutionId: guardian.institutionId,
       },
     );
+  });
+
+// ---------------------------------------------------------------------------
+// Learners (P3-05)
+
+export const listSubjects = async (): Promise<Subject[]> =>
+  DEMO_SUBJECTS.map((x) => ({ ...x, phases: [...x.phases] }));
+
+const isEnrolledAt = (s: DemoState, learnerId: string, institutionId: string) =>
+  s.enrolments.some(
+    (e) => e.learnerId === learnerId && e.institutionId === institutionId && e.status === "active",
+  );
+
+const everEnrolledAt = (s: DemoState, learnerId: string, institutionId: string) =>
+  s.enrolments.some((e) => e.learnerId === learnerId && e.institutionId === institutionId);
+
+const gradeOrder = (code: string) => DEMO_GRADE_LEVELS.findIndex((g) => g.code === code);
+
+export const listLearners = async (institutionId: string): Promise<LearnerSummary[]> =>
+  read((s) => {
+    requireSchoolAdmin(s, institutionId);
+    const schoolGuardians = new Set(
+      s.guardians.filter((g) => g.institutionId === institutionId).map((g) => g.id),
+    );
+    return s.learners
+      .filter((l) => everEnrolledAt(s, l.id, institutionId))
+      .map((l) => ({
+        id: l.id,
+        learnerNumber: l.learnerNumber,
+        firstName: l.firstName,
+        lastName: l.lastName,
+        preferredName: l.preferredName,
+        dateOfBirth: l.dateOfBirth,
+        gradeCode: l.gradeCode,
+        category: l.category,
+        learningMode: l.learningMode,
+        enrolled: isEnrolledAt(s, l.id, institutionId),
+        guardianCount: s.learnerGuardians.filter(
+          (lg) => lg.learnerId === l.id && schoolGuardians.has(lg.guardianId),
+        ).length,
+        subjectCount: l.subjects.length,
+        hasLogin: l.userId !== null,
+        ...currentClassOf(s, l.id, institutionId),
+      }))
+      .sort(
+        (a, b) =>
+          Number(b.enrolled) - Number(a.enrolled) ||
+          gradeOrder(a.gradeCode) - gradeOrder(b.gradeCode) ||
+          a.lastName.localeCompare(b.lastName) ||
+          a.firstName.localeCompare(b.firstName),
+      );
+  });
+
+function managedLearner(s: DemoState, learnerId: string, institutionId: string) {
+  const l = s.learners.find((x) => x.id === learnerId);
+  let actor: ReturnType<typeof requireSchoolAdmin>;
+  try {
+    actor = requireSchoolAdmin(s, institutionId);
+  } catch {
+    return notFound();
+  }
+  if (!l || !everEnrolledAt(s, l.id, institutionId)) return notFound();
+  return { l, actor };
+}
+
+export const getLearner = async (
+  learnerId: string,
+  institutionId: string,
+): Promise<LearnerDetail> =>
+  read((s) => {
+    requireSchoolAdmin(s, institutionId);
+    const l = s.learners.find((x) => x.id === learnerId);
+    if (!l || !everEnrolledAt(s, l.id, institutionId)) return notFound();
+    const consent = s.consents
+      .filter((c) => c.learnerId === l.id)
+      .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))[0];
+    return {
+      id: l.id,
+      learnerNumber: l.learnerNumber,
+      firstName: l.firstName,
+      lastName: l.lastName,
+      preferredName: l.preferredName,
+      dateOfBirth: l.dateOfBirth,
+      gradeCode: l.gradeCode,
+      category: l.category,
+      learningMode: l.learningMode,
+      homeLanguage: l.homeLanguage,
+      hasLogin: l.userId !== null,
+      createdAt: l.createdAt,
+      guardians: s.learnerGuardians
+        .filter((lg) => lg.learnerId === l.id)
+        .flatMap((lg) => {
+          const g = s.guardians.find((x) => x.id === lg.guardianId);
+          return g && g.institutionId === institutionId
+            ? [
+                {
+                  id: g.id,
+                  firstName: g.firstName,
+                  lastName: g.lastName,
+                  relationship: lg.relationship ?? g.relationship,
+                  isPrimary: lg.isPrimary,
+                  hasAccount: g.userId !== null,
+                  linkedVia: lg.linkedVia ?? "school",
+                },
+              ]
+            : [];
+        })
+        .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary)),
+      subjects: DEMO_SUBJECTS.map((x) => x.code).filter((c) => l.subjects.includes(c)),
+      enrolments: s.enrolments
+        .filter((e) => e.learnerId === l.id && e.institutionId === institutionId)
+        .map((e) => ({
+          status: e.status,
+          enrolledOn: e.enrolledOn,
+          endedOn: e.endedOn,
+          endedReason: e.endedReason,
+          academicYear: e.academicYear,
+        }))
+        .reverse(),
+      consent: consent
+        ? { granted: consent.granted, recordedAt: consent.recordedAt, source: consent.source }
+        : null,
+      history: s.audit
+        .filter(
+          (e) =>
+            e.entityType === "learner" && e.entityId === l.id && e.institutionId === institutionId,
+        )
+        .sort((a, b) => b.id - a.id)
+        .map((e) => ({
+          action: e.action,
+          occurredAt: e.occurredAt,
+          actorEmail: e.actorEmail,
+          reason: e.reason,
+          after: e.after,
+        })),
+    };
+  });
+
+/** check_learner_details() from the SQL. */
+function checkLearner(s: DemoState, institutionId: string, form: LearnerForm) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (!form.firstName.trim() || form.firstName.trim().length > 80) {
+    fail("LBR70", "Invalid first name", "first_name");
+  }
+  if (!form.lastName.trim() || form.lastName.trim().length > 80) {
+    fail("LBR70", "Invalid surname", "last_name");
+  }
+  if (form.preferredName.trim().length > 80) fail("LBR70", "Invalid name", "preferred_name");
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(form.dateOfBirth) ||
+    form.dateOfBirth < "1940-01-01" ||
+    ageOn(form.dateOfBirth, today) < 3
+  ) {
+    fail("LBR70", "Invalid date of birth", "date_of_birth");
+  }
+  const school = s.schools.find((x) => x.id === institutionId) ?? notFound();
+  if (!school.grades.includes(form.gradeCode)) fail("LBR72", "Grade not offered", "grade");
+  if (form.guardianIds.length === 0 && ageOn(form.dateOfBirth, today) < 18) {
+    fail("LBR74", "A parent or guardian is needed", "guardians");
+  }
+  for (const id of form.guardianIds) {
+    const g = s.guardians.find((x) => x.id === id);
+    if (!g || g.institutionId !== institutionId || g.status !== "active") {
+      fail("LBR74", "Guardian not at this school", "guardians");
+    }
+  }
+  if (form.primaryGuardianId && !form.guardianIds.includes(form.primaryGuardianId)) {
+    fail("LBR74", "Primary contact must be linked", "guardians");
+  }
+  const grade = DEMO_GRADE_LEVELS.find((g) => g.code === form.gradeCode);
+  const fits = subjectsForGrade(DEMO_SUBJECTS, grade).map((x) => x.code);
+  if (form.subjectCodes.some((c) => !fits.includes(c))) {
+    fail("LBR75", "Subject does not fit the grade", "subjects");
+  }
+}
+
+function setLinks(s: DemoState, learnerId: string, institutionId: string, form: LearnerForm) {
+  const ids = [...new Set(form.guardianIds)];
+  const primary = form.primaryGuardianId ?? ids[0] ?? null;
+  const schoolGuardian = (id: string) =>
+    s.guardians.find((g) => g.id === id)?.institutionId === institutionId;
+  // Links to another school's guardians stay.
+  s.learnerGuardians = s.learnerGuardians.filter(
+    (lg) => lg.learnerId !== learnerId || !schoolGuardian(lg.guardianId),
+  );
+  for (const lg of s.learnerGuardians) if (lg.learnerId === learnerId) lg.isPrimary = false;
+  for (const id of ids)
+    s.learnerGuardians.push({ learnerId, guardianId: id, isPrimary: id === primary });
+}
+
+export const registerLearner = async (
+  institutionId: string,
+  form: LearnerForm,
+): Promise<{ id: string; learnerNumber: string }> =>
+  change((s) => {
+    const actor = requireSchoolAdmin(s, institutionId);
+    checkLearner(s, institutionId, form);
+    if (!form.consent) fail("LBR73", "Consent not confirmed", "consent");
+    const same = s.learners.find(
+      (l) =>
+        isEnrolledAt(s, l.id, institutionId) &&
+        l.firstName.toLowerCase() === form.firstName.trim().toLowerCase() &&
+        l.lastName.toLowerCase() === form.lastName.trim().toLowerCase() &&
+        l.dateOfBirth === form.dateOfBirth,
+    );
+    if (same) fail("LBR71", `Already registered as ${same.learnerNumber}`, same.learnerNumber);
+
+    const id = newId(s, "learner");
+    const sequence = 4200 + s.learners.length + 1 + s.nextId;
+    const learnerNumber = formatLearnerNumber(new Date().getFullYear(), sequence);
+    const now = new Date().toISOString();
+    const year = s.years.find((y) => y.institutionId === institutionId && y.isCurrent);
+    const record: DemoLearner = {
+      id,
+      learnerNumber,
+      firstName: form.firstName.trim(),
+      lastName: form.lastName.trim(),
+      preferredName: form.preferredName.trim() || null,
+      dateOfBirth: form.dateOfBirth,
+      gradeCode: form.gradeCode,
+      category: form.category,
+      learningMode: form.learningMode,
+      homeLanguage: form.homeLanguage || null,
+      userId: null,
+      createdAt: now,
+      subjects: [...new Set(form.subjectCodes)],
+    };
+    s.learners.push(record);
+    s.enrolments.push({
+      id: newId(s, "enrolment"),
+      learnerId: id,
+      institutionId,
+      academicYear: year?.label ?? null,
+      status: "active",
+      enrolledOn: now.slice(0, 10),
+      endedOn: null,
+      endedReason: null,
+    });
+    setLinks(s, id, institutionId, form);
+    s.consents.push({ learnerId: id, granted: true, recordedAt: now, source: "school" });
+    log(s, actor, {
+      action: "learner.register",
+      entityType: "learner",
+      entityId: id,
+      targetEmail: null,
+      before: null,
+      after: {
+        learner_number: learnerNumber,
+        grade: form.gradeCode,
+        guardians: form.guardianIds.length,
+        subjects: form.subjectCodes.length,
+      },
+      reason: null,
+      institutionId,
+    });
+    return { id, learnerNumber };
+  });
+
+export const updateLearner = async (
+  learnerId: string,
+  institutionId: string,
+  form: LearnerForm,
+): Promise<boolean> =>
+  change((s) => {
+    const { l, actor } = managedLearner(s, learnerId, institutionId);
+    checkLearner(s, institutionId, form);
+    const sameSet = (a: string[], b: string[]) =>
+      a.length === b.length && [...a].sort().join() === [...b].sort().join();
+    const ownLinks = s.learnerGuardians.filter(
+      (lg) =>
+        lg.learnerId === l.id &&
+        s.guardians.find((g) => g.id === lg.guardianId)?.institutionId === institutionId,
+    );
+    const oldPrimary = ownLinks.find((lg) => lg.isPrimary)?.guardianId ?? null;
+    const preferred = form.preferredName.trim() || null;
+    const language = form.homeLanguage || null;
+    const changed: string[] = [];
+    if (l.firstName !== form.firstName.trim()) changed.push("first_name");
+    if (l.lastName !== form.lastName.trim()) changed.push("last_name");
+    if (l.preferredName !== preferred) changed.push("preferred_name");
+    if (l.dateOfBirth !== form.dateOfBirth) changed.push("date_of_birth");
+    if (l.gradeCode !== form.gradeCode) changed.push("grade");
+    if (l.category !== form.category) changed.push("category");
+    if (l.learningMode !== form.learningMode) changed.push("learning_mode");
+    if (l.homeLanguage !== language) changed.push("home_language");
+    if (
+      !sameSet(
+        ownLinks.map((lg) => lg.guardianId),
+        [...new Set(form.guardianIds)],
+      ) ||
+      (form.primaryGuardianId !== null && oldPrimary !== form.primaryGuardianId)
+    ) {
+      changed.push("guardians");
+    }
+    if (!sameSet(l.subjects, [...new Set(form.subjectCodes)])) changed.push("subjects");
+    if (changed.length === 0) return false;
+
+    Object.assign(l, {
+      firstName: form.firstName.trim(),
+      lastName: form.lastName.trim(),
+      preferredName: preferred,
+      dateOfBirth: form.dateOfBirth,
+      gradeCode: form.gradeCode,
+      category: form.category,
+      learningMode: form.learningMode,
+      homeLanguage: language,
+      subjects: [...new Set(form.subjectCodes)],
+    });
+    if (changed.includes("guardians")) setLinks(s, l.id, institutionId, form);
+    if (changed.includes("grade")) endClasses(s, l.id, null, "Grade changed", l.gradeCode);
+    log(s, actor, {
+      action: "learner.update",
+      entityType: "learner",
+      entityId: l.id,
+      targetEmail: null,
+      before: null,
+      after: { fields: changed },
+      reason: null,
+      institutionId,
+    });
+    return true;
+  });
+
+export const setLearnerEnrolment = async (
+  learnerId: string,
+  institutionId: string,
+  active: boolean,
+  reason: string,
+): Promise<boolean> =>
+  change((s) => {
+    const { l, actor } = managedLearner(s, learnerId, institutionId);
+    needReason(reason);
+    const current = s.enrolments.find(
+      (e) => e.learnerId === l.id && e.institutionId === institutionId && e.status === "active",
+    );
+    if (active === Boolean(current)) return false;
+    const today = new Date().toISOString().slice(0, 10);
+    if (active) {
+      const year = s.years.find((y) => y.institutionId === institutionId && y.isCurrent);
+      s.enrolments.push({
+        id: newId(s, "enrolment"),
+        learnerId: l.id,
+        institutionId,
+        academicYear: year?.label ?? null,
+        status: "active",
+        enrolledOn: today,
+        endedOn: null,
+        endedReason: null,
+      });
+    } else if (current) {
+      Object.assign(current, {
+        status: "withdrawn",
+        endedOn: today,
+        endedReason: reason.trim(),
+      });
+      endClasses(s, l.id, institutionId, reason.trim());
+    }
+    log(s, actor, {
+      action: active ? "learner.reinstate" : "learner.withdraw",
+      entityType: "learner",
+      entityId: l.id,
+      targetEmail: null,
+      before: { enrolled: !active },
+      after: { enrolled: active },
+      reason: reason.trim(),
+      institutionId,
+    });
+    return true;
+  });
+
+/** my_children(): learners linked to the parent's claimed, active records. */
+export const myChildren = async (): Promise<MyChild[]> =>
+  read((s) => {
+    const u = me(s);
+    if (!isActive(u)) return [];
+    const children = new Map<string, MyChild>();
+    for (const g of s.guardians) {
+      const school = s.schools.find((x) => x.id === g.institutionId);
+      if (g.userId !== u.id || g.status !== "active" || school?.status !== "active") continue;
+      for (const lg of s.learnerGuardians.filter((x) => x.guardianId === g.id)) {
+        const l = s.learners.find((x) => x.id === lg.learnerId);
+        if (!l) continue;
+        const enrolled = isEnrolledAt(s, l.id, school.id);
+        const existing = children.get(l.id);
+        if (existing && existing.enrolled) continue;
+        children.set(l.id, {
+          id: l.id,
+          learnerNumber: l.learnerNumber,
+          firstName: l.firstName,
+          lastName: l.lastName,
+          preferredName: l.preferredName,
+          gradeCode: l.gradeCode,
+          institutionName: school.name,
+          enrolled,
+          relationship: lg.relationship ?? g.relationship,
+        });
+      }
+    }
+    return [...children.values()].sort((a, b) => a.firstName.localeCompare(b.firstName));
+  });
+
+// ---------------------------------------------------------------------------
+// Parent link codes (P3-06)
+
+const openCodeFor = (s: DemoState, learnerId: string, institutionId: string) =>
+  s.linkCodes.find(
+    (c) =>
+      c.learnerId === learnerId &&
+      c.institutionId === institutionId &&
+      !c.usedAt &&
+      !c.revokedAt &&
+      c.expiresAt > new Date().toISOString(),
+  );
+
+export const issueLinkCode = async (
+  learnerId: string,
+  institutionId: string,
+): Promise<IssuedCode> =>
+  change((s) => {
+    const { l, actor } = managedLearner(s, learnerId, institutionId);
+    if (!isEnrolledAt(s, l.id, institutionId)) fail("LBR80", "Learner is not enrolled here");
+    const now = new Date().toISOString();
+    for (const c of s.linkCodes) {
+      if (c.learnerId === l.id && c.institutionId === institutionId && !c.usedAt && !c.revokedAt) {
+        c.revokedAt = now;
+      }
+    }
+    const bytes = new Uint8Array(8);
+    crypto.getRandomValues(bytes);
+    const raw = Array.from(bytes, (b) => LINK_CODE_ALPHABET[b % 32]).join("");
+    const code = `${raw.slice(0, 4)}-${raw.slice(4)}`;
+    const expiresAt = new Date(Date.now() + 14 * 86_400_000).toISOString();
+    s.linkCodes.push({
+      id: newId(s, "code"),
+      learnerId: l.id,
+      institutionId,
+      code,
+      expiresAt,
+      usedAt: null,
+      usedBy: null,
+      revokedAt: null,
+      createdAt: now,
+    });
+    log(s, actor, {
+      action: "learner.link_code_issue",
+      entityType: "learner",
+      entityId: l.id,
+      targetEmail: null,
+      before: null,
+      after: { expires_at: expiresAt },
+      reason: null,
+      institutionId,
+    });
+    return { code, expiresAt };
+  });
+
+export const openLinkCode = async (
+  learnerId: string,
+  institutionId: string,
+): Promise<OpenCode | null> =>
+  read((s) => {
+    requireSchoolAdmin(s, institutionId);
+    const c = openCodeFor(s, learnerId, institutionId);
+    return c ? { id: c.id, createdAt: c.createdAt, expiresAt: c.expiresAt } : null;
+  });
+
+export const revokeLinkCode = async (id: string): Promise<boolean> =>
+  change((s) => {
+    const c = s.linkCodes.find((x) => x.id === id) ?? notFound();
+    let actor: ReturnType<typeof requireSchoolAdmin>;
+    try {
+      actor = requireSchoolAdmin(s, c.institutionId);
+    } catch {
+      return notFound();
+    }
+    if (c.usedAt || c.revokedAt) return false;
+    c.revokedAt = new Date().toISOString();
+    log(s, actor, {
+      action: "learner.link_code_revoke",
+      entityType: "learner",
+      entityId: c.learnerId,
+      targetEmail: null,
+      before: null,
+      after: null,
+      reason: null,
+      institutionId: c.institutionId,
+    });
+    return true;
+  });
+
+/** link_child_with_code(): returns a status rather than failing, like the SQL. */
+export const linkChildWithCode = async (
+  code: string,
+  relationship: Relationship,
+): Promise<LinkResult> =>
+  change((s) => {
+    const u = me(s);
+    if (!isActive(u)) return notAllowed();
+    const nothing = { learnerFirstName: null, institutionName: null };
+    const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
+    const failures = s.linkAttempts.filter((a) => a.userId === u.id && !a.ok && a.at > hourAgo);
+    if (failures.length >= 5) return { status: "locked", ...nothing };
+
+    const wanted = normalizeLinkCode(code);
+    const now = new Date().toISOString();
+    const c = s.linkCodes.find(
+      (x) =>
+        x.code === wanted &&
+        !x.usedAt &&
+        !x.revokedAt &&
+        x.expiresAt > now &&
+        s.schools.find((sc) => sc.id === x.institutionId)?.status === "active" &&
+        isEnrolledAt(s, x.learnerId, x.institutionId),
+    );
+    if (!c) {
+      s.linkAttempts.push({ userId: u.id, at: now, ok: false });
+      return { status: "invalid", ...nothing };
+    }
+    const l = s.learners.find((x) => x.id === c.learnerId) ?? notFound();
+    const school = s.schools.find((x) => x.id === c.institutionId) ?? notFound();
+    const childName = l.preferredName ?? l.firstName;
+    const already = s.learnerGuardians.some(
+      (lg) =>
+        lg.learnerId === l.id &&
+        s.guardians.some(
+          (g) => g.id === lg.guardianId && g.userId === u.id && g.status === "active",
+        ),
+    );
+    if (already)
+      return {
+        status: "already_linked",
+        learnerFirstName: childName,
+        institutionName: school.name,
+      };
+
+    let guardian =
+      s.guardians.find(
+        (g) => g.institutionId === school.id && g.userId === u.id && g.status === "active",
+      ) ??
+      s.guardians.find(
+        (g) =>
+          g.institutionId === school.id &&
+          g.userId === null &&
+          g.status === "active" &&
+          g.email === u.email,
+      );
+    if (guardian) {
+      guardian.userId = u.id;
+    } else {
+      const parts = u.fullName.trim().split(/\s+/);
+      const last = parts.length > 1 ? parts.pop()! : (parts[0] ?? u.email);
+      guardian = {
+        id: newId(s, "guardian"),
+        institutionId: school.id,
+        firstName: parts.join(" ") || last,
+        lastName: last,
+        relationship,
+        email: u.email,
+        phone: null,
+        language: u.language,
+        contactEmail: true,
+        contactSms: false,
+        contactWhatsapp: false,
+        status: "active",
+        userId: u.id,
+      };
+      s.guardians.push(guardian);
+    }
+    const hasPrimary = s.learnerGuardians.some((lg) => lg.learnerId === l.id && lg.isPrimary);
+    s.learnerGuardians.push({
+      learnerId: l.id,
+      guardianId: guardian.id,
+      isPrimary: !hasPrimary,
+      relationship,
+      linkedVia: "code",
+    });
+    c.usedAt = now;
+    c.usedBy = u.id;
+    s.linkAttempts.push({ userId: u.id, at: now, ok: true });
+    log(
+      s,
+      { u, actorRole: "self" },
+      {
+        action: "learner.parent_link",
+        entityType: "learner",
+        entityId: l.id,
+        targetEmail: null,
+        before: null,
+        after: { relationship, via: "code" },
+        reason: null,
+        institutionId: school.id,
+      },
+    );
+    return { status: "linked", learnerFirstName: childName, institutionName: school.name };
+  });
+
+// ---------------------------------------------------------------------------
+// Bulk learner import (P3-07)
+
+/** Put the whole demo back to a saved copy (a failed import row is undone). */
+function restore(snapshot: string) {
+  cache = JSON.parse(snapshot) as DemoState;
+  save();
+}
+
+export const startImport = async (
+  institutionId: string,
+  fileName: string,
+  totalRows: number,
+  rejectedLines: number[],
+): Promise<string> =>
+  change((s) => {
+    const actor = requireSchoolAdmin(s, institutionId);
+    const rejected = [...new Set(rejectedLines)];
+    if (totalRows < 1 || totalRows > 1000 || rejected.length > totalRows) {
+      fail("LBR76", "An import holds 1 to 1000 rows");
+    }
+    const id = newId(s, "import");
+    s.imports.push({
+      id,
+      institutionId,
+      fileName: fileName.trim().slice(0, 200) || "learners.csv",
+      totalRows,
+      createdCount: 0,
+      failedCount: rejected.length,
+      createdAt: new Date().toISOString(),
+      finishedAt: null,
+      createdBy: actor.u.id,
+    });
+    for (const line of rejected) {
+      s.importRows.push({
+        importId: id,
+        line,
+        status: "failed",
+        learnerId: null,
+        errorCode: "LBR79",
+        errorHint: null,
+      });
+    }
+    log(s, actor, {
+      action: "learner.import_start",
+      entityType: "learner_import",
+      entityId: id,
+      targetEmail: null,
+      before: null,
+      after: { rows: totalRows, rejected: rejected.length },
+      reason: null,
+      institutionId,
+    });
+    return id;
+  });
+
+/** import_guardian(): the school's record with this email or mobile, or a new one. */
+async function importGuardian(
+  institutionId: string,
+  g: NonNullable<CleanImportRow["guardian"]>,
+): Promise<string> {
+  const found = read((s) =>
+    s.guardians.find(
+      (x) =>
+        x.institutionId === institutionId &&
+        x.status === "active" &&
+        ((g.email && x.email === g.email) || (!g.email && g.phone && x.phone === g.phone)),
+    ),
+  );
+  if (found) return found.id;
+  if (!g.firstName || !g.lastName || !g.relationship) {
+    fail("LBR74", "New parent needs a name and relationship", "guardian");
+  }
+  return addGuardian(institutionId, {
+    firstName: g.firstName,
+    lastName: g.lastName,
+    relationship: g.relationship,
+    email: g.email ?? "",
+    phone: g.phone ?? "",
+    language: "en",
+    contactEmail: Boolean(g.email),
+    contactSms: !g.email,
+    contactWhatsapp: false,
+  });
+}
+
+export async function importRows(
+  importId: string,
+  rows: CleanImportRow[],
+  makeCodes: boolean,
+): Promise<ImportResult[]> {
+  const imp = read((s) => {
+    const i = s.imports.find((x) => x.id === importId);
+    if (!i || i.finishedAt) return fail("LBR76", "Import not found or finished");
+    try {
+      requireSchoolAdmin(s, i.institutionId);
+    } catch {
+      fail("LBR76", "Import not found or finished");
+    }
+    return i;
+  });
+  if (rows.length > 100) fail("LBR76", "Send at most 100 rows at a time");
+  const results: ImportResult[] = [];
+  let created = 0;
+  let failed = 0;
+  for (const row of rows) {
+    const done = read((s) =>
+      s.importRows.some((r) => r.importId === importId && r.line === row.line),
+    );
+    if (done) continue;
+    const snapshot = JSON.stringify(state());
+    try {
+      const guardianId = row.guardian
+        ? await importGuardian(imp.institutionId, row.guardian)
+        : null;
+      const { id, learnerNumber } = await registerLearner(imp.institutionId, {
+        firstName: row.firstName,
+        lastName: row.lastName,
+        preferredName: row.preferredName ?? "",
+        dateOfBirth: row.dateOfBirth,
+        gradeCode: row.gradeCode,
+        category: row.category,
+        learningMode: row.learningMode,
+        homeLanguage: row.homeLanguage ?? "",
+        guardianIds: guardianId ? [guardianId] : [],
+        primaryGuardianId: guardianId,
+        subjectCodes: row.subjectCodes,
+        consent: true,
+      });
+      const linkCode = makeCodes ? (await issueLinkCode(id, imp.institutionId)).code : null;
+      change((s) => {
+        s.importRows.push({
+          importId,
+          line: row.line,
+          status: "created",
+          learnerId: id,
+          errorCode: null,
+          errorHint: null,
+        });
+      });
+      created += 1;
+      results.push({ line: row.line, status: "created", learnerNumber, linkCode, error: null });
+    } catch (e) {
+      restore(snapshot);
+      const err = e && typeof e === "object" ? (e as { code?: string; hint?: string }) : {};
+      change((s) => {
+        s.importRows.push({
+          importId,
+          line: row.line,
+          status: "failed",
+          learnerId: null,
+          errorCode: err.code ?? null,
+          errorHint: err.hint ?? null,
+        });
+      });
+      failed += 1;
+      results.push({
+        line: row.line,
+        status: "failed",
+        learnerNumber: null,
+        linkCode: null,
+        error: importErrorMessage(err.code ?? null, err.hint ?? null),
+      });
+    }
+  }
+  change((s) => {
+    const i = s.imports.find((x) => x.id === importId);
+    if (!i) return;
+    i.createdCount += created;
+    i.failedCount += failed;
+    if (s.importRows.filter((r) => r.importId === importId).length >= i.totalRows) {
+      i.finishedAt = new Date().toISOString();
+    }
+    log(s, requireSchoolAdmin(s, i.institutionId), {
+      action: "learner.import_batch",
+      entityType: "learner_import",
+      entityId: importId,
+      targetEmail: null,
+      before: null,
+      after: { created, failed },
+      reason: null,
+      institutionId: i.institutionId,
+    });
+  });
+  return results;
+}
+
+export const listImports = async (institutionId: string): Promise<PastImport[]> =>
+  read((s) => {
+    requireSchoolAdmin(s, institutionId);
+    return s.imports
+      .filter((i) => i.institutionId === institutionId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((i) => ({
+        id: i.id,
+        fileName: i.fileName,
+        totalRows: i.totalRows,
+        createdCount: i.createdCount,
+        failedCount: i.failedCount,
+        createdAt: i.createdAt,
+        finishedAt: i.finishedAt,
+        createdByEmail: emailOf(s, i.createdBy),
+      }));
+  });
+
+export const importReport = async (importId: string): Promise<ReportLine[]> =>
+  read((s) => {
+    const i = s.imports.find((x) => x.id === importId) ?? notFound();
+    try {
+      requireSchoolAdmin(s, i.institutionId);
+    } catch {
+      notFound();
+    }
+    return s.importRows
+      .filter((r) => r.importId === importId)
+      .sort((a, b) => a.line - b.line)
+      .map((r) => {
+        const l = s.learners.find((x) => x.id === r.learnerId);
+        return {
+          line: r.line,
+          status: r.status,
+          learnerNumber: l?.learnerNumber ?? null,
+          name: l ? `${l.firstName} ${l.lastName}` : null,
+          error:
+            r.status === "created"
+              ? null
+              : r.errorCode === "LBR79"
+                ? "Failed the check before import."
+                : importErrorMessage(r.errorCode, r.errorHint),
+        };
+      });
+  });
+
+// ---------------------------------------------------------------------------
+// Classes and class lists (P3-08)
+
+const todayDate = () => new Date().toISOString().slice(0, 10);
+
+function currentClassOf(s: DemoState, learnerId: string, institutionId: string) {
+  const m = s.classMemberships.find(
+    (x) => x.learnerId === learnerId && x.institutionId === institutionId && x.endedOn === null,
+  );
+  const c = m ? s.classes.find((x) => x.id === m.classId) : undefined;
+  return { classId: c?.id ?? null, className: c?.name ?? null };
+}
+
+/** End current class memberships (at one school, or wherever the grade no longer fits). */
+function endClasses(
+  s: DemoState,
+  learnerId: string,
+  institutionId: string | null,
+  reason: string,
+  newGrade?: string,
+) {
+  for (const m of s.classMemberships) {
+    if (m.learnerId !== learnerId || m.endedOn !== null) continue;
+    if (institutionId && m.institutionId !== institutionId) continue;
+    if (newGrade && s.classes.find((c) => c.id === m.classId)?.gradeCode === newGrade) continue;
+    m.endedOn = m.startedOn > todayDate() ? m.startedOn : todayDate();
+    m.endedReason = reason;
+  }
+}
+
+const countIn = (s: DemoState, classId: string) =>
+  s.classMemberships.filter((m) => m.classId === classId && m.endedOn === null).length;
+
+export const listClasses = async (institutionId: string): Promise<SchoolClass[]> =>
+  read((s) => {
+    requireSchoolAdmin(s, institutionId);
+    return s.classes
+      .filter((c) => c.institutionId === institutionId)
+      .map((c) => {
+        const y = s.years.find((x) => x.id === c.academicYearId);
+        return {
+          id: c.id,
+          name: c.name,
+          gradeCode: c.gradeCode,
+          academicYearId: c.academicYearId,
+          academicYear: y?.label ?? "",
+          yearIsCurrent: y?.isCurrent ?? false,
+          capacity: c.capacity,
+          room: c.room,
+          status: c.status,
+          learnerCount: countIn(s, c.id),
+          yearStarts: y?.startsOn ?? "",
+        };
+      })
+      .sort(
+        (a, b) =>
+          b.yearStarts.localeCompare(a.yearStarts) ||
+          Number(a.status === "archived") - Number(b.status === "archived") ||
+          gradeOrder(a.gradeCode) - gradeOrder(b.gradeCode) ||
+          a.name.localeCompare(b.name, undefined, { numeric: true }),
+      )
+      .map(({ yearStarts: _y, ...c }) => c);
+  });
+
+export const saveClass = async (
+  institutionId: string,
+  classId: string | null,
+  form: ClassForm,
+): Promise<string> =>
+  change((s) => {
+    const actor = requireSchoolAdmin(s, institutionId);
+    const name = form.name.trim();
+    const capacity = form.capacity.trim() ? Number(form.capacity) : null;
+    const room = form.room.trim() || null;
+    if (!name || name.length > 40) fail("LBR85", "Invalid class name", "name");
+    if (capacity !== null && !(Number.isInteger(capacity) && capacity >= 1 && capacity <= 200)) {
+      fail("LBR85", "Invalid capacity", "capacity");
+    }
+    if (!s.years.some((y) => y.id === form.academicYearId && y.institutionId === institutionId)) {
+      fail("LBR85", "Choose one of your school's academic years", "year");
+    }
+    const school = s.schools.find((x) => x.id === institutionId) ?? notFound();
+    if (!school.grades.includes(form.gradeCode)) fail("LBR85", "Grade not offered", "grade");
+    if (
+      s.classes.some(
+        (c) =>
+          c.academicYearId === form.academicYearId &&
+          c.name.toLowerCase() === name.toLowerCase() &&
+          c.id !== classId,
+      )
+    ) {
+      fail("LBR86", "Class name already used this year", "name");
+    }
+    if (!classId) {
+      const id = newId(s, "class");
+      s.classes.push({
+        id,
+        institutionId,
+        academicYearId: form.academicYearId,
+        gradeCode: form.gradeCode,
+        name,
+        capacity,
+        room,
+        status: "active",
+      });
+      log(s, actor, {
+        action: "class.create",
+        entityType: "class",
+        entityId: id,
+        targetEmail: null,
+        before: null,
+        after: { name, grade: form.gradeCode },
+        reason: null,
+        institutionId,
+      });
+      return id;
+    }
+    const c =
+      s.classes.find((x) => x.id === classId && x.institutionId === institutionId) ?? notFound();
+    const count = countIn(s, c.id);
+    if (c.gradeCode !== form.gradeCode && count > 0) {
+      fail("LBR85", "Move the learners out before changing the grade", "grade");
+    }
+    if (capacity !== null && capacity < count)
+      fail("LBR85", "More learners than the new capacity", "capacity");
+    const before = { name: c.name, grade: c.gradeCode, capacity: c.capacity, room: c.room };
+    Object.assign(c, {
+      academicYearId: form.academicYearId,
+      gradeCode: form.gradeCode,
+      name,
+      capacity,
+      room,
+    });
+    log(s, actor, {
+      action: "class.update",
+      entityType: "class",
+      entityId: c.id,
+      targetEmail: null,
+      before,
+      after: { name, grade: form.gradeCode, capacity, room },
+      reason: null,
+      institutionId,
+    });
+    return c.id;
+  });
+
+export const setClassStatus = async (
+  classId: string,
+  status: "active" | "archived",
+): Promise<boolean> =>
+  change((s) => {
+    const c = s.classes.find((x) => x.id === classId) ?? notFound();
+    let actor: ReturnType<typeof requireSchoolAdmin>;
+    try {
+      actor = requireSchoolAdmin(s, c.institutionId);
+    } catch {
+      return notFound();
+    }
+    if (c.status === status) return false;
+    if (status === "archived" && countIn(s, c.id) > 0) fail("LBR88", "Move the learners out first");
+    const before = c.status;
+    c.status = status;
+    log(s, actor, {
+      action: status === "archived" ? "class.archive" : "class.restore",
+      entityType: "class",
+      entityId: c.id,
+      targetEmail: null,
+      before: { status: before },
+      after: { status },
+      reason: null,
+      institutionId: c.institutionId,
+    });
+    return true;
+  });
+
+/** assign_learners_to_class(): all or nothing, like the SQL. */
+export const assignToClass = async (
+  institutionId: string,
+  learnerIds: string[],
+  classId: string | null,
+  reason: string,
+): Promise<number> => {
+  const snapshot = JSON.stringify(state());
+  try {
+    return change((s) => {
+      const actor = requireSchoolAdmin(s, institutionId);
+      const target = classId
+        ? (s.classes.find((c) => c.id === classId && c.institutionId === institutionId) ??
+          notFound())
+        : null;
+      if (target && target.status !== "active") fail("LBR88", "Class is archived", "archived");
+      const why = reason.trim() || null;
+      let changed = 0;
+      for (const id of [...new Set(learnerIds)]) {
+        if (!isEnrolledAt(s, id, institutionId))
+          fail("LBR87", "Learner not enrolled here", "enrolment");
+        const l = s.learners.find((x) => x.id === id) ?? notFound();
+        if (target && l.gradeCode !== target.gradeCode)
+          fail("LBR87", "Learner is in another grade", "grade");
+        const current = s.classMemberships.find(
+          (m) => m.learnerId === id && m.institutionId === institutionId && m.endedOn === null,
+        );
+        if ((current?.classId ?? null) === classId) continue;
+        if (current) {
+          if (current.startedOn === todayDate()) {
+            s.classMemberships = s.classMemberships.filter((m) => m !== current);
+          } else {
+            current.endedOn = todayDate();
+            current.endedReason = why ?? (classId ? "Moved class" : "Taken out of class");
+          }
+        }
+        if (target) {
+          s.classMemberships.push({
+            id: newId(s, "class-member"),
+            classId: target.id,
+            learnerId: id,
+            institutionId,
+            startedOn: todayDate(),
+            endedOn: null,
+            endedReason: null,
+          });
+        }
+        changed += 1;
+        log(s, actor, {
+          action: "learner.class_change",
+          entityType: "learner",
+          entityId: id,
+          targetEmail: null,
+          before: { class_id: current?.classId ?? null },
+          after: { class_id: classId },
+          reason: why,
+          institutionId,
+        });
+      }
+      if (target?.capacity && countIn(s, target.id) > target.capacity)
+        fail("LBR88", "Class is full", "full");
+      return changed;
+    });
+  } catch (e) {
+    restore(snapshot);
+    throw e;
+  }
+};
+
+export const promoteClass = async (fromClassId: string, toClassId: string): Promise<number> => {
+  const { from, to, ids, label } = read((s) => {
+    const f = s.classes.find((c) => c.id === fromClassId);
+    const t = s.classes.find((c) => c.id === toClassId);
+    if (!f || !t || f.institutionId !== t.institutionId) return notFound();
+    requireSchoolAdmin(s, f.institutionId);
+    const fy = s.years.find((y) => y.id === f.academicYearId);
+    const ty = s.years.find((y) => y.id === t.academicYearId);
+    if (!fy || !ty || ty.startsOn <= fy.startsOn)
+      fail("LBR85", "Promote into a later year", "year");
+    return {
+      from: f,
+      to: t,
+      label: ty.label,
+      ids: s.classMemberships
+        .filter((m) => m.classId === f.id && m.endedOn === null)
+        .map((m) => m.learnerId),
+    };
+  });
+  const snapshot = JSON.stringify(state());
+  try {
+    change((s) => {
+      for (const l of s.learners) if (ids.includes(l.id)) l.gradeCode = to.gradeCode;
+    });
+    const moved = await assignToClass(
+      from.institutionId,
+      ids,
+      to.id,
+      `Promoted to ${to.name} (${label})`,
+    );
+    change((s) =>
+      log(s, requireSchoolAdmin(s, from.institutionId), {
+        action: "class.promote",
+        entityType: "class",
+        entityId: from.id,
+        targetEmail: null,
+        before: { class: from.name, grade: from.gradeCode },
+        after: { class: to.name, grade: to.gradeCode, learners: moved },
+        reason: null,
+        institutionId: from.institutionId,
+      }),
+    );
+    return moved;
+  } catch (e) {
+    restore(snapshot);
+    throw e;
+  }
+};
+
+export const classList = async (classId: string): Promise<ClassListEntry[]> =>
+  read((s) => {
+    const c = s.classes.find((x) => x.id === classId) ?? notFound();
+    try {
+      requireSchoolAdmin(s, c.institutionId);
+    } catch {
+      notFound();
+    }
+    return s.classMemberships
+      .filter((m) => m.classId === classId)
+      .flatMap((m) => {
+        const l = s.learners.find((x) => x.id === m.learnerId);
+        return l
+          ? [
+              {
+                learnerId: l.id,
+                learnerNumber: l.learnerNumber,
+                firstName: l.firstName,
+                lastName: l.lastName,
+                preferredName: l.preferredName,
+                gradeCode: l.gradeCode,
+                startedOn: m.startedOn,
+                endedOn: m.endedOn,
+                endedReason: m.endedReason,
+              },
+            ]
+          : [];
+      })
+      .sort(
+        (a, b) =>
+          Number(a.endedOn !== null) - Number(b.endedOn !== null) ||
+          a.lastName.localeCompare(b.lastName) ||
+          a.firstName.localeCompare(b.firstName),
+      );
+  });
+
+export const learnerClassHistory = async (
+  learnerId: string,
+  institutionId: string,
+): Promise<ClassHistoryEntry[]> =>
+  read((s) => {
+    requireSchoolAdmin(s, institutionId);
+    return s.classMemberships
+      .filter((m) => m.learnerId === learnerId && m.institutionId === institutionId)
+      .sort((a, b) => b.startedOn.localeCompare(a.startedOn))
+      .map((m) => {
+        const c = s.classes.find((x) => x.id === m.classId);
+        return {
+          classId: m.classId,
+          className: c?.name ?? "",
+          gradeCode: c?.gradeCode ?? "",
+          academicYear: s.years.find((y) => y.id === c?.academicYearId)?.label ?? "",
+          startedOn: m.startedOn,
+          endedOn: m.endedOn,
+          endedReason: m.endedReason,
+        };
+      });
   });

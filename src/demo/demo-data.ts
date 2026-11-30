@@ -10,6 +10,8 @@
 import type { AccountStatus } from "@/domain/account-status";
 import type { AuditEntry } from "@/domain/audit";
 import type { Relationship } from "@/domain/guardians";
+import { formatLearnerNumber } from "@/domain/learner-number";
+import type { LearnerCategory, LearningMode } from "@/domain/learners";
 import type { PlatformRole } from "@/domain/permissions";
 import type { LanguageCode } from "@/domain/profile";
 import type { InstitutionStatus, InstitutionType, MembershipRole } from "@/domain/schools";
@@ -112,8 +114,99 @@ export interface DemoAuditEntry extends AuditEntry {
   institutionId: string | null;
 }
 
+export interface DemoLearner {
+  id: string;
+  learnerNumber: string;
+  firstName: string;
+  lastName: string;
+  preferredName: string | null;
+  dateOfBirth: string;
+  gradeCode: string;
+  category: LearnerCategory;
+  learningMode: LearningMode;
+  homeLanguage: LanguageCode | null;
+  /** The learner's own login, once issued. */
+  userId: string | null;
+  createdAt: string;
+  subjects: string[];
+}
+
+export interface DemoEnrolment {
+  id: string;
+  learnerId: string;
+  institutionId: string;
+  academicYear: string | null;
+  status: "active" | "withdrawn";
+  enrolledOn: string;
+  endedOn: string | null;
+  endedReason: string | null;
+}
+
+export interface DemoLearnerGuardian {
+  learnerId: string;
+  guardianId: string;
+  isPrimary: boolean;
+  relationship?: Relationship;
+  linkedVia?: "school" | "code";
+}
+
+export interface DemoLinkCode {
+  id: string;
+  learnerId: string;
+  institutionId: string;
+  /** Demo only: real codes are stored as hashes. */
+  code: string;
+  expiresAt: string;
+  usedAt: string | null;
+  usedBy: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface DemoImport {
+  id: string;
+  institutionId: string;
+  fileName: string;
+  totalRows: number;
+  createdCount: number;
+  failedCount: number;
+  createdAt: string;
+  finishedAt: string | null;
+  createdBy: string;
+}
+
+export interface DemoImportRow {
+  importId: string;
+  line: number;
+  status: "created" | "failed";
+  learnerId: string | null;
+  errorCode: string | null;
+  errorHint: string | null;
+}
+
+export interface DemoClass {
+  id: string;
+  institutionId: string;
+  academicYearId: string;
+  gradeCode: string;
+  name: string;
+  capacity: number | null;
+  room: string | null;
+  status: "active" | "archived";
+}
+
+export interface DemoClassMembership {
+  id: string;
+  classId: string;
+  learnerId: string;
+  institutionId: string;
+  startedOn: string;
+  endedOn: string | null;
+  endedReason: string | null;
+}
+
 export interface DemoState {
-  version: 1;
+  version: 5;
   users: DemoUser[];
   schools: DemoSchool[];
   memberships: DemoMembership[];
@@ -122,6 +215,17 @@ export interface DemoState {
   terms: DemoTerm[];
   guardians: DemoGuardian[];
   audit: DemoAuditEntry[];
+  learners: DemoLearner[];
+  enrolments: DemoEnrolment[];
+  learnerGuardians: DemoLearnerGuardian[];
+  /** Data-processing consent, recorded when a learner is registered. */
+  consents: { learnerId: string; granted: boolean; recordedAt: string; source: string }[];
+  linkCodes: DemoLinkCode[];
+  linkAttempts: { userId: string; at: string; ok: boolean }[];
+  imports: DemoImport[];
+  importRows: DemoImportRow[];
+  classes: DemoClass[];
+  classMemberships: DemoClassMembership[];
   nextId: number;
 }
 
@@ -271,6 +375,9 @@ function audit(
   };
 }
 
+/** Thando Mahlangu's link code in the demo (docs/demo.md). */
+export const DEMO_LINK_CODE = "GRNR-TJ26";
+
 /** Invitations stay open whenever the demo is started. */
 const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 
@@ -278,7 +385,7 @@ const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).t
 export function createDemoSeed(): DemoState {
   auditId = 0;
   return {
-    version: 1,
+    version: 5,
     users: [
       user(PLATFORM, "Thandi Nkosi", "thandi.nkosi", ["platform_admin"], { mfaFactors: 1 }),
       user(HEAD, "Lerato Mokoena", "lerato.mokoena", [], {
@@ -536,7 +643,136 @@ export function createDemoSeed(): DemoState {
           ? { ...e, actorRole: "school_admin" }
           : e,
     ),
-    nextId: 1,
+    ...demoLearners(),
+    // An open code for Thando, so the parent can try linking a child.
+    linkCodes: [
+      {
+        id: "demo-code-thando",
+        learnerId: "demo-learner-3",
+        institutionId: GREENRIDGE,
+        code: DEMO_LINK_CODE,
+        expiresAt: daysFromNow(14),
+        usedAt: null,
+        usedBy: null,
+        revokedAt: null,
+        createdAt: new Date().toISOString(),
+      },
+    ],
+    linkAttempts: [],
+    imports: [],
+    importRows: [],
+    ...demoClasses(),
+    nextId: 100,
+  };
+}
+
+const JUNIOR = ["HL", "FAL", "MATH", "NS", "SS", "TECH", "EMS", "LO", "CA"];
+
+function learner(
+  n: number,
+  firstName: string,
+  lastName: string,
+  dateOfBirth: string,
+  gradeCode: string,
+  subjects: string[],
+  extra: Partial<DemoLearner> = {},
+): DemoLearner {
+  return {
+    id: `demo-learner-${n}`,
+    learnerNumber: formatLearnerNumber(2026, 4200 + n),
+    firstName,
+    lastName,
+    preferredName: null,
+    dateOfBirth,
+    gradeCode,
+    category: "school_learner",
+    learningMode: "in_person",
+    homeLanguage: null,
+    userId: null,
+    createdAt: "2026-01-14T08:00:00Z",
+    subjects,
+    ...extra,
+  };
+}
+
+/** Learners at Greenridge (P3-05), with enrolments, parent links and consent. */
+function demoLearners() {
+  const learners = [
+    learner(1, "Ayanda", "Khumalo", "2012-05-09", "G09", JUNIOR, {
+      homeLanguage: "zu",
+      learningMode: "hybrid",
+      userId: LEARNER,
+    }),
+    learner(
+      2,
+      "Lwazi",
+      "Khumalo",
+      "2010-02-17",
+      "G11",
+      ["HL", "FAL", "MATH", "PHSC", "LFSC", "LO"],
+      {
+        homeLanguage: "zu",
+      },
+    ),
+    learner(3, "Thando", "Mahlangu", "2013-08-30", "G08", JUNIOR, { preferredName: "TJ" }),
+    learner(4, "Lize", "Botha", "2008-11-03", "G12", ["HL", "FAL", "MLIT", "ACC", "BSTD", "LO"], {
+      homeLanguage: "af",
+    }),
+    learner(
+      5,
+      "Sizwe",
+      "Sithole",
+      "2011-04-22",
+      "G10",
+      ["HL", "FAL", "MATH", "GEOG", "HIST", "LO"],
+      {
+        homeLanguage: "xh",
+        learningMode: "online",
+      },
+    ),
+    learner(6, "Jason", "Adams", "2011-01-15", "G10", ["HL", "FAL", "MATH", "CAT", "LO"]),
+  ];
+  const enrolment = (n: number, extra: Partial<DemoEnrolment> = {}): DemoEnrolment => ({
+    id: `demo-enrolment-${n}`,
+    learnerId: `demo-learner-${n}`,
+    institutionId: GREENRIDGE,
+    academicYear: "2026",
+    status: "active",
+    enrolledOn: "2026-01-14",
+    endedOn: null,
+    endedReason: null,
+    ...extra,
+  });
+  const link = (n: number, guardianId: string, isPrimary = true): DemoLearnerGuardian => ({
+    learnerId: `demo-learner-${n}`,
+    guardianId,
+    isPrimary,
+  });
+  return {
+    learners,
+    enrolments: [
+      ...[1, 2, 3, 4, 5].map((n) => enrolment(n)),
+      enrolment(6, {
+        status: "withdrawn",
+        endedOn: "2026-09-30",
+        endedReason: "Family moved to Cape Town",
+      }),
+    ],
+    learnerGuardians: [
+      link(1, "demo-guardian-mpho"),
+      link(1, "demo-guardian-bongani", false),
+      link(2, "demo-guardian-mpho"),
+      link(3, "demo-guardian-zanele"),
+      link(4, "demo-guardian-pieter"),
+      link(5, "demo-guardian-nomvula"),
+      link(6, "demo-guardian-kevin"),
+    ],
+    consents: learners.map((l) => ({
+      learnerId: l.id,
+      granted: true,
+      recordedAt: l.createdAt,
+      source: "school",
+    })),
   };
 }
 
@@ -581,6 +817,105 @@ function termsFor(yearId: string): DemoTerm[] {
 }
 
 /** grade_levels as seeded by db/pending/P3-02-school-settings.sql. */
+/** Greenridge's 2026 classes (P3-08), with Jason's history ending when he left. */
+function demoClasses() {
+  const year = "demo-year-g-2026";
+  const cls = (
+    id: string,
+    gradeCode: string,
+    name: string,
+    capacity: number,
+    room: string,
+  ): DemoClass => ({
+    id,
+    institutionId: GREENRIDGE,
+    academicYearId: year,
+    gradeCode,
+    name,
+    capacity,
+    room,
+    status: "active",
+  });
+  const member = (
+    n: number,
+    classId: string,
+    extra: Partial<DemoClassMembership> = {},
+  ): DemoClassMembership => ({
+    id: `demo-class-member-${n}`,
+    classId,
+    learnerId: `demo-learner-${n}`,
+    institutionId: GREENRIDGE,
+    startedOn: "2026-01-14",
+    endedOn: null,
+    endedReason: null,
+    ...extra,
+  });
+  return {
+    classes: [
+      cls("demo-class-8a", "G08", "8A", 35, "B12"),
+      cls("demo-class-9a", "G09", "9A", 35, "B14"),
+      cls("demo-class-9b", "G09", "9B", 35, "B15"),
+      cls("demo-class-10a", "G10", "10A", 32, "C03"),
+      cls("demo-class-11a", "G11", "11A", 30, "C07"),
+      cls("demo-class-12a", "G12", "12A", 30, "C09"),
+    ],
+    classMemberships: [
+      member(1, "demo-class-9a", {
+        endedOn: "2026-04-07",
+        endedReason: "Balancing class sizes",
+        id: "demo-class-member-1-old",
+        classId: "demo-class-9b",
+      }),
+      member(1, "demo-class-9a", { startedOn: "2026-04-08" }),
+      member(2, "demo-class-11a"),
+      member(3, "demo-class-8a"),
+      member(4, "demo-class-12a"),
+      member(5, "demo-class-10a"),
+      member(6, "demo-class-10a", {
+        endedOn: "2026-09-30",
+        endedReason: "Family moved to Cape Town",
+      }),
+    ],
+  };
+}
+
+/** The CAPS subject catalogue, as seeded by db/pending/P3-05-learners.sql. */
+export const DEMO_SUBJECTS = [
+  { code: "HL", name: "Home Language", phases: ["foundation", "intermediate", "senior", "fet"] },
+  {
+    code: "FAL",
+    name: "First Additional Language",
+    phases: ["foundation", "intermediate", "senior", "fet"],
+  },
+  { code: "SAL", name: "Second Additional Language", phases: ["intermediate", "senior"] },
+  { code: "MATH", name: "Mathematics", phases: ["foundation", "intermediate", "senior", "fet"] },
+  { code: "MLIT", name: "Mathematical Literacy", phases: ["fet"] },
+  { code: "TMATH", name: "Technical Mathematics", phases: ["fet"] },
+  { code: "LSK", name: "Life Skills", phases: ["foundation", "intermediate"] },
+  { code: "NST", name: "Natural Sciences and Technology", phases: ["intermediate"] },
+  { code: "SS", name: "Social Sciences", phases: ["intermediate", "senior"] },
+  { code: "NS", name: "Natural Sciences", phases: ["senior"] },
+  { code: "TECH", name: "Technology", phases: ["senior"] },
+  { code: "EMS", name: "Economic and Management Sciences", phases: ["senior"] },
+  { code: "CA", name: "Creative Arts", phases: ["senior"] },
+  { code: "LO", name: "Life Orientation", phases: ["senior", "fet"] },
+  { code: "PHSC", name: "Physical Sciences", phases: ["fet"] },
+  { code: "LFSC", name: "Life Sciences", phases: ["fet"] },
+  { code: "GEOG", name: "Geography", phases: ["fet"] },
+  { code: "HIST", name: "History", phases: ["fet"] },
+  { code: "ACC", name: "Accounting", phases: ["fet"] },
+  { code: "BSTD", name: "Business Studies", phases: ["fet"] },
+  { code: "ECON", name: "Economics", phases: ["fet"] },
+  { code: "CAT", name: "Computer Applications Technology", phases: ["fet"] },
+  { code: "IT", name: "Information Technology", phases: ["fet"] },
+  { code: "EGD", name: "Engineering Graphics and Design", phases: ["fet"] },
+  { code: "AGRS", name: "Agricultural Sciences", phases: ["fet"] },
+  { code: "TOUR", name: "Tourism", phases: ["fet"] },
+  { code: "CSTD", name: "Consumer Studies", phases: ["fet"] },
+  { code: "VA", name: "Visual Arts", phases: ["fet"] },
+  { code: "DRAM", name: "Dramatic Arts", phases: ["fet"] },
+];
+
 export const DEMO_GRADE_LEVELS = [
   { code: "G00", label: "Grade R", phase: "foundation" },
   { code: "G01", label: "Grade 1", phase: "foundation" },

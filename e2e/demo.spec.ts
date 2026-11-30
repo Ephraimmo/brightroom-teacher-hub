@@ -75,3 +75,84 @@ test("switching role and leaving the demo", async ({ page }) => {
   await expect(page).toHaveURL(/\/auth$/);
   await expect(page.getByRole("region", { name: "Demo mode" })).toHaveCount(0);
 });
+
+test("a school admin registers a learner and gets a learner number", async ({ page }) => {
+  await exploreAs(page, "School admin");
+  await page.goto("/school/learners/new");
+  await page.getByLabel(/First name/).fill("Naledi");
+  await page.getByLabel(/Surname/).fill("Molefe");
+  await page.getByLabel(/Date of birth/).fill("2012-02-02");
+  await page.getByLabel(/^Grade/).selectOption("G09");
+  await page.getByLabel(/Zanele Mahlangu/).check();
+  await page.getByLabel("Mathematics", { exact: true }).check();
+  await page.getByLabel(/has agreed to the school keeping this information/).check();
+  await page.getByRole("button", { name: "Register learner" }).click();
+  await expect(
+    page.getByText(/Registered\. The learner number is LB\d{2}-\d{6}-\d\./),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Naledi Molefe" })).toBeVisible();
+});
+
+test("a parent sees each of their children", async ({ page }) => {
+  await exploreAs(page, "Parent");
+  const children = page.getByRole("list", { name: "Your children" });
+  await expect(children.getByRole("listitem", { name: "Ayanda Khumalo" })).toBeVisible();
+  await expect(children.getByRole("listitem", { name: "Lwazi Khumalo" })).toBeVisible();
+});
+
+test("a parent links another child with a school code", async ({ page }) => {
+  await exploreAs(page, "Parent");
+  const panel = page.getByRole("region", { name: "Link a child" });
+  await panel.getByLabel(/Link code/).fill("grnr tj26");
+  await panel.getByLabel(/You are the child's/).selectOption("guardian");
+  await panel.getByRole("button", { name: "Link child" }).click();
+  await expect(panel.getByText(/TJ at Greenridge Learning Centre is now linked/)).toBeVisible();
+  await expect(
+    page
+      .getByRole("list", { name: "Your children" })
+      .getByRole("listitem", { name: "Thando Mahlangu" }),
+  ).toBeVisible();
+});
+
+test("a school admin imports learners from a spreadsheet", async ({ page }) => {
+  await exploreAs(page, "School admin");
+  await page.goto("/school/learners/import");
+  const header =
+    "First name,Surname,Date of birth,Grade,Subjects,Parent first name,Parent surname,Parent relationship,Parent email,Consent given";
+  const csv = [
+    header,
+    "Kea,Nkosi,2012-01-01,Grade 9,Mathematics,Thandeka,Nkosi,Mother,thandeka@demo.learnbridge.test,Yes",
+    "Zola,Nkosi,2012-01-01,Grade 4,Mathematics,Thandeka,Nkosi,Mother,thandeka@demo.learnbridge.test,Yes",
+  ].join("\n");
+  await page.getByLabel("Choose a spreadsheet").setInputFiles({
+    name: "new-learners.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(csv),
+  });
+  await expect(page.getByText("1 ready")).toBeVisible();
+  await expect(page.getByText(/Grade "Grade 4" isn't one your school offers/)).toBeVisible();
+  await page.getByRole("button", { name: "Import 1 learner" }).click();
+  await expect(page.getByText("1 learner imported.")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Past imports" }).getByText("new-learners.csv"),
+  ).toBeVisible();
+});
+
+test("a school admin opens a class list and moves a learner", async ({ page }) => {
+  await exploreAs(page, "School admin");
+  await page.goto("/school/classes");
+  await page.getByRole("listitem", { name: "Class 9A" }).getByRole("link").click();
+  await expect(page.getByRole("heading", { name: "Class 9A" })).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "Learners in 9A" }).getByText("Ayanda Khumalo"),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Ayanda Khumalo" }).click();
+  const panel = page.getByRole("region", { name: "Class" });
+  await panel.getByLabel("Move to").selectOption({ label: "9B" });
+  await panel.getByRole("button", { name: "Change class" }).click();
+  await expect(panel.getByText(/Class changed/)).toBeVisible();
+  // The newest entry is the class they are in now (9B also appears from before April).
+  await expect(
+    panel.getByRole("list", { name: "Class history" }).getByRole("listitem").first(),
+  ).toContainText(/9B.*to now/);
+});

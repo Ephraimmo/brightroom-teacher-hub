@@ -12,6 +12,10 @@ Lovable owns the database schema (`drizzle/` and `supabase/migrations/`; see `AG
 | `P3-02-school-settings.sql`     | P3-02 | Waiting to be applied, **after P3-01** (screen: School → Settings)                                                                                            |
 | `P3-03-staff-management.sql`    | P3-03 | Waiting to be applied, **after P3-02** (screen: School → Staff)                                                                                               |
 | `P3-04-guardians.sql`           | P3-04 | Waiting to be applied, **after P3-03** (screen: School → Parents; parents confirm on My profile)                                                              |
+| `P3-05-learners.sql`            | P3-05 | Waiting to be applied, **after P3-04** (screens: School → Learners; parents see their children on My family)                                                  |
+| `P3-06-link-children.sql`       | P3-06 | Waiting to be applied, **after P3-05** (screens: a learner's page → Parent link code; parents enter it on My family)                                          |
+| `P3-07-learner-import.sql`      | P3-07 | Waiting to be applied, **after P3-06** (screen: School → Learners → Import from a spreadsheet)                                                                |
+| `P3-08-classes.sql`             | P3-08 | Waiting to be applied, **after P3-07** (screens: School → Classes; a learner's page → Class)                                                                  |
 
 Apply them **in this order**: each file builds on the one before.
 

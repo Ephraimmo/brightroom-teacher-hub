@@ -24,13 +24,13 @@ Anyone can explore LearnBridge without an account at **`/demo`**. There's also a
 
 ## Who you can be
 
-| Role           | Person                    | What to try                                                                                                                                                           |
-| -------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Platform admin | Thandi Nkosi              | Admin → Schools (approve _Bright Futures Tutoring_, which is pending), People (find `kagiso.molefe@demo.learnbridge.test`, change roles or account status), Audit log |
-| School admin   | Lerato Mokoena, Principal | School → Staff (suspend or reinstate staff, invite people), Parents (add, edit, archive), Settings (details, years and terms, grades, policies)                       |
-| Teacher        | Amina Dlamini             | Teaching workspace (sample classes, timetable, homework, resources); My profile shows an invitation from Riverside High to accept                                     |
-| Parent         | Mpho Khumalo              | My profile shows a parent record at Riverside High to confirm                                                                                                         |
-| Learner        | Ayanda Khumalo            | The learner area (its dashboard is still being built, task P4-04)                                                                                                     |
+| Role           | Person                    | What to try                                                                                                                                                                                                                                                                             |
+| -------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Platform admin | Thandi Nkosi              | Admin → Schools (approve _Bright Futures Tutoring_, which is pending), People (find `kagiso.molefe@demo.learnbridge.test`, change roles or account status), Audit log                                                                                                                   |
+| School admin   | Lerato Mokoena, Principal | School → Learners (register, edit, withdraw, make a parent link code, import from a spreadsheet), Classes (class lists, move learners, promote), Staff (suspend or reinstate staff, invite people), Parents (add, edit, archive), Settings (details, years and terms, grades, policies) |
+| Teacher        | Amina Dlamini             | Teaching workspace (sample classes, timetable, homework, resources); My profile shows an invitation from Riverside High to accept                                                                                                                                                       |
+| Parent         | Mpho Khumalo              | My family lists Ayanda and Lwazi; link Thando with the code `GRNR-TJ26`; My profile shows a parent record at Riverside High to confirm                                                                                                                                                  |
+| Learner        | Ayanda Khumalo            | The learner area (its dashboard is still being built, task P4-04)                                                                                                                                                                                                                       |
 
 Each role has its own link: `/demo?as=platform_admin`, `/demo?as=school_admin`, `/demo?as=teacher`, `/demo?as=parent` and `/demo?as=learner`.
 
@@ -41,10 +41,12 @@ The data is in `src/demo/demo-data.ts`:
 - **Schools:** Greenridge Learning Centre (Gauteng, Grades 8 to 12), Riverside High School (KwaZulu-Natal) and Bright Futures Tutoring (pending approval).
 - **Greenridge's people:** 5 staff, one of them suspended, and an open invitation.
 - **Greenridge's parents:** 6 parent and guardian records, one of them archived.
+- **Greenridge's classes:** 8A to 12A for 2026; Ayanda moved from 9B to 9A in April.
+- **Greenridge's learners:** 6 learners in Grades 8 to 12 with subjects and parent links; Jason Adams has been withdrawn. Mpho Khumalo is the parent of Ayanda and Lwazi.
 - **Calendar:** the 2026 school year with four terms, plus 2027.
 - **Audit history:** a short one.
 
-The emails end in `@demo.learnbridge.test`, which can't receive mail. Every name, EMIS number and phone number is made up. The dataset is meant to be replaced or extended: as new features arrive (learners in P3-05, classes, homework), add their sample records and demo store functions in the same way.
+The emails end in `@demo.learnbridge.test`, which can't receive mail. Every name, EMIS number and phone number is made up. The dataset is meant to be replaced or extended: as new features arrive (classes, subjects, homework), add their sample records and demo store functions in the same way.
 
 ## Adding a feature to the demo
 

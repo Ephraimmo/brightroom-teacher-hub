@@ -43,6 +43,12 @@ import { Route as TeachClassesRouteImport } from './routes/teach.classes'
 import { Route as TeachHomeworkRouteImport } from './routes/teach.homework'
 import { Route as TeachResourcesRouteImport } from './routes/teach.resources'
 import { Route as TeachTimetableRouteImport } from './routes/teach.timetable'
+import { Route as SchoolClassesIndexRouteImport } from './routes/school.classes.index'
+import { Route as SchoolClassesClassIdRouteImport } from './routes/school.classes.$classId'
+import { Route as SchoolLearnersIndexRouteImport } from './routes/school.learners.index'
+import { Route as SchoolLearnersLearnerIdRouteImport } from './routes/school.learners.$learnerId'
+import { Route as SchoolLearnersImportRouteImport } from './routes/school.learners.import'
+import { Route as SchoolLearnersNewRouteImport } from './routes/school.learners.new'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -214,6 +220,36 @@ const TeachTimetableRoute = TeachTimetableRouteImport.update({
   path: '/timetable',
   getParentRoute: () => TeachRoute,
 } as any)
+const SchoolClassesIndexRoute = SchoolClassesIndexRouteImport.update({
+  id: '/classes/',
+  path: '/classes/',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolClassesClassIdRoute = SchoolClassesClassIdRouteImport.update({
+  id: '/classes/$classId',
+  path: '/classes/$classId',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolLearnersIndexRoute = SchoolLearnersIndexRouteImport.update({
+  id: '/learners/',
+  path: '/learners/',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolLearnersLearnerIdRoute = SchoolLearnersLearnerIdRouteImport.update({
+  id: '/learners/$learnerId',
+  path: '/learners/$learnerId',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolLearnersImportRoute = SchoolLearnersImportRouteImport.update({
+  id: '/learners/import',
+  path: '/learners/import',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolLearnersNewRoute = SchoolLearnersNewRouteImport.update({
+  id: '/learners/new',
+  path: '/learners/new',
+  getParentRoute: () => SchoolRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -250,6 +286,12 @@ export interface FileRoutesByFullPath {
   '/learn/': typeof LearnIndexRoute
   '/school/': typeof SchoolIndexRoute
   '/teach/': typeof TeachIndexRoute
+  '/school/classes/$classId': typeof SchoolClassesClassIdRoute
+  '/school/learners/$learnerId': typeof SchoolLearnersLearnerIdRoute
+  '/school/learners/import': typeof SchoolLearnersImportRoute
+  '/school/learners/new': typeof SchoolLearnersNewRoute
+  '/school/classes/': typeof SchoolClassesIndexRoute
+  '/school/learners/': typeof SchoolLearnersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -281,6 +323,12 @@ export interface FileRoutesByTo {
   '/learn': typeof LearnIndexRoute
   '/school': typeof SchoolIndexRoute
   '/teach': typeof TeachIndexRoute
+  '/school/classes/$classId': typeof SchoolClassesClassIdRoute
+  '/school/learners/$learnerId': typeof SchoolLearnersLearnerIdRoute
+  '/school/learners/import': typeof SchoolLearnersImportRoute
+  '/school/learners/new': typeof SchoolLearnersNewRoute
+  '/school/classes': typeof SchoolClassesIndexRoute
+  '/school/learners': typeof SchoolLearnersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -318,6 +366,12 @@ export interface FileRoutesById {
   '/learn/': typeof LearnIndexRoute
   '/school/': typeof SchoolIndexRoute
   '/teach/': typeof TeachIndexRoute
+  '/school/classes/$classId': typeof SchoolClassesClassIdRoute
+  '/school/learners/$learnerId': typeof SchoolLearnersLearnerIdRoute
+  '/school/learners/import': typeof SchoolLearnersImportRoute
+  '/school/learners/new': typeof SchoolLearnersNewRoute
+  '/school/classes/': typeof SchoolClassesIndexRoute
+  '/school/learners/': typeof SchoolLearnersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -356,6 +410,12 @@ export interface FileRouteTypes {
     | '/learn/'
     | '/school/'
     | '/teach/'
+    | '/school/classes/$classId'
+    | '/school/learners/$learnerId'
+    | '/school/learners/import'
+    | '/school/learners/new'
+    | '/school/classes/'
+    | '/school/learners/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -387,6 +447,12 @@ export interface FileRouteTypes {
     | '/learn'
     | '/school'
     | '/teach'
+    | '/school/classes/$classId'
+    | '/school/learners/$learnerId'
+    | '/school/learners/import'
+    | '/school/learners/new'
+    | '/school/classes'
+    | '/school/learners'
   id:
     | '__root__'
     | '/'
@@ -423,6 +489,12 @@ export interface FileRouteTypes {
     | '/learn/'
     | '/school/'
     | '/teach/'
+    | '/school/classes/$classId'
+    | '/school/learners/$learnerId'
+    | '/school/learners/import'
+    | '/school/learners/new'
+    | '/school/classes/'
+    | '/school/learners/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -687,6 +759,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeachTimetableRouteImport
       parentRoute: typeof TeachRoute
     }
+    '/school/classes/': {
+      id: '/school/classes/'
+      path: '/classes'
+      fullPath: '/school/classes/'
+      preLoaderRoute: typeof SchoolClassesIndexRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/classes/$classId': {
+      id: '/school/classes/$classId'
+      path: '/classes/$classId'
+      fullPath: '/school/classes/$classId'
+      preLoaderRoute: typeof SchoolClassesClassIdRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/learners/': {
+      id: '/school/learners/'
+      path: '/learners'
+      fullPath: '/school/learners/'
+      preLoaderRoute: typeof SchoolLearnersIndexRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/learners/$learnerId': {
+      id: '/school/learners/$learnerId'
+      path: '/learners/$learnerId'
+      fullPath: '/school/learners/$learnerId'
+      preLoaderRoute: typeof SchoolLearnersLearnerIdRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/learners/import': {
+      id: '/school/learners/import'
+      path: '/learners/import'
+      fullPath: '/school/learners/import'
+      preLoaderRoute: typeof SchoolLearnersImportRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/learners/new': {
+      id: '/school/learners/new'
+      path: '/learners/new'
+      fullPath: '/school/learners/new'
+      preLoaderRoute: typeof SchoolLearnersNewRouteImport
+      parentRoute: typeof SchoolRoute
+    }
   }
 }
 
@@ -732,6 +846,12 @@ interface SchoolRouteChildren {
   SchoolSettingsRoute: typeof SchoolSettingsRoute
   SchoolStaffRoute: typeof SchoolStaffRoute
   SchoolIndexRoute: typeof SchoolIndexRoute
+  SchoolClassesClassIdRoute: typeof SchoolClassesClassIdRoute
+  SchoolLearnersLearnerIdRoute: typeof SchoolLearnersLearnerIdRoute
+  SchoolLearnersImportRoute: typeof SchoolLearnersImportRoute
+  SchoolLearnersNewRoute: typeof SchoolLearnersNewRoute
+  SchoolClassesIndexRoute: typeof SchoolClassesIndexRoute
+  SchoolLearnersIndexRoute: typeof SchoolLearnersIndexRoute
 }
 
 const SchoolRouteChildren: SchoolRouteChildren = {
@@ -739,6 +859,12 @@ const SchoolRouteChildren: SchoolRouteChildren = {
   SchoolSettingsRoute: SchoolSettingsRoute,
   SchoolStaffRoute: SchoolStaffRoute,
   SchoolIndexRoute: SchoolIndexRoute,
+  SchoolClassesClassIdRoute: SchoolClassesClassIdRoute,
+  SchoolLearnersLearnerIdRoute: SchoolLearnersLearnerIdRoute,
+  SchoolLearnersImportRoute: SchoolLearnersImportRoute,
+  SchoolLearnersNewRoute: SchoolLearnersNewRoute,
+  SchoolClassesIndexRoute: SchoolClassesIndexRoute,
+  SchoolLearnersIndexRoute: SchoolLearnersIndexRoute,
 }
 
 const SchoolRouteWithChildren =

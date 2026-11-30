@@ -29,13 +29,20 @@ export type NavIcon =
   | "people"
   | "audit"
   | "schools"
-  | "settings";
+  | "settings"
+  | "learners"
+  | "family";
 
 export interface NavItem {
   id: string;
   label: string;
   to: string;
   icon: NavIcon;
+  /**
+   * False keeps the item off the phone tab bar (at most five tabs); it stays in
+   * the desktop menu and is reachable from the area's home page.
+   */
+  phone?: false;
 }
 
 export const ROLE_AREAS: Record<PlatformRole, RoleArea> = {
@@ -98,9 +105,11 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
   ],
   school_admin: [
     { id: "home", label: "Home", to: "/school", icon: "home" },
+    { id: "learners", label: "Learners", to: "/school/learners", icon: "learners" },
+    { id: "classes", label: "Classes", to: "/school/classes", icon: "classes" },
     { id: "staff", label: "Staff", to: "/school/staff", icon: "people" },
-    { id: "parents", label: "Parents", to: "/school/parents", icon: "classes" },
-    { id: "settings", label: "Settings", to: "/school/settings", icon: "settings" },
+    { id: "parents", label: "Parents", to: "/school/parents", icon: "family" },
+    { id: "settings", label: "Settings", to: "/school/settings", icon: "settings", phone: false },
   ],
   learner: [{ id: "home", label: "Home", to: "/learn", icon: "home" }],
   parent: [{ id: "home", label: "Home", to: "/family", icon: "home" }],
@@ -108,6 +117,11 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
 
 export function navigationFor(role: PlatformRole): readonly NavItem[] {
   return NAVIGATION[role];
+}
+
+/** The phone tab bar: the menu without the items marked `phone: false`. */
+export function phoneNavigationFor(role: PlatformRole): readonly NavItem[] {
+  return NAVIGATION[role].filter((item) => item.phone !== false);
 }
 
 /** The role held by the user whose area this path is in, or null if it's not in a role area. */
