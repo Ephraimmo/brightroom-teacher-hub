@@ -9,6 +9,7 @@ import {
   Home,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   School,
   Settings,
   ScrollText,
@@ -19,6 +20,7 @@ import {
 import { useState, type ReactNode } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { Button } from "@/components/ui/button";
 import {
   activeNavId,
@@ -46,6 +48,7 @@ const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   settings: Settings,
   learners: GraduationCap,
   family: HeartHandshake,
+  notices: Megaphone,
 };
 
 export interface AppShellProps {
@@ -176,6 +179,7 @@ export function AppShell({
               </label>
             ) : null}
             {topbarExtras}
+            {user ? <NotificationBell /> : null}
             {user ? (
               <div className="popover-anchor">
                 <Button
@@ -197,6 +201,9 @@ export function AppShell({
                   >
                     <Link to="/account" role="menuitem" onClick={() => setAccountOpen(false)}>
                       My profile
+                    </Link>
+                    <Link to="/notifications" role="menuitem" onClick={() => setAccountOpen(false)}>
+                      Notifications
                     </Link>
                     <Button variant="ghost" type="button" role="menuitem" onClick={signOut}>
                       <LogOut aria-hidden="true" /> Sign out

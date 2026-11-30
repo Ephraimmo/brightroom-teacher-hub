@@ -31,7 +31,8 @@ export type NavIcon =
   | "schools"
   | "settings"
   | "learners"
-  | "family";
+  | "family"
+  | "notices";
 
 export interface NavItem {
   id: string;
@@ -102,6 +103,7 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
     { id: "schools", label: "Schools", to: "/admin/institutions", icon: "schools" },
     { id: "people", label: "People", to: "/admin/people", icon: "people" },
     { id: "audit", label: "Audit log", to: "/admin/audit", icon: "audit" },
+    { id: "notices", label: "Notices", to: "/admin/notices", icon: "notices", phone: false },
   ],
   school_admin: [
     { id: "home", label: "Home", to: "/school", icon: "home" },
@@ -110,6 +112,7 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
     { id: "subjects", label: "Subjects", to: "/school/subjects", icon: "resources", phone: false },
     { id: "staff", label: "Staff", to: "/school/staff", icon: "people" },
     { id: "parents", label: "Parents", to: "/school/parents", icon: "family" },
+    { id: "notices", label: "Notices", to: "/school/notices", icon: "notices", phone: false },
     { id: "settings", label: "Settings", to: "/school/settings", icon: "settings", phone: false },
   ],
   learner: [{ id: "home", label: "Home", to: "/learn", icon: "home" }],
