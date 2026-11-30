@@ -55,9 +55,15 @@ export function FamilyHome() {
           {(children.data ?? []).map((c) => (
             <li key={c.id} className="workspace-panel" aria-label={`${c.firstName} ${c.lastName}`}>
               <div className="family-child">
-                <strong>
-                  {c.preferredName ?? c.firstName} {c.lastName}
-                </strong>
+                <Link
+                  to="/family/children/$learnerId"
+                  params={{ learnerId: c.id }}
+                  className="learner-link"
+                >
+                  <strong>
+                    {c.preferredName ?? c.firstName} {c.lastName}
+                  </strong>
+                </Link>
                 <span>
                   {gradeName(c.gradeCode)} · {c.institutionName}
                 </span>

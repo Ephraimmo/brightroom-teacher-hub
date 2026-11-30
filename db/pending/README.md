@@ -18,10 +18,12 @@ Lovable owns the database schema (`drizzle/` and `supabase/migrations/`; see `AG
 | `P3-08-classes.sql`              | P3-08 | Waiting to be applied, **after P3-07** (screens: School → Classes; a learner's page → Class)                                                                  |
 | `P3-09-subjects.sql`             | P3-09 | Waiting to be applied, **after P3-08** (screens: School → Subjects; a class's page → Class subjects; learners see My subjects)                                |
 | `P3-10-teaching-assignments.sql` | P3-10 | Waiting to be applied, **after P3-09** (screens: a class's page → Who teaches; teachers see My classes)                                                       |
+| `P3-11-learner-profiles.sql`     | P3-11 | Waiting to be applied, **after P3-10** (screens: a child's profile on My family; My learner profile; a learner from a teacher's class list)                   |
 | `P4-01-platform-dashboard.sql`   | P4-01 | Waiting to be applied, **after P3-11** (screen: Admin → Home, the platform dashboard)                                                                         |
 | `P4-02-school-dashboard.sql`     | P4-02 | Waiting to be applied, **after P4-01** (screen: School → Home, the school dashboard)                                                                          |
 | `P4-04-learner-dashboard.sql`    | P4-04 | Waiting to be applied, **after P4-02** (screen: My learning, the learner dashboard)                                                                           |
 | `P4-07-notifications.sql`        | P4-07 | Waiting to be applied, **after P4-04** (screens: the bell in the top bar, Notifications, School → Notices, Admin → Notices)                                   |
+| `P5-01-resource-library.sql`     | P5-01 | Waiting to be applied, **after P4-07** (screens: Teaching → Resources, School → Resources, My learning → Resources)                                          |
 
 Apply them **in this order**: each file builds on the one before.
 

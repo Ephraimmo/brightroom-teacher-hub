@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { BookOpen, Users } from "lucide-react";
 import { useState } from "react";
 
@@ -100,7 +101,13 @@ function TeachingCard({ teaching: t }: { teaching: MyTeaching }) {
           >
             {(learners.data ?? []).map((l) => (
               <li key={l.learnerId}>
-                {l.preferredName ?? l.firstName} {l.lastName}{" "}
+                <Link
+                  to="/teach/learners/$learnerId"
+                  params={{ learnerId: l.learnerId }}
+                  className="learner-link"
+                >
+                  {l.preferredName ?? l.firstName} {l.lastName}
+                </Link>{" "}
                 <span className="people-note">{l.learnerNumber}</span>
               </li>
             ))}

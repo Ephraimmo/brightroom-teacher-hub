@@ -237,3 +237,14 @@ test("notifications: the bell, the inbox, and a school notice reaching a teacher
   await inbox.getByRole("button", { name: "Mark all as read" }).click();
   await expect(page.getByRole("button", { name: "Notifications", exact: true })).toBeVisible();
 });
+
+test("a parent opens a child's profile and sees only their own link", async ({ page }) => {
+  await exploreAs(page, "Parent");
+  await page.getByRole("link", { name: "Lwazi Khumalo" }).click();
+  await expect(page.getByRole("heading", { name: "Lwazi Khumalo" })).toBeVisible();
+  const family = page.getByRole("region", { name: "Parents and guardians" });
+  await expect(family.getByText("Mpho Khumalo")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Attendance" })).toContainText(
+    "Nothing recorded yet",
+  );
+});

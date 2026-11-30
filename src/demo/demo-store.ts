@@ -52,6 +52,7 @@ import type { PastImport, ReportLine } from "@/lib/learner-import";
 import type { ClassHistoryEntry, ClassListEntry, SchoolClass } from "@/lib/classes";
 import type { MySubject, OfferedSubject } from "@/lib/subjects";
 import type { ClassTeaching, MyTeaching, TaughtLearner, TeachingRole } from "@/lib/teaching";
+import type { LearnerProfile, ProfileView } from "@/lib/learner-profile";
 import type { ClassForm } from "@/domain/classes";
 import type { MyProfile } from "@/lib/profile-service";
 import type { SchoolDetailsForm, SchoolSettings, GradeLevel } from "@/lib/school-settings";
@@ -113,7 +114,7 @@ function state(): DemoState {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.version === 9) return (cache = parsed);
+      if (parsed.version === 10) return (cache = parsed);
     } catch {
       // Unreadable: start again from the sample data.
     }
@@ -3831,4 +3832,170 @@ export const listSentNotices = async (institutionId: string | null): Promise<Sen
           (x) => x.entityType === "notice" && x.entityId === n.id && x.readAt !== null,
         ).length,
       }));
+  });
+
+// ---------------------------------------------------------------------------
+// Learner profiles (P3-11)
+
+/** Schools where this person currently teaches the learner. */
+function teachingSchools(s: DemoState, userId: string, learnerId: string): string[] {
+  return s.teaching
+    .filter((a) => {
+      const m = s.memberships.find((x) => x.id === a.membershipId);
+      return (
+        m?.userId === userId &&
+        m.status === "active" &&
+        isCurrentTeaching(a) &&
+        s.classMemberships.some(
+          (cm) => cm.classId === a.classId && cm.learnerId === learnerId && cm.endedOn === null,
+        )
+      );
+    })
+    .map((a) => a.institutionId);
+}
+
+/** learner_profile(): one learner, shaped by who's asking; others get "not found". */
+export const learnerProfile = async (learnerId: string): Promise<LearnerProfile> =>
+  read((s) => {
+    const u = me(s);
+    const l = s.learners.find((x) => x.id === learnerId);
+    if (!l || !isActive(u)) return notFound();
+    const enrolledAt = [
+      ...new Set(s.enrolments.filter((e) => e.learnerId === l.id).map((e) => e.institutionId)),
+    ];
+    const adminAt = enrolledAt.filter(
+      (id) => isPlatformAdmin(u) || schoolRoleOf(s, u, id) === "school_admin",
+    );
+    const parentAt = s.guardians
+      .filter(
+        (g) =>
+          g.userId === u.id &&
+          g.status === "active" &&
+          s.learnerGuardians.some((lg) => lg.learnerId === l.id && lg.guardianId === g.id),
+      )
+      .map((g) => g.institutionId);
+    const teachAt = teachingSchools(s, u.id, l.id);
+    let view: ProfileView;
+    let schools: string[];
+    if (adminAt.length > 0) {
+      view = "school";
+      schools = adminAt;
+    } else if (l.userId === u.id) {
+      view = "self";
+      schools = s.enrolments
+        .filter((e) => e.learnerId === l.id && e.status === "active")
+        .map((e) => e.institutionId);
+    } else if (parentAt.length > 0) {
+      view = "parent";
+      schools = [...new Set(parentAt)];
+    } else if (teachAt.length > 0) {
+      view = "teacher";
+      schools = [...new Set(teachAt)];
+    } else {
+      return notFound();
+    }
+
+    const subjects = schools.flatMap((id) => visibleSubjects(s, id));
+    const subjectName = (code: string) =>
+      subjects.find((x) => x.code === code)?.name ??
+      DEMO_SUBJECTS.find((x) => x.code === code)?.name ??
+      code;
+    return {
+      view,
+      id: l.id,
+      learnerNumber: l.learnerNumber,
+      firstName: l.firstName,
+      lastName: l.lastName,
+      preferredName: l.preferredName,
+      gradeCode: l.gradeCode,
+      learningMode: l.learningMode,
+      dateOfBirth: view === "teacher" ? null : l.dateOfBirth,
+      homeLanguage: view === "teacher" ? null : l.homeLanguage,
+      schools: schools
+        .flatMap((id) => s.schools.filter((x) => x.id === id))
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((school) => {
+          const memberships = s.classMemberships
+            .filter((cm) => cm.learnerId === l.id && cm.institutionId === school.id)
+            .sort((a, b) => b.startedOn.localeCompare(a.startedOn));
+          const current = memberships.find((cm) => cm.endedOn === null);
+          return {
+            institutionId: school.id,
+            name: school.name,
+            enrolled: isEnrolledAt(s, l.id, school.id),
+            className: current ? (s.classes.find((c) => c.id === current.classId)?.name ?? null) : null,
+            enrolments:
+              view === "school"
+                ? s.enrolments
+                    .filter((e) => e.learnerId === l.id && e.institutionId === school.id)
+                    .map((e) => ({
+                      status: e.status,
+                      enrolledOn: e.enrolledOn,
+                      endedOn: e.endedOn,
+                      endedReason: e.endedReason,
+                    }))
+                    .reverse()
+                : [],
+            classHistory:
+              view === "teacher"
+                ? []
+                : memberships.map((cm) => {
+                    const c = s.classes.find((x) => x.id === cm.classId);
+                    return {
+                      className: c?.name ?? "",
+                      year: s.years.find((y) => y.id === c?.academicYearId)?.label ?? "",
+                      startedOn: cm.startedOn,
+                      endedOn: cm.endedOn,
+                    };
+                  }),
+            taughtByMe:
+              view === "teacher"
+                ? [
+                    ...new Set(
+                      s.teaching
+                        .filter((a) => {
+                          const m = s.memberships.find((x) => x.id === a.membershipId);
+                          return (
+                            a.institutionId === school.id &&
+                            m?.userId === u.id &&
+                            isCurrentTeaching(a) &&
+                            memberships.some((cm) => cm.classId === a.classId && cm.endedOn === null)
+                          );
+                        })
+                        .map((a) => subjectName(a.subjectCode)),
+                    ),
+                  ]
+                : [],
+          };
+        }),
+      subjects: [...new Set(l.subjects.map(subjectName))],
+      guardians:
+        view === "school" || view === "parent"
+          ? s.learnerGuardians
+              .filter((lg) => lg.learnerId === l.id)
+              .flatMap((lg) => {
+                const g = s.guardians.find((x) => x.id === lg.guardianId);
+                if (!g) return [];
+                if (view === "school" && !schools.includes(g.institutionId)) return [];
+                if (view === "parent" && g.userId !== u.id) return [];
+                return [
+                  {
+                    name: `${g.firstName} ${g.lastName}`,
+                    relationship: lg.relationship ?? g.relationship,
+                    isPrimary: lg.isPrimary,
+                  },
+                ];
+              })
+              .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary))
+          : [],
+      attendance: [],
+      work: [],
+      results: [],
+    };
+  });
+
+export const myLearnerId = async (): Promise<string | null> =>
+  read((s) => {
+    const u = me(s);
+    return isActive(u) ? (s.learners.find((l) => l.userId === u.id)?.id ?? null) : null;
   });

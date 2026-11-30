@@ -16,6 +16,7 @@ import type { PlatformRole } from "@/domain/permissions";
 import type { LanguageCode } from "@/domain/profile";
 import type { InstitutionStatus, InstitutionType, MembershipRole } from "@/domain/schools";
 import type { StaffStatus } from "@/domain/staff";
+import type { ResourceAudience, ResourceKind } from "@/domain/resources";
 
 import {
   demoNotifications,
@@ -214,6 +215,32 @@ export interface DemoClassMembership {
   endedReason: string | null;
 }
 
+export interface DemoResourceFolder {
+  id: string;
+  institutionId: string;
+  name: string;
+  gradeCode: string | null;
+  subjectCode: string | null;
+  createdBy: string | null;
+}
+
+export interface DemoResource {
+  id: string;
+  institutionId: string;
+  folderId: string | null;
+  title: string;
+  description: string | null;
+  kind: ResourceKind;
+  gradeCode: string;
+  subjectCode: string;
+  topic: string | null;
+  linkUrl: string | null;
+  audience: ResourceAudience;
+  ownerUserId: string | null;
+  archived: boolean;
+  updatedAt: string;
+}
+
 export interface DemoTeaching {
   id: string;
   institutionId: string;
@@ -228,7 +255,7 @@ export interface DemoTeaching {
 }
 
 export interface DemoState {
-  version: 9;
+  version: 10;
   users: DemoUser[];
   schools: DemoSchool[];
   memberships: DemoMembership[];
@@ -258,6 +285,9 @@ export interface DemoState {
   notifications: DemoNotification[];
   notificationPrefs: DemoNotificationPref[];
   notices: DemoNotice[];
+  /** P5-01: the resource library. */
+  resources: DemoResource[];
+  resourceFolders: DemoResourceFolder[];
   nextId: number;
 }
 
@@ -418,7 +448,7 @@ const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).t
 export function createDemoSeed(): DemoState {
   auditId = 0;
   return {
-    version: 9,
+    version: 10,
     users: [
       user(PLATFORM, "Thandi Nkosi", "thandi.nkosi", ["platform_admin"], { mfaFactors: 1 }),
       user(HEAD, "Lerato Mokoena", "lerato.mokoena", [], {
@@ -698,6 +728,7 @@ export function createDemoSeed(): DemoState {
     ...demoSubjects(),
     teaching: demoTeaching(),
     ...demoNotifications(),
+    ...demoResources(),
     nextId: 100,
   };
 }
@@ -1040,3 +1071,96 @@ export const DEMO_GRADE_LEVELS = [
   { code: "MATRIC_UPGRADE", label: "Matric upgrade", phase: "adult" },
   { code: "EXAM_PREP", label: "Exam preparation", phase: "adult" },
 ] as const;
+
+/** Greenridge's sample library (P5-01). Links point at example.test, which never resolves. */
+function demoResources(): Pick<DemoState, "resources" | "resourceFolders"> {
+  const r = (
+    id: string,
+    title: string,
+    details: Partial<DemoResource> & Pick<DemoResource, "gradeCode" | "subjectCode">,
+  ): DemoResource => ({
+    id,
+    institutionId: GREENRIDGE,
+    folderId: null,
+    title,
+    description: null,
+    kind: "notes",
+    topic: null,
+    linkUrl: null,
+    audience: "learners",
+    ownerUserId: TEACHER,
+    archived: false,
+    updatedAt: "2026-11-20T09:00:00Z",
+    ...details,
+  });
+  return {
+    resourceFolders: [
+      {
+        id: "demo-folder-g9-maths",
+        institutionId: GREENRIDGE,
+        name: "Grade 9 Mathematics",
+        gradeCode: "G09",
+        subjectCode: "MATH",
+        createdBy: TEACHER,
+      },
+      {
+        id: "demo-folder-exams",
+        institutionId: GREENRIDGE,
+        name: "Exam preparation",
+        gradeCode: null,
+        subjectCode: null,
+        createdBy: HEAD,
+      },
+    ],
+    resources: [
+      r("demo-resource-1", "Algebraic expressions: lesson notes", {
+        gradeCode: "G09",
+        subjectCode: "MATH",
+        folderId: "demo-folder-g9-maths",
+        topic: "Algebra",
+        description: "Notes and worked examples from this week's lessons.",
+        linkUrl: "https://resources.example.test/g9-algebra-notes",
+        updatedAt: "2026-11-27T10:00:00Z",
+      }),
+      r("demo-resource-2", "Algebra practice worksheet", {
+        gradeCode: "G09",
+        subjectCode: "MATH",
+        folderId: "demo-folder-g9-maths",
+        kind: "worksheet",
+        topic: "Algebra",
+        updatedAt: "2026-11-25T10:00:00Z",
+      }),
+      r("demo-resource-3", "Algebra worksheet memo", {
+        gradeCode: "G09",
+        subjectCode: "MATH",
+        folderId: "demo-folder-g9-maths",
+        kind: "memo",
+        topic: "Algebra",
+        audience: "staff",
+        description: "Answers for teachers only.",
+      }),
+      r("demo-resource-4", "Linear equations: worked examples", {
+        gradeCode: "G08",
+        subjectCode: "MATH",
+        kind: "study_guide",
+        topic: "Equations",
+      }),
+      r("demo-resource-5", "Energy transfer practical", {
+        gradeCode: "G09",
+        subjectCode: "NS",
+        kind: "worksheet",
+        topic: "Energy",
+        ownerUserId: HEAD,
+        updatedAt: "2026-11-18T10:00:00Z",
+      }),
+      r("demo-resource-6", "November 2025 Physical Sciences paper 1", {
+        gradeCode: "G12",
+        subjectCode: "PHSC",
+        folderId: "demo-folder-exams",
+        kind: "past_paper",
+        ownerUserId: TEACHER_2,
+        linkUrl: "https://resources.example.test/phsc-p1-2025",
+      }),
+    ],
+  };
+}

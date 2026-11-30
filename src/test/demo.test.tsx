@@ -361,6 +361,28 @@ describe("demo teaching (P3-10)", () => {
   });
 });
 
+describe("demo learner profiles (P3-11)", () => {
+  it("each role sees what it may, and others get 'not found'", async () => {
+    startDemo("school_admin");
+    expect((await store.learnerProfile("demo-learner-1")).guardians.map((g) => g.name)).toEqual([
+      "Mpho Khumalo",
+      "Bongani Khumalo",
+    ]);
+    startDemo("teacher");
+    const taught = await store.learnerProfile("demo-learner-1");
+    expect(taught).toMatchObject({ view: "teacher", dateOfBirth: null, guardians: [] });
+    expect(taught.schools[0]!.taughtByMe).toEqual(["Mathematics"]);
+    expect(await code(store.learnerProfile("demo-learner-4"))).toBe("LBR03");
+    startDemo("parent");
+    const child = await store.learnerProfile("demo-learner-2");
+    expect(child.guardians).toEqual([expect.objectContaining({ name: "Mpho Khumalo" })]);
+    expect(await code(store.learnerProfile("demo-learner-4"))).toBe("LBR03");
+    startDemo("learner");
+    expect(await store.myLearnerId()).toBe("demo-learner-1");
+    expect((await store.learnerProfile("demo-learner-1")).view).toBe("self");
+  });
+});
+
 describe("demo data is kept for the tab and can be reset", () => {
   it("survives a reload and resets", async () => {
     startDemo("school_admin");
