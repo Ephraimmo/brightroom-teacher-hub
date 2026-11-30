@@ -2,21 +2,26 @@
 
 Lovable owns the database schema (`drizzle/` and `supabase/migrations/`; see `AGENTS.md`). Each database change is written and tested here first, then applied **through Lovable**.
 
-| File                            | Task  | Status                                                                                                                                                        |
-| ------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `P2-03-role-assignment.sql`     | P2-03 | Waiting to be applied (screen built: Admin → People)                                                                                                          |
-| `P2-04-profile-management.sql`  | P2-04 | Waiting to be applied, **after P2-03** (screen: My profile)                                                                                                   |
-| `P2-05-account-lifecycle.sql`   | P2-05 | Waiting to be applied, **after P2-04** (screens: People status, Audit log, suspended notice)                                                                  |
-| `P2-06-mfa.sql`                 | P2-06 | Waiting to be applied, **after P2-05**. Afterwards platform admins must set up an authenticator app (My profile → Sign-in security) before admin screens work |
-| `P3-01-schools-and-tenancy.sql` | P3-01 | Waiting to be applied, **after P2-06** (screens: Admin → Schools, invitations, school home)                                                                   |
-| `P3-02-school-settings.sql`     | P3-02 | Waiting to be applied, **after P3-01** (screen: School → Settings)                                                                                            |
-| `P3-03-staff-management.sql`    | P3-03 | Waiting to be applied, **after P3-02** (screen: School → Staff)                                                                                               |
-| `P3-04-guardians.sql`           | P3-04 | Waiting to be applied, **after P3-03** (screen: School → Parents; parents confirm on My profile)                                                              |
-| `P3-05-learners.sql`            | P3-05 | Waiting to be applied, **after P3-04** (screens: School → Learners; parents see their children on My family)                                                  |
-| `P3-06-link-children.sql`       | P3-06 | Waiting to be applied, **after P3-05** (screens: a learner's page → Parent link code; parents enter it on My family)                                          |
-| `P3-07-learner-import.sql`      | P3-07 | Waiting to be applied, **after P3-06** (screen: School → Learners → Import from a spreadsheet)                                                                |
-| `P3-08-classes.sql`             | P3-08 | Waiting to be applied, **after P3-07** (screens: School → Classes; a learner's page → Class)                                                                  |
-| `P3-09-subjects.sql`            | P3-09 | Waiting to be applied, **after P3-08** (screens: School → Subjects; a class's page → Class subjects; learners see My subjects)                                |
+| File                             | Task  | Status                                                                                                                                                        |
+| -------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `P2-03-role-assignment.sql`      | P2-03 | Waiting to be applied (screen built: Admin → People)                                                                                                          |
+| `P2-04-profile-management.sql`   | P2-04 | Waiting to be applied, **after P2-03** (screen: My profile)                                                                                                   |
+| `P2-05-account-lifecycle.sql`    | P2-05 | Waiting to be applied, **after P2-04** (screens: People status, Audit log, suspended notice)                                                                  |
+| `P2-06-mfa.sql`                  | P2-06 | Waiting to be applied, **after P2-05**. Afterwards platform admins must set up an authenticator app (My profile → Sign-in security) before admin screens work |
+| `P3-01-schools-and-tenancy.sql`  | P3-01 | Waiting to be applied, **after P2-06** (screens: Admin → Schools, invitations, school home)                                                                   |
+| `P3-02-school-settings.sql`      | P3-02 | Waiting to be applied, **after P3-01** (screen: School → Settings)                                                                                            |
+| `P3-03-staff-management.sql`     | P3-03 | Waiting to be applied, **after P3-02** (screen: School → Staff)                                                                                               |
+| `P3-04-guardians.sql`            | P3-04 | Waiting to be applied, **after P3-03** (screen: School → Parents; parents confirm on My profile)                                                              |
+| `P3-05-learners.sql`             | P3-05 | Waiting to be applied, **after P3-04** (screens: School → Learners; parents see their children on My family)                                                  |
+| `P3-06-link-children.sql`        | P3-06 | Waiting to be applied, **after P3-05** (screens: a learner's page → Parent link code; parents enter it on My family)                                          |
+| `P3-07-learner-import.sql`       | P3-07 | Waiting to be applied, **after P3-06** (screen: School → Learners → Import from a spreadsheet)                                                                |
+| `P3-08-classes.sql`              | P3-08 | Waiting to be applied, **after P3-07** (screens: School → Classes; a learner's page → Class)                                                                  |
+| `P3-09-subjects.sql`             | P3-09 | Waiting to be applied, **after P3-08** (screens: School → Subjects; a class's page → Class subjects; learners see My subjects)                                |
+| `P3-10-teaching-assignments.sql` | P3-10 | Waiting to be applied, **after P3-09** (screens: a class's page → Who teaches; teachers see My classes)                                                       |
+| `P4-01-platform-dashboard.sql`   | P4-01 | Waiting to be applied, **after P3-11** (screen: Admin → Home, the platform dashboard)                                                                         |
+| `P4-02-school-dashboard.sql`     | P4-02 | Waiting to be applied, **after P4-01** (screen: School → Home, the school dashboard)                                                                          |
+| `P4-04-learner-dashboard.sql`    | P4-04 | Waiting to be applied, **after P4-02** (screen: My learning, the learner dashboard)                                                                           |
+| `P4-07-notifications.sql`        | P4-07 | Waiting to be applied, **after P4-04** (screens: the bell in the top bar, Notifications, School → Notices, Admin → Notices)                                   |
 
 Apply them **in this order**: each file builds on the one before.
 

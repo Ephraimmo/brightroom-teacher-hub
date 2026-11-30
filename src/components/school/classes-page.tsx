@@ -31,6 +31,7 @@ import { listLearners } from "@/lib/learners";
 import { getAcademicPeriods } from "@/lib/school-settings";
 
 import { ClassSubjectsPanel } from "./class-subjects-panel";
+import { ClassTeachingPanel } from "./class-teaching-panel";
 import { SchoolShell } from "./school-shell";
 import { classesKey, gradeLabel, learnersKey, useLearnerOptions } from "./use-learner-options";
 
@@ -573,6 +574,16 @@ function ClassBody({ institutionId, classId }: { institutionId: string; classId:
           institutionId={institutionId}
           options={options.data}
           learnerCount={current.length}
+        />
+      ) : null}
+
+      {options.data && c.status === "active" ? (
+        <ClassTeachingPanel
+          classId={c.id}
+          className={c.name}
+          gradeCode={c.gradeCode}
+          institutionId={institutionId}
+          options={options.data}
         />
       ) : null}
 

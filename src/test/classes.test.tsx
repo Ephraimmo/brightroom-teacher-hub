@@ -62,6 +62,13 @@ vi.mock("@/lib/subjects", () => ({
   applyClassSubjects: vi.fn(),
   subjectError: () => "error",
 }));
+vi.mock("@/lib/teaching", () => ({
+  classTeaching: () => Promise.resolve([]),
+  assignTeacher: vi.fn(),
+  endTeaching: vi.fn(),
+  teachingError: () => "error",
+}));
+vi.mock("@/lib/staff", () => ({ listStaff: () => Promise.resolve([]) }));
 vi.mock("@/lib/schools", () => ({
   myInstitutions: () =>
     Promise.resolve([

@@ -24,6 +24,7 @@ import {
   teacherSampleLessons,
   teacherSampleResources,
 } from "@/domain/teacher-sample-data";
+import { TeacherMyClasses } from "@/components/teacher/teacher-my-classes";
 import { TeacherWorkspace } from "@/components/teacher/teacher-workspace";
 
 const statCards = [
@@ -325,21 +326,11 @@ export function TeacherOverview() {
 }
 
 export function TeacherClassesPage() {
-  const [search, setSearch] = useState("");
-  const visibleClasses = useMemo(
-    () =>
-      teacherSampleClasses.filter((group) =>
-        `${group.grade} ${group.subject} ${group.room}`
-          .toLowerCase()
-          .includes(search.toLowerCase()),
-      ),
-    [search],
-  );
-
   return (
     <TeacherWorkspace
       title="My classes"
-      description="Your groups, subjects, and learner attendance at a glance."
+      description="The classes and subjects your school has assigned to you, with their class lists."
+      sample={false}
       actions={
         <Button variant="outline" asChild>
           <Link to="/teach/timetable">
@@ -351,46 +342,11 @@ export function TeacherClassesPage() {
       <section className="workspace-panel full-panel">
         <div className="section-heading">
           <div>
-            <p className="section-eyebrow">4 ACTIVE GROUPS</p>
-            <h2>Teaching groups</h2>
+            <p className="section-eyebrow">ASSIGNED BY YOUR SCHOOL</p>
+            <h2>Classes and subjects</h2>
           </div>
-          <span className="subtle-count">113 learners</span>
         </div>
-        <SearchField value={search} onChange={setSearch} label="Search classes or subjects" />
-        <div className="class-table" role="table" aria-label="Teaching groups">
-          <div className="class-table-heading" role="row">
-            <span role="columnheader">Class</span>
-            <span role="columnheader">Learners</span>
-            <span role="columnheader">Attendance</span>
-            <span role="columnheader">Room</span>
-          </div>
-          {visibleClasses.map((group) => (
-            <div className="class-table-row" role="row" key={group.id}>
-              <span className="class-table-name" role="cell">
-                <span className={`subject-mark subject-mark--${group.accent}`}>
-                  <BookOpen aria-hidden="true" />
-                </span>
-                <span>
-                  <strong>{group.grade}</strong>
-                  <small>{group.subject}</small>
-                </span>
-              </span>
-              <span className="class-table-learners" role="cell">
-                {group.learners}
-              </span>
-              <span className="class-table-attendance" role="cell">
-                <span>{group.attendance}%</span>
-                <Progress value={group.attendance} aria-label={`${group.attendance}% attendance`} />
-              </span>
-              <span className="class-table-room" role="cell">
-                {group.room}
-              </span>
-            </div>
-          ))}
-          {visibleClasses.length === 0 ? (
-            <p className="empty-state">No classes match this search.</p>
-          ) : null}
-        </div>
+        <TeacherMyClasses />
       </section>
     </TeacherWorkspace>
   );

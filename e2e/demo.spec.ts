@@ -59,6 +59,38 @@ test("a platform admin sees the sample schools", async ({ page }) => {
   await expect(page.getByText("Greenridge Learning Centre")).toBeVisible();
 });
 
+test("a platform admin's home shows the platform overview", async ({ page }) => {
+  await exploreAs(page, "Platform admin");
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Platform overview");
+  await expect(page.getByRole("region", { name: "Platform summary" })).toContainText(
+    "Active schools",
+  );
+  const schools = page.getByRole("region", { name: "Schools at a glance" });
+  await expect(schools.getByRole("cell", { name: "Greenridge Learning Centre" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Services" })).toContainText(
+    "Demo mode uses sample data",
+  );
+  await page
+    .getByRole("region", { name: "Schools at a glance" })
+    .getByRole("link", { name: "Manage schools" })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/institutions$/);
+});
+
+test("a school admin's home shows the school overview", async ({ page }) => {
+  await exploreAs(page, "School admin");
+  await expect(page).toHaveURL(/\/school$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("School overview");
+  await expect(page.getByRole("region", { name: "School summary" })).toContainText(
+    "Learners enrolled",
+  );
+  await expect(page.getByRole("region", { name: "Learners by grade" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Attendance" })).toContainText(
+    "Attendance isn't recorded yet",
+  );
+});
+
 test("switching role and leaving the demo", async ({ page }) => {
   await exploreAs(page, "Teacher");
   await expect(page).toHaveURL(/\/teach$/);
@@ -171,4 +203,37 @@ test("a school admin offers a subject in another grade", async ({ page }) => {
   await row.getByLabel("Grade 10").check();
   await row.getByRole("button", { name: "Save Robotics" }).click();
   await expect(row.getByText("Saved.")).toBeVisible();
+});
+
+test("a teacher sees their assigned classes and a class list", async ({ page }) => {
+  await exploreAs(page, "Teacher");
+  await page.goto("/teach/classes");
+  const card = page.getByRole("listitem", { name: "9A Mathematics" });
+  await expect(card.getByText("Lead teacher")).toBeVisible();
+  await card.getByRole("button", { name: "Class list" }).click();
+  await expect(
+    card.getByRole("list", { name: "Class list 9A" }).getByText(/Ayanda Khumalo/),
+  ).toBeVisible();
+});
+
+test("notifications: the bell, the inbox, and a school notice reaching a teacher", async ({
+  page,
+}) => {
+  await exploreAs(page, "School admin");
+  await page.goto("/school/notices");
+  await page.getByRole("checkbox", { name: "Teachers" }).check();
+  await page.getByLabel(/Title/).fill("Fire drill at 10:00");
+  await page.getByLabel(/Message/).fill("Please walk your class to the field.");
+  await page.getByRole("button", { name: "Send notice" }).click();
+  await expect(page.getByText(/Notice sent to \d+ (person|people)\./)).toBeVisible();
+
+  await exploreAs(page, "Teacher");
+  await page.getByRole("button", { name: "Notifications, 2 unread" }).click();
+  const popover = page.getByRole("region", { name: "Recent notifications" });
+  await expect(popover.getByText("Fire drill at 10:00")).toBeVisible();
+  await popover.getByRole("link", { name: "See all notifications" }).click();
+  await expect(page).toHaveURL(/\/notifications$/);
+  const inbox = page.getByRole("region", { name: "Inbox" });
+  await inbox.getByRole("button", { name: "Mark all as read" }).click();
+  await expect(page.getByRole("button", { name: "Notifications", exact: true })).toBeVisible();
 });

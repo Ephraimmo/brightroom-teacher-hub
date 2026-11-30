@@ -334,6 +334,33 @@ describe("demo subjects (P3-09)", () => {
   });
 });
 
+describe("demo teaching (P3-10)", () => {
+  it("the teacher sees only their classes and class lists", async () => {
+    startDemo("teacher");
+    const mine = await store.myTeaching();
+    expect(mine.map((t) => `${t.className} ${t.subjectName}`)).toEqual([
+      "8A Mathematics",
+      "9A Mathematics",
+      "9B Mathematics",
+    ]);
+    const nineA = await store.myClassList("demo-class-9a");
+    expect(nineA.map((l) => l.firstName)).toEqual(["Ayanda"]);
+    expect(await code(store.myClassList("demo-class-10a"))).toBe("42501");
+  });
+
+  it("one lead per class and subject; removing a teacher ends their teaching", async () => {
+    startDemo("school_admin");
+    expect(
+      await code(
+        store.assignTeacher("demo-class-9a", "MATH", "demo-member-sibusiso", "lead", null, true),
+      ),
+    ).toBe("LBR96");
+    await store.setStaffStatus("demo-member-amina", "removed", "Resigned");
+    startDemo("teacher");
+    expect(await store.myTeaching()).toEqual([]);
+  });
+});
+
 describe("demo data is kept for the tab and can be reset", () => {
   it("survives a reload and resets", async () => {
     startDemo("school_admin");

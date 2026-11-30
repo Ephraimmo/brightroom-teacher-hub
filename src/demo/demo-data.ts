@@ -17,6 +17,13 @@ import type { LanguageCode } from "@/domain/profile";
 import type { InstitutionStatus, InstitutionType, MembershipRole } from "@/domain/schools";
 import type { StaffStatus } from "@/domain/staff";
 
+import {
+  demoNotifications,
+  type DemoNotice,
+  type DemoNotification,
+  type DemoNotificationPref,
+} from "./demo-notification-data";
+
 export type DemoRole = Extract<
   PlatformRole,
   "platform_admin" | "school_admin" | "teacher" | "parent" | "learner"
@@ -37,6 +44,8 @@ export interface DemoUser {
   globalRoles: PlatformRole[];
   accountStatus: AccountStatus;
   mfaFactors: number;
+  /** When the account signed up (P4-01 dashboard); older sample accounts leave it out. */
+  createdAt?: string;
 }
 
 export interface DemoSchool {
@@ -205,8 +214,21 @@ export interface DemoClassMembership {
   endedReason: string | null;
 }
 
+export interface DemoTeaching {
+  id: string;
+  institutionId: string;
+  classId: string;
+  subjectCode: string;
+  membershipId: string;
+  role: "lead" | "co_teacher";
+  canMark: boolean;
+  startsOn: string;
+  endsOn: string | null;
+  endedReason: string | null;
+}
+
 export interface DemoState {
-  version: 6;
+  version: 9;
   users: DemoUser[];
   schools: DemoSchool[];
   memberships: DemoMembership[];
@@ -230,6 +252,12 @@ export interface DemoState {
   ownSubjects: { code: string; name: string; institutionId: string }[];
   offering: { institutionId: string; subjectCode: string; gradeCode: string }[];
   classSubjects: { classId: string; subjectCode: string }[];
+  /** P3-10: who teaches which subject to which class. */
+  teaching: DemoTeaching[];
+  /** P4-07: notifications, notification settings and notices sent to roles. */
+  notifications: DemoNotification[];
+  notificationPrefs: DemoNotificationPref[];
+  notices: DemoNotice[];
   nextId: number;
 }
 
@@ -261,7 +289,8 @@ export const DEMO_PERSONAS: readonly DemoPersona[] = [
     role: "platform_admin",
     userId: PLATFORM,
     title: "Platform admin",
-    summary: "Register and approve schools, give people roles, and read the audit log.",
+    summary:
+      "See the platform overview, register and approve schools, give people roles, and read the audit log.",
   },
   {
     role: "school_admin",
@@ -285,7 +314,7 @@ export const DEMO_PERSONAS: readonly DemoPersona[] = [
     role: "learner",
     userId: LEARNER,
     title: "Learner",
-    summary: "Ayanda's learner account. The learner dashboard is still being built.",
+    summary: "Ayanda's own learning space: school, class, term, and subjects with their teachers.",
   },
 ];
 
@@ -389,7 +418,7 @@ const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).t
 export function createDemoSeed(): DemoState {
   auditId = 0;
   return {
-    version: 6,
+    version: 9,
     users: [
       user(PLATFORM, "Thandi Nkosi", "thandi.nkosi", ["platform_admin"], { mfaFactors: 1 }),
       user(HEAD, "Lerato Mokoena", "lerato.mokoena", [], {
@@ -412,7 +441,7 @@ export function createDemoSeed(): DemoState {
       }),
       user(LEARNER, "Ayanda Khumalo", "ayanda.khumalo", ["learner"]),
       user(RIVERSIDE_HEAD, "Nomsa Zulu", "nomsa.zulu", [], { mfaFactors: 1 }),
-      user(NEW_USER, "Kagiso Molefe", "kagiso.molefe"),
+      user(NEW_USER, "Kagiso Molefe", "kagiso.molefe", [], { createdAt: daysFromNow(-3) }),
     ],
     schools: [
       {
@@ -667,6 +696,8 @@ export function createDemoSeed(): DemoState {
     importRows: [],
     ...demoClasses(),
     ...demoSubjects(),
+    teaching: demoTeaching(),
+    ...demoNotifications(),
     nextId: 100,
   };
 }
@@ -882,6 +913,40 @@ function demoClasses() {
       }),
     ],
   };
+}
+
+/** Greenridge's teaching assignments (P3-10). */
+function demoTeaching(): DemoTeaching[] {
+  const t = (
+    id: string,
+    classId: string,
+    subjectCode: string,
+    membershipId: string,
+    extra: Partial<DemoTeaching> = {},
+  ): DemoTeaching => ({
+    id,
+    institutionId: GREENRIDGE,
+    classId,
+    subjectCode,
+    membershipId,
+    role: "lead",
+    canMark: true,
+    startsOn: "2026-01-14",
+    endsOn: null,
+    endedReason: null,
+    ...extra,
+  });
+  return [
+    t("demo-teach-1", "demo-class-8a", "MATH", "demo-member-amina"),
+    t("demo-teach-2", "demo-class-9a", "MATH", "demo-member-amina"),
+    t("demo-teach-3", "demo-class-9b", "MATH", "demo-member-amina", { role: "co_teacher" }),
+    t("demo-teach-4", "demo-class-10a", "PHSC", "demo-member-sibusiso"),
+    t("demo-teach-5", "demo-class-11a", "PHSC", "demo-member-sibusiso"),
+    t("demo-teach-6", "demo-class-12a", "HL", "demo-member-priya", {
+      endsOn: "2026-11-01",
+      endedReason: "Suspended",
+    }),
+  ];
 }
 
 /** Greenridge's subject offering (P3-09), including its own Robotics. */

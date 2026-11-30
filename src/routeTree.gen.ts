@@ -21,6 +21,7 @@ import { Route as DesignSystemRouteImport } from './routes/design-system'
 import { Route as FamilyRouteImport } from './routes/family'
 import { Route as HomeworkRouteImport } from './routes/homework'
 import { Route as LearnRouteImport } from './routes/learn'
+import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ResourcesRouteImport } from './routes/resources'
 import { Route as SchoolRouteImport } from './routes/school'
@@ -30,11 +31,13 @@ import { Route as AccountSecurityRouteImport } from './routes/account_.security'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAuditRouteImport } from './routes/admin.audit'
 import { Route as AdminInstitutionsRouteImport } from './routes/admin.institutions'
+import { Route as AdminNoticesRouteImport } from './routes/admin.notices'
 import { Route as AdminPeopleRouteImport } from './routes/admin.people'
 import { Route as AuthMfaRouteImport } from './routes/auth_.mfa'
 import { Route as FamilyIndexRouteImport } from './routes/family.index'
 import { Route as LearnIndexRouteImport } from './routes/learn.index'
 import { Route as SchoolIndexRouteImport } from './routes/school.index'
+import { Route as SchoolNoticesRouteImport } from './routes/school.notices'
 import { Route as SchoolParentsRouteImport } from './routes/school.parents'
 import { Route as SchoolSettingsRouteImport } from './routes/school.settings'
 import { Route as SchoolStaffRouteImport } from './routes/school.staff'
@@ -111,6 +114,11 @@ const LearnRoute = LearnRouteImport.update({
   path: '/learn',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NotificationsRoute = NotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -156,6 +164,11 @@ const AdminInstitutionsRoute = AdminInstitutionsRouteImport.update({
   path: '/institutions',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminNoticesRoute = AdminNoticesRouteImport.update({
+  id: '/notices',
+  path: '/notices',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminPeopleRoute = AdminPeopleRouteImport.update({
   id: '/people',
   path: '/people',
@@ -179,6 +192,11 @@ const LearnIndexRoute = LearnIndexRouteImport.update({
 const SchoolIndexRoute = SchoolIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolNoticesRoute = SchoolNoticesRouteImport.update({
+  id: '/notices',
+  path: '/notices',
   getParentRoute: () => SchoolRoute,
 } as any)
 const SchoolParentsRoute = SchoolParentsRouteImport.update({
@@ -270,6 +288,7 @@ export interface FileRoutesByFullPath {
   '/family': typeof FamilyRouteWithChildren
   '/homework': typeof HomeworkRoute
   '/learn': typeof LearnRouteWithChildren
+  '/notifications': typeof NotificationsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/resources': typeof ResourcesRoute
   '/school': typeof SchoolRouteWithChildren
@@ -278,8 +297,10 @@ export interface FileRoutesByFullPath {
   '/account/security': typeof AccountSecurityRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/institutions': typeof AdminInstitutionsRoute
+  '/admin/notices': typeof AdminNoticesRoute
   '/admin/people': typeof AdminPeopleRoute
   '/auth/mfa': typeof AuthMfaRoute
+  '/school/notices': typeof SchoolNoticesRoute
   '/school/parents': typeof SchoolParentsRoute
   '/school/settings': typeof SchoolSettingsRoute
   '/school/staff': typeof SchoolStaffRoute
@@ -310,14 +331,17 @@ export interface FileRoutesByTo {
   '/demo': typeof DemoRoute
   '/design-system': typeof DesignSystemRoute
   '/homework': typeof HomeworkRoute
+  '/notifications': typeof NotificationsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/resources': typeof ResourcesRoute
   '/timetable': typeof TimetableRoute
   '/account/security': typeof AccountSecurityRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/institutions': typeof AdminInstitutionsRoute
+  '/admin/notices': typeof AdminNoticesRoute
   '/admin/people': typeof AdminPeopleRoute
   '/auth/mfa': typeof AuthMfaRoute
+  '/school/notices': typeof SchoolNoticesRoute
   '/school/parents': typeof SchoolParentsRoute
   '/school/settings': typeof SchoolSettingsRoute
   '/school/staff': typeof SchoolStaffRoute
@@ -352,6 +376,7 @@ export interface FileRoutesById {
   '/family': typeof FamilyRouteWithChildren
   '/homework': typeof HomeworkRoute
   '/learn': typeof LearnRouteWithChildren
+  '/notifications': typeof NotificationsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/resources': typeof ResourcesRoute
   '/school': typeof SchoolRouteWithChildren
@@ -360,8 +385,10 @@ export interface FileRoutesById {
   '/account_/security': typeof AccountSecurityRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/institutions': typeof AdminInstitutionsRoute
+  '/admin/notices': typeof AdminNoticesRoute
   '/admin/people': typeof AdminPeopleRoute
   '/auth_/mfa': typeof AuthMfaRoute
+  '/school/notices': typeof SchoolNoticesRoute
   '/school/parents': typeof SchoolParentsRoute
   '/school/settings': typeof SchoolSettingsRoute
   '/school/staff': typeof SchoolStaffRoute
@@ -397,6 +424,7 @@ export interface FileRouteTypes {
     | '/family'
     | '/homework'
     | '/learn'
+    | '/notifications'
     | '/reset-password'
     | '/resources'
     | '/school'
@@ -405,8 +433,10 @@ export interface FileRouteTypes {
     | '/account/security'
     | '/admin/audit'
     | '/admin/institutions'
+    | '/admin/notices'
     | '/admin/people'
     | '/auth/mfa'
+    | '/school/notices'
     | '/school/parents'
     | '/school/settings'
     | '/school/staff'
@@ -437,14 +467,17 @@ export interface FileRouteTypes {
     | '/demo'
     | '/design-system'
     | '/homework'
+    | '/notifications'
     | '/reset-password'
     | '/resources'
     | '/timetable'
     | '/account/security'
     | '/admin/audit'
     | '/admin/institutions'
+    | '/admin/notices'
     | '/admin/people'
     | '/auth/mfa'
+    | '/school/notices'
     | '/school/parents'
     | '/school/settings'
     | '/school/staff'
@@ -478,6 +511,7 @@ export interface FileRouteTypes {
     | '/family'
     | '/homework'
     | '/learn'
+    | '/notifications'
     | '/reset-password'
     | '/resources'
     | '/school'
@@ -486,8 +520,10 @@ export interface FileRouteTypes {
     | '/account_/security'
     | '/admin/audit'
     | '/admin/institutions'
+    | '/admin/notices'
     | '/admin/people'
     | '/auth_/mfa'
+    | '/school/notices'
     | '/school/parents'
     | '/school/settings'
     | '/school/staff'
@@ -522,6 +558,7 @@ export interface RootRouteChildren {
   FamilyRoute: typeof FamilyRouteWithChildren
   HomeworkRoute: typeof HomeworkRoute
   LearnRoute: typeof LearnRouteWithChildren
+  NotificationsRoute: typeof NotificationsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ResourcesRoute: typeof ResourcesRoute
   SchoolRoute: typeof SchoolRouteWithChildren
@@ -617,6 +654,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LearnRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/notifications': {
+      id: '/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof NotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
@@ -680,6 +724,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminInstitutionsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/notices': {
+      id: '/admin/notices'
+      path: '/notices'
+      fullPath: '/admin/notices'
+      preLoaderRoute: typeof AdminNoticesRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/people': {
       id: '/admin/people'
       path: '/people'
@@ -713,6 +764,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/school/'
       preLoaderRoute: typeof SchoolIndexRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/notices': {
+      id: '/school/notices'
+      path: '/notices'
+      fullPath: '/school/notices'
+      preLoaderRoute: typeof SchoolNoticesRouteImport
       parentRoute: typeof SchoolRoute
     }
     '/school/parents': {
@@ -826,6 +884,7 @@ declare module '@tanstack/react-router' {
 interface AdminRouteChildren {
   AdminAuditRoute: typeof AdminAuditRoute
   AdminInstitutionsRoute: typeof AdminInstitutionsRoute
+  AdminNoticesRoute: typeof AdminNoticesRoute
   AdminPeopleRoute: typeof AdminPeopleRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
@@ -833,6 +892,7 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAuditRoute: AdminAuditRoute,
   AdminInstitutionsRoute: AdminInstitutionsRoute,
+  AdminNoticesRoute: AdminNoticesRoute,
   AdminPeopleRoute: AdminPeopleRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
@@ -861,6 +921,7 @@ const LearnRouteChildren: LearnRouteChildren = {
 const LearnRouteWithChildren = LearnRoute._addFileChildren(LearnRouteChildren)
 
 interface SchoolRouteChildren {
+  SchoolNoticesRoute: typeof SchoolNoticesRoute
   SchoolParentsRoute: typeof SchoolParentsRoute
   SchoolSettingsRoute: typeof SchoolSettingsRoute
   SchoolStaffRoute: typeof SchoolStaffRoute
@@ -875,6 +936,7 @@ interface SchoolRouteChildren {
 }
 
 const SchoolRouteChildren: SchoolRouteChildren = {
+  SchoolNoticesRoute: SchoolNoticesRoute,
   SchoolParentsRoute: SchoolParentsRoute,
   SchoolSettingsRoute: SchoolSettingsRoute,
   SchoolStaffRoute: SchoolStaffRoute,
@@ -922,6 +984,7 @@ const rootRouteChildren: RootRouteChildren = {
   FamilyRoute: FamilyRouteWithChildren,
   HomeworkRoute: HomeworkRoute,
   LearnRoute: LearnRouteWithChildren,
+  NotificationsRoute: NotificationsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ResourcesRoute: ResourcesRoute,
   SchoolRoute: SchoolRouteWithChildren,

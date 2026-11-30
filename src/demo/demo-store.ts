@@ -21,6 +21,9 @@ import type { Relationship } from "@/domain/guardians";
 import { ageOn, subjectsForGrade, type LearnerForm, type Subject } from "@/domain/learners";
 import type { MfaInfo } from "@/hooks/use-mfa";
 import type { PlatformRole } from "@/domain/permissions";
+import type { PlatformSummary } from "@/domain/platform-dashboard";
+import type { SchoolSummary } from "@/domain/school-dashboard";
+import type { LearningOverview } from "@/domain/learner-dashboard";
 import { normalizeSaMobile, validateProfile, type ProfileForm } from "@/domain/profile";
 import {
   groupPeriods,
@@ -48,12 +51,34 @@ import type { IssuedCode, LinkResult, OpenCode } from "@/lib/link-codes";
 import type { PastImport, ReportLine } from "@/lib/learner-import";
 import type { ClassHistoryEntry, ClassListEntry, SchoolClass } from "@/lib/classes";
 import type { MySubject, OfferedSubject } from "@/lib/subjects";
+import type { ClassTeaching, MyTeaching, TaughtLearner, TeachingRole } from "@/lib/teaching";
 import type { ClassForm } from "@/domain/classes";
 import type { MyProfile } from "@/lib/profile-service";
 import type { SchoolDetailsForm, SchoolSettings, GradeLevel } from "@/lib/school-settings";
 import type { Institution, MyInvitation, MySchool } from "@/lib/schools";
 import type { OpenInvitation, StaffMember } from "@/lib/staff";
+import {
+  categoryInfo,
+  CHANNELS,
+  NOTICE_HOURLY_LIMIT,
+  NOTIFICATION_CATEGORIES,
+  planDeliveries,
+  preferenceFor,
+  prefKey,
+  validateNotice,
+  type NoticeForm,
+  type NotificationCategory,
+  type NotificationChannel,
+  type Preferences,
+} from "@/domain/notifications";
+import type {
+  AppNotification,
+  NotificationPage,
+  PreferenceRow,
+  SentNotice,
+} from "@/lib/notifications";
 
+import type { DemoNotification } from "./demo-notification-data";
 import {
   createDemoSeed,
   DEMO_GRADE_LEVELS,
@@ -88,7 +113,7 @@ function state(): DemoState {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.version === 6) return (cache = parsed);
+      if (parsed.version === 9) return (cache = parsed);
     } catch {
       // Unreadable: start again from the sample data.
     }
@@ -279,6 +304,7 @@ export const grantRole = async ({ userId, role, reason }: RoleChange): Promise<b
     const target = s.users.find((x) => x.id === userId) ?? notFound();
     if (target.globalRoles.includes(role)) return false;
     target.globalRoles.push(role);
+    notifyRoleGranted(s, target.id, role);
     log(
       s,
       { u, actorRole: "platform_admin" },
@@ -417,6 +443,318 @@ export const loadAuditPage = async ({
       .sort((a, b) => b.id - a.id)
       .slice(0, AUDIT_PAGE_SIZE)
       .map(({ institutionId: _school, ...entry }) => entry);
+  });
+
+// ---------------------------------------------------------------------------
+// Admin → Home, the platform dashboard (P4-01)
+
+/** admin_platform_summary(): counts only, worked out like the SQL. */
+export const platformSummary = async (): Promise<PlatformSummary> =>
+  read((s) => {
+    requirePlatform(s);
+    const now = Date.now();
+    const within = (iso: string | undefined, days: number) =>
+      iso !== undefined && now - Date.parse(iso) <= days * 86_400_000;
+    const schoolActive = (id: string) => s.schools.find((x) => x.id === id)?.status === "active";
+
+    // Who holds which role, as my_roles() works it out.
+    const holders = new Map<string, Set<PlatformRole>>();
+    const hold = (userId: string, role: PlatformRole) =>
+      holders.set(userId, (holders.get(userId) ?? new Set()).add(role));
+    for (const u of s.users) for (const r of u.globalRoles) hold(u.id, r);
+    for (const m of s.memberships) {
+      if (m.status === "active" && schoolActive(m.institutionId)) hold(m.userId, m.role);
+    }
+    for (const g of s.guardians) {
+      if (g.userId && g.status === "active" && schoolActive(g.institutionId)) {
+        hold(g.userId, "parent");
+      }
+    }
+    for (const l of s.learners) if (l.userId) hold(l.userId, "learner");
+
+    const active = s.users.filter(isActive);
+    const roleCount = (role: PlatformRole) =>
+      active.filter((u) => holders.get(u.id)?.has(role)).length;
+    const privileged = active.filter((u) => {
+      const roles = holders.get(u.id);
+      return roles?.has("platform_admin") || roles?.has("school_admin");
+    });
+    const openInvitations = s.invitations.filter(
+      (i) => i.status === "open" && Date.parse(i.expiresAt) > now,
+    );
+    const enrolledIn = (learnerId: string) =>
+      s.enrolments.some((e) => e.learnerId === learnerId && e.status === "active");
+    const auditTimes = s.audit.map((e) => e.occurredAt).sort();
+
+    return {
+      generatedAt: new Date(now).toISOString(),
+      accounts: {
+        total: s.users.length,
+        active: active.length,
+        suspended: s.users.filter((u) => u.accountStatus === "suspended").length,
+        deactivated: s.users.filter((u) => u.accountStatus === "deactivated").length,
+        newLast30Days: s.users.filter((u) => within(u.createdAt, 30)).length,
+        withoutRole: active.filter((u) => !holders.get(u.id)?.size).length,
+      },
+      roles: {
+        platform_admin: roleCount("platform_admin"),
+        school_admin: roleCount("school_admin"),
+        teacher: roleCount("teacher"),
+        parent: roleCount("parent"),
+        learner: roleCount("learner"),
+      },
+      security: {
+        privileged: privileged.length,
+        privilegedWithoutMfa: privileged.filter((u) => u.mfaFactors === 0).length,
+      },
+      schools: {
+        total: s.schools.length,
+        pending: s.schools.filter((x) => x.status === "pending").length,
+        active: s.schools.filter((x) => x.status === "active").length,
+        suspended: s.schools.filter((x) => x.status === "suspended").length,
+        closed: s.schools.filter((x) => x.status === "closed").length,
+        newLast30Days: s.schools.filter((x) => within(x.createdAt, 30)).length,
+      },
+      invitations: {
+        open: openInvitations.length,
+        expiringSoon: openInvitations.filter((i) => Date.parse(i.expiresAt) < now + 3 * 86_400_000)
+          .length,
+      },
+      learners: {
+        total: s.learners.length,
+        enrolled: s.learners.filter((l) => enrolledIn(l.id)).length,
+        withLogin: s.learners.filter((l) => l.userId).length,
+        withoutParent: s.learners.filter(
+          (l) => !s.learnerGuardians.some((lg) => lg.learnerId === l.id),
+        ).length,
+      },
+      classes: s.classes.filter((c) => c.status === "active").length,
+      activity: {
+        last24Hours: s.audit.filter((e) => within(e.occurredAt, 1)).length,
+        last7Days: s.audit.filter((e) => within(e.occurredAt, 7)).length,
+        lastChangeAt: auditTimes[auditTimes.length - 1] ?? null,
+      },
+      institutions: [...s.schools]
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((x) => ({
+          id: x.id,
+          name: x.name,
+          type: x.type,
+          status: x.status,
+          province: x.province,
+          createdAt: x.createdAt,
+          staff: new Set(
+            s.memberships
+              .filter((m) => m.institutionId === x.id && m.status === "active")
+              .map((m) => m.userId),
+          ).size,
+          learners: s.enrolments.filter((e) => e.institutionId === x.id && e.status === "active")
+            .length,
+          classes: s.classes.filter((c) => c.institutionId === x.id && c.status === "active")
+            .length,
+        })),
+    };
+  });
+
+// ---------------------------------------------------------------------------
+// School → Home, the school dashboard (P4-02)
+
+/** school_dashboard_summary(): one school's counts, worked out like the SQL. */
+export const schoolSummary = async (institutionId: string): Promise<SchoolSummary> =>
+  read((s) => {
+    requireSchoolAdmin(s, institutionId);
+    const now = Date.now();
+    const daysAgo = (iso: string | null | undefined) =>
+      iso ? (now - Date.parse(iso)) / 86_400_000 : Infinity;
+    const year = s.years.find((y) => y.institutionId === institutionId && y.isCurrent) ?? null;
+
+    const enrolments = s.enrolments.filter((e) => e.institutionId === institutionId);
+    const enrolled = enrolments
+      .filter((e) => e.status === "active")
+      .flatMap((e) => {
+        const l = s.learners.find((x) => x.id === e.learnerId);
+        return l ? [{ learner: l, enrolledOn: e.enrolledOn }] : [];
+      });
+    const placed = new Set(
+      s.classMemberships
+        .filter((m) => m.institutionId === institutionId && m.endedOn === null)
+        .map((m) => m.learnerId),
+    );
+    const hasParent = (learnerId: string) =>
+      s.learnerGuardians.some(
+        (lg) =>
+          lg.learnerId === learnerId &&
+          s.guardians.some(
+            (g) =>
+              g.id === lg.guardianId && g.institutionId === institutionId && g.status === "active",
+          ),
+      );
+    const classes = s.classes
+      .filter(
+        (c) =>
+          c.institutionId === institutionId &&
+          c.status === "active" &&
+          (year === null || c.academicYearId === year.id),
+      )
+      .map((c) => ({
+        ...c,
+        size: s.classMemberships.filter((m) => m.classId === c.id && m.endedOn === null).length,
+      }));
+    const staff = s.memberships.filter((m) => m.institutionId === institutionId);
+    const distinct = (list: typeof staff) => new Set(list.map((m) => m.userId)).size;
+    const activeAdmins = staff.filter((m) => m.role === "school_admin" && m.status === "active");
+    const openInvitations = s.invitations.filter(
+      (i) =>
+        i.institutionId === institutionId && i.status === "open" && Date.parse(i.expiresAt) > now,
+    );
+    const school = s.schools.find((x) => x.id === institutionId);
+    const gradeCodes = new Set([
+      ...(school?.grades ?? []),
+      ...enrolled.map((e) => e.learner.gradeCode),
+    ]);
+    const guardians = s.guardians.filter(
+      (g) => g.institutionId === institutionId && g.status === "active",
+    );
+    const audit = s.audit.filter((e) => e.institutionId === institutionId);
+    const auditTimes = audit.map((e) => e.occurredAt).sort();
+
+    return {
+      generatedAt: new Date(now).toISOString(),
+      academicYear: year?.label ?? null,
+      learners: {
+        enrolled: enrolled.length,
+        newLast30Days: enrolled.filter((e) => daysAgo(e.enrolledOn) <= 30).length,
+        notInClass: enrolled.filter((e) => !placed.has(e.learner.id)).length,
+        withoutParent: enrolled.filter((e) => !hasParent(e.learner.id)).length,
+        withoutSubjects: enrolled.filter((e) => e.learner.subjects.length === 0).length,
+        withLogin: enrolled.filter((e) => e.learner.userId).length,
+        leftLast30Days: enrolments.filter((e) => e.status !== "active" && daysAgo(e.endedOn) <= 30)
+          .length,
+      },
+      grades: DEMO_GRADE_LEVELS.filter((g) => gradeCodes.has(g.code)).map((g) => ({
+        gradeCode: g.code,
+        label: g.label,
+        learners: enrolled.filter((e) => e.learner.gradeCode === g.code).length,
+        classes: classes.filter((c) => c.gradeCode === g.code).length,
+      })),
+      staff: {
+        teachers: distinct(staff.filter((m) => m.role === "teacher" && m.status === "active")),
+        admins: distinct(activeAdmins),
+        suspended: distinct(staff.filter((m) => m.status === "suspended")),
+        adminsWithoutMfa: distinct(
+          activeAdmins.filter(
+            (m) => (s.users.find((u) => u.id === m.userId)?.mfaFactors ?? 0) === 0,
+          ),
+        ),
+      },
+      invitations: {
+        open: openInvitations.length,
+        expiringSoon: openInvitations.filter((i) => Date.parse(i.expiresAt) < now + 3 * 86_400_000)
+          .length,
+      },
+      classes: {
+        active: classes.length,
+        withoutSubjects: classes.filter((c) => !s.classSubjects.some((cs) => cs.classId === c.id))
+          .length,
+        full: classes.filter((c) => c.capacity !== null && c.size >= c.capacity).length,
+        learnersPlaced: classes.reduce((sum, c) => sum + c.size, 0),
+      },
+      parents: {
+        records: guardians.length,
+        withAccount: guardians.filter((g) => g.userId).length,
+      },
+      subjectsOffered: new Set(
+        s.offering.filter((o) => o.institutionId === institutionId).map((o) => o.subjectCode),
+      ).size,
+      activity: {
+        last7Days: audit.filter((e) => daysAgo(e.occurredAt) <= 7).length,
+        lastChangeAt: auditTimes[auditTimes.length - 1] ?? null,
+      },
+    };
+  });
+
+// ---------------------------------------------------------------------------
+// My learning, the learner dashboard (P4-04)
+
+/** my_learning_overview(): only the signed-in learner's own record, like the SQL. */
+export const myLearningOverview = async (): Promise<LearningOverview | null> =>
+  read((s) => {
+    const u = me(s);
+    const learner = s.learners.find((l) => l.userId === u.id);
+    if (!isActive(u) || !learner) return null;
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Johannesburg" }).format(
+      new Date(),
+    );
+    const termOf = (t: { number: number; startsOn: string; endsOn: string } | undefined) =>
+      t ? { number: t.number, startsOn: t.startsOn, endsOn: t.endsOn } : null;
+    const teacherName = (membershipId: string) => {
+      const m = s.memberships.find((x) => x.id === membershipId && x.status === "active");
+      const person = m ? s.users.find((x) => x.id === m.userId) : undefined;
+      return m ? person?.fullName.trim() || "Your teacher" : null;
+    };
+
+    const schools = s.enrolments
+      .filter((e) => e.learnerId === learner.id && e.status === "active")
+      .flatMap((e) => {
+        const school = s.schools.find((x) => x.id === e.institutionId);
+        if (school?.status !== "active") return [];
+        const year = s.years.find((y) => y.institutionId === school.id && y.isCurrent);
+        const membership = s.classMemberships.find(
+          (m) => m.learnerId === learner.id && m.institutionId === school.id && m.endedOn === null,
+        );
+        const cls = membership ? s.classes.find((c) => c.id === membership.classId) : undefined;
+        const schoolTerms = s.terms
+          .filter((t) => s.years.some((y) => y.id === t.yearId && y.institutionId === school.id))
+          .sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+        const names = new Map(visibleSubjects(s, school.id).map((x) => [x.code, x]));
+        const subjects = learner.subjects
+          .map((code) => names.get(code))
+          .filter((x): x is NonNullable<typeof x> => Boolean(x))
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map((x) => ({
+            code: x.code,
+            name: x.name,
+            teachers: cls
+              ? s.teaching
+                  .filter(
+                    (a) =>
+                      a.classId === cls.id &&
+                      a.subjectCode === x.code &&
+                      a.startsOn <= today &&
+                      (a.endsOn === null || a.endsOn >= today),
+                  )
+                  // Lead teachers first, as in the SQL.
+                  .sort((a, b) => Number(a.role !== "lead") - Number(b.role !== "lead"))
+                  .flatMap((a) => teacherName(a.membershipId) ?? [])
+              : [],
+          }));
+        return [
+          {
+            institutionId: school.id,
+            name: school.name,
+            className: cls?.name ?? null,
+            academicYear: year?.label ?? null,
+            term: termOf(
+              schoolTerms.find(
+                (t) => t.yearId === year?.id && t.startsOn <= today && today <= t.endsOn,
+              ),
+            ),
+            nextTerm: termOf(schoolTerms.find((t) => t.startsOn > today)),
+            subjects,
+          },
+        ];
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    return {
+      learner: {
+        firstName: learner.firstName,
+        preferredName: learner.preferredName,
+        learnerNumber: learner.learnerNumber,
+        gradeLabel: DEMO_GRADE_LEVELS.find((g) => g.code === learner.gradeCode)?.label ?? "",
+      },
+      schools,
+    };
   });
 
 // ---------------------------------------------------------------------------
@@ -624,14 +962,21 @@ export const registerInstitution = async (form: SchoolForm, reason: string): Pro
       grades: [],
     });
     const adminEmail = form.firstAdminEmail.trim().toLowerCase();
+    const inviteId = newId(s, "invite");
     s.invitations.push({
-      id: newId(s, "invite"),
+      id: inviteId,
       institutionId: id,
       email: adminEmail,
       role: "school_admin",
       title: null,
       expiresAt: inTwoWeeks(),
       status: "open",
+    });
+    notifyInvitation(s, {
+      id: inviteId,
+      institutionId: id,
+      email: adminEmail,
+      role: "school_admin",
     });
     log(
       s,
@@ -795,6 +1140,7 @@ export const createInvitation = async (
       expiresAt: inTwoWeeks(),
       status: "open",
     });
+    notifyInvitation(s, { id, institutionId, email: address, role });
     log(s, actor, {
       action: "invitation.create",
       entityType: "invitation",
@@ -1186,6 +1532,16 @@ export const setStaffStatus = async (
     }
     const before = membership.status;
     membership.status = status;
+    // Staff who are suspended or removed stop teaching from today (P3-10).
+    if (status !== "active") {
+      const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+      for (const a of s.teaching) {
+        if (a.membershipId === membership.id && (a.endsOn === null || a.endsOn >= todayDate())) {
+          a.endsOn = a.startsOn > yesterday ? a.startsOn : yesterday;
+          a.endedReason = status === "removed" ? "Left the school" : "Suspended";
+        }
+      }
+    }
     log(s, actor, {
       action: STAFF_ACTIONS[status],
       entityType: "membership",
@@ -1280,6 +1636,7 @@ export const addGuardian = async (institutionId: string, form: GuardianForm): Pr
     }
     const id = newId(s, "guardian");
     s.guardians.push({ id, institutionId, ...details, status: "active", userId: null });
+    notifyGuardianRecord(s, { id, institutionId, email: details.email });
     log(s, actor, {
       action: "guardian.add",
       entityType: "guardian",
@@ -1593,13 +1950,19 @@ function setLinks(s: DemoState, learnerId: string, institutionId: string, form: 
   const primary = form.primaryGuardianId ?? ids[0] ?? null;
   const schoolGuardian = (id: string) =>
     s.guardians.find((g) => g.id === id)?.institutionId === institutionId;
+  const linkedBefore = new Set(
+    s.learnerGuardians.filter((lg) => lg.learnerId === learnerId).map((lg) => lg.guardianId),
+  );
   // Links to another school's guardians stay.
   s.learnerGuardians = s.learnerGuardians.filter(
     (lg) => lg.learnerId !== learnerId || !schoolGuardian(lg.guardianId),
   );
   for (const lg of s.learnerGuardians) if (lg.learnerId === learnerId) lg.isPrimary = false;
-  for (const id of ids)
+  for (const id of ids) {
     s.learnerGuardians.push({ learnerId, guardianId: id, isPrimary: id === primary });
+    // Only new links notify (the database's ON CONFLICT keeps existing ones).
+    if (!linkedBefore.has(id)) notifyChildLinked(s, learnerId, id);
+  }
 }
 
 export const registerLearner = async (
@@ -2462,6 +2825,7 @@ export const assignToClass = async (
             endedOn: null,
             endedReason: null,
           });
+          notifyClassPlacement(s, id, target.id);
         }
         changed += 1;
         log(s, actor, {
@@ -2815,4 +3179,656 @@ export const mySubjects = async (): Promise<MySubject[]> =>
           }),
       )
       .sort((a, b) => a.name.localeCompare(b.name));
+  });
+
+// ---------------------------------------------------------------------------
+// Teaching assignments (P3-10)
+
+const isCurrentTeaching = (a: { startsOn: string; endsOn: string | null }, day = todayDate()) =>
+  a.startsOn <= day && (a.endsOn === null || a.endsOn >= day);
+const overlapsFrom = (a: { startsOn: string; endsOn: string | null }, from: string) =>
+  a.endsOn === null || a.endsOn >= from;
+
+function teacherName(s: DemoState, membershipId: string) {
+  const m = s.memberships.find((x) => x.id === membershipId);
+  const u = s.users.find((x) => x.id === m?.userId);
+  return { name: u?.fullName || u?.email || "", email: u?.email ?? "" };
+}
+
+export const classTeaching = async (classId: string): Promise<ClassTeaching[]> =>
+  read((s) => {
+    managedClass(s, classId);
+    const subjects = visibleSubjects(
+      s,
+      s.classes.find((c) => c.id === classId)?.institutionId ?? "",
+    );
+    return s.teaching
+      .filter((a) => a.classId === classId)
+      .map((a) => {
+        const who = teacherName(s, a.membershipId);
+        return {
+          id: a.id,
+          subjectCode: a.subjectCode,
+          subjectName: subjects.find((x) => x.code === a.subjectCode)?.name ?? a.subjectCode,
+          membershipId: a.membershipId,
+          teacherName: who.name,
+          teacherEmail: who.email,
+          role: a.role,
+          canMark: a.canMark,
+          startsOn: a.startsOn,
+          endsOn: a.endsOn,
+          endedReason: a.endedReason,
+        };
+      })
+      .sort(
+        (a, b) =>
+          Number(a.endsOn !== null && a.endsOn < todayDate()) -
+            Number(b.endsOn !== null && b.endsOn < todayDate()) ||
+          a.subjectName.localeCompare(b.subjectName) ||
+          (a.role === b.role ? 0 : a.role === "lead" ? -1 : 1),
+      );
+  });
+
+export const assignTeacher = async (
+  classId: string,
+  subjectCode: string,
+  membershipId: string,
+  role: TeachingRole,
+  startsOn: string | null,
+  canMark: boolean,
+): Promise<string> =>
+  change((s) => {
+    const c = s.classes.find((x) => x.id === classId) ?? notFound();
+    const actor = requireSchoolAdmin(s, c.institutionId);
+    if (c.status !== "active") fail("LBR95", "Class is archived", "class");
+    const m = s.memberships.find((x) => x.id === membershipId);
+    if (!m || m.institutionId !== c.institutionId || m.status !== "active") {
+      fail("LBR95", "Not an active member of staff here", "teacher");
+    }
+    if (m.grades.length > 0 && !m.grades.includes(c.gradeCode)) {
+      fail("LBR96", "Teacher does not teach this grade", "teacher");
+    }
+    const classCodes = s.classSubjects.filter((x) => x.classId === c.id).map((x) => x.subjectCode);
+    const takes =
+      classCodes.length > 0
+        ? classCodes.includes(subjectCode)
+        : subjectOffered(s, c.institutionId, subjectCode, c.gradeCode);
+    if (!takes) fail("LBR95", "Class does not take this subject", "subject");
+    const start = startsOn || todayDate();
+    const year = s.years.find((y) => y.id === c.academicYearId);
+    if (year && start > year.endsOn)
+      fail("LBR95", "Starts after the academic year ends", "starts_on");
+    const same = s.teaching.filter(
+      (a) => a.classId === c.id && a.subjectCode === subjectCode && overlapsFrom(a, start),
+    );
+    if (same.some((a) => a.membershipId === m.id)) fail("LBR98", "Already assigned", "teacher");
+    if (role === "lead" && same.some((a) => a.role === "lead")) {
+      fail("LBR97", "Class already has a lead teacher for this subject", "role");
+    }
+    const id = newId(s, "teach");
+    s.teaching.push({
+      id,
+      institutionId: c.institutionId,
+      classId: c.id,
+      subjectCode,
+      membershipId: m.id,
+      role,
+      canMark,
+      startsOn: start,
+      endsOn: null,
+      endedReason: null,
+    });
+    log(s, actor, {
+      action: "teaching.assign",
+      entityType: "class",
+      entityId: c.id,
+      targetEmail: emailOf(s, m.userId),
+      before: null,
+      after: { subject: subjectCode, role, starts_on: start },
+      reason: null,
+      institutionId: c.institutionId,
+    });
+    return id;
+  });
+
+export const endTeaching = async (
+  assignmentId: string,
+  endsOn: string | null,
+  reason: string,
+): Promise<boolean> =>
+  change((s) => {
+    const a = s.teaching.find((x) => x.id === assignmentId) ?? notFound();
+    let actor: ReturnType<typeof requireSchoolAdmin>;
+    try {
+      actor = requireSchoolAdmin(s, a.institutionId);
+    } catch {
+      return notFound();
+    }
+    needReason(reason);
+    let end = endsOn || todayDate();
+    if (a.endsOn !== null && a.endsOn <= end) return false;
+    if (end < a.startsOn) {
+      end = new Date(Date.parse(a.startsOn) - 86_400_000).toISOString().slice(0, 10);
+    }
+    a.endsOn = end;
+    a.endedReason = reason.trim();
+    log(s, actor, {
+      action: "teaching.end",
+      entityType: "class",
+      entityId: a.classId,
+      targetEmail: null,
+      before: null,
+      after: { ends_on: end, subject: a.subjectCode },
+      reason: reason.trim(),
+      institutionId: a.institutionId,
+    });
+    return true;
+  });
+
+/** my_teaching(): the signed-in teacher's current and upcoming classes. */
+export const myTeaching = async (): Promise<MyTeaching[]> =>
+  read((s) => {
+    const u = me(s);
+    if (!isActive(u)) return [];
+    return s.teaching
+      .filter((a) => {
+        const m = s.memberships.find((x) => x.id === a.membershipId);
+        const school = s.schools.find((x) => x.id === a.institutionId);
+        return (
+          m?.userId === u.id &&
+          m.status === "active" &&
+          school?.status === "active" &&
+          (a.endsOn === null || a.endsOn >= todayDate())
+        );
+      })
+      .map((a) => {
+        const c = s.classes.find((x) => x.id === a.classId)!;
+        const school = s.schools.find((x) => x.id === a.institutionId)!;
+        return {
+          id: a.id,
+          institutionId: school.id,
+          institutionName: school.name,
+          classId: c.id,
+          className: c.name,
+          gradeCode: c.gradeCode,
+          subjectCode: a.subjectCode,
+          subjectName:
+            visibleSubjects(s, school.id).find((x) => x.code === a.subjectCode)?.name ??
+            a.subjectCode,
+          role: a.role,
+          canMark: a.canMark,
+          startsOn: a.startsOn,
+          endsOn: a.endsOn,
+          learnerCount: countIn(s, c.id),
+        };
+      })
+      .sort(
+        (a, b) =>
+          a.className.localeCompare(b.className, undefined, { numeric: true }) ||
+          a.subjectName.localeCompare(b.subjectName),
+      );
+  });
+
+/** my_class_list(): only for a current teacher of the class; names and numbers only. */
+export const myClassList = async (classId: string): Promise<TaughtLearner[]> =>
+  read((s) => {
+    const u = me(s);
+    const teaches = s.teaching.some((a) => {
+      const m = s.memberships.find((x) => x.id === a.membershipId);
+      return (
+        a.classId === classId && m?.userId === u.id && m.status === "active" && isCurrentTeaching(a)
+      );
+    });
+    if (!teaches || !isActive(u)) fail("42501", "You don't teach this class");
+    return s.classMemberships
+      .filter((m) => m.classId === classId && m.endedOn === null)
+      .flatMap((m) => {
+        const l = s.learners.find((x) => x.id === m.learnerId);
+        return l
+          ? [
+              {
+                learnerId: l.id,
+                learnerNumber: l.learnerNumber,
+                firstName: l.firstName,
+                lastName: l.lastName,
+                preferredName: l.preferredName,
+              },
+            ]
+          : [];
+      })
+      .sort(
+        (a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName),
+      );
+  });
+
+// ---------------------------------------------------------------------------
+// Notifications (P4-07)
+
+/** holds_role(): direct roles, school memberships, claimed parent records, enrolled learner logins. */
+function holdsRole(
+  s: DemoState,
+  userId: string,
+  role: PlatformRole,
+  institutionId: string | null,
+): boolean {
+  const u = s.users.find((x) => x.id === userId);
+  if (!u || !isActive(u)) return false;
+  const activeSchool = (id: string) => s.schools.find((x) => x.id === id)?.status === "active";
+  const here = (id: string) => institutionId === null || id === institutionId;
+  if (institutionId === null && u.globalRoles.includes(role)) return true;
+  if (role === "school_admin" || role === "teacher") {
+    return s.memberships.some(
+      (m) =>
+        m.userId === userId &&
+        m.role === role &&
+        m.status === "active" &&
+        activeSchool(m.institutionId) &&
+        here(m.institutionId),
+    );
+  }
+  if (role === "parent") {
+    return s.guardians.some(
+      (g) =>
+        g.userId === userId &&
+        g.status === "active" &&
+        activeSchool(g.institutionId) &&
+        here(g.institutionId),
+    );
+  }
+  if (role === "learner") {
+    return s.learners.some(
+      (l) =>
+        l.userId === userId &&
+        s.enrolments.some(
+          (e) =>
+            e.learnerId === l.id &&
+            e.status === "active" &&
+            activeSchool(e.institutionId) &&
+            here(e.institutionId),
+        ),
+    );
+  }
+  return false;
+}
+
+const canSee = (s: DemoState, userId: string, n: DemoNotification) =>
+  n.userId === userId &&
+  n.archivedAt === null &&
+  (n.audienceRoles === null ||
+    n.audienceRoles.some((r) => holdsRole(s, userId, r, n.institutionId)));
+
+function demoPrefs(s: DemoState, userId: string): Preferences {
+  const prefs: Preferences = {};
+  for (const p of s.notificationPrefs) {
+    if (p.userId === userId) prefs[prefKey(p.category, p.channel)] = p.enabled;
+  }
+  return prefs;
+}
+
+/** notify_user(): one notification with its delivery events, following the person's settings. */
+function notifyDemo(
+  s: DemoState,
+  userId: string | null,
+  category: NotificationCategory,
+  title: string,
+  body: string,
+  extra: Partial<
+    Pick<DemoNotification, "link" | "entityType" | "entityId" | "institutionId" | "audienceRoles">
+  > = {},
+): void {
+  const u = s.users.find((x) => x.id === userId);
+  const info = categoryInfo(category);
+  if (!u || !info) return;
+  const deliveries = planDeliveries(
+    info,
+    demoPrefs(s, u.id),
+    {
+      email: u.contactEmail,
+      sms: u.contactSms,
+      whatsapp: u.contactWhatsapp,
+      hasPhone: u.phone !== null,
+    },
+    isActive(u),
+  );
+  const now = new Date().toISOString();
+  s.notifications.push({
+    id: newId(s, "notification"),
+    userId: u.id,
+    category,
+    title,
+    body,
+    link: extra.link ?? null,
+    entityType: extra.entityType ?? null,
+    entityId: extra.entityId ?? null,
+    institutionId: extra.institutionId ?? null,
+    audienceRoles: extra.audienceRoles ?? null,
+    createdAt: now,
+    readAt: null,
+    archivedAt: deliveries[0]?.status === "delivered" ? null : now,
+    deliveries,
+  });
+}
+
+const userByEmail = (s: DemoState, address: string | null) =>
+  address ? s.users.find((x) => x.email.toLowerCase() === address.toLowerCase()) : undefined;
+const schoolName = (s: DemoState, id: string) => s.schools.find((x) => x.id === id)?.name;
+
+const ROLE_NOTICE: Record<PlatformRole, { label: string; path: string }> = {
+  platform_admin: { label: "platform administrator", path: "/admin" },
+  school_admin: { label: "school administrator", path: "/school" },
+  teacher: { label: "teacher", path: "/teach" },
+  learner: { label: "learner", path: "/learn" },
+  parent: { label: "parent or guardian", path: "/family" },
+};
+
+// The database triggers' notifications, called where demo mode makes the same change.
+function notifyRoleGranted(s: DemoState, userId: string, role: PlatformRole) {
+  notifyDemo(
+    s,
+    userId,
+    "account",
+    `You now have the ${ROLE_NOTICE[role].label} role`,
+    "Your account was given new access. Open it from the menu or the role switcher.",
+    { link: ROLE_NOTICE[role].path, entityType: "role", entityId: role },
+  );
+}
+
+function notifyInvitation(
+  s: DemoState,
+  invitation: { id: string; institutionId: string; email: string; role: MembershipRole },
+) {
+  notifyDemo(
+    s,
+    userByEmail(s, invitation.email)?.id ?? null,
+    "school",
+    `Invitation to join ${schoolName(s, invitation.institutionId) ?? "a school"}`,
+    `You've been invited as ${invitation.role === "school_admin" ? "a school administrator" : "a teacher"}. Accept it on My profile.`,
+    {
+      link: "/account",
+      entityType: "invitation",
+      entityId: invitation.id,
+      institutionId: invitation.institutionId,
+    },
+  );
+}
+
+function notifyGuardianRecord(
+  s: DemoState,
+  guardian: { id: string; institutionId: string; email: string | null },
+) {
+  notifyDemo(
+    s,
+    userByEmail(s, guardian.email)?.id ?? null,
+    "family",
+    `${schoolName(s, guardian.institutionId) ?? "A school"} added you as a parent or guardian`,
+    "Confirm it on My profile to see your children's school details.",
+    {
+      link: "/account",
+      entityType: "guardian",
+      entityId: guardian.id,
+      institutionId: guardian.institutionId,
+    },
+  );
+}
+
+function notifyChildLinked(s: DemoState, learnerId: string, guardianId: string) {
+  const g = s.guardians.find((x) => x.id === guardianId);
+  const l = s.learners.find((x) => x.id === learnerId);
+  // A parent who linked the child themselves isn't told about it.
+  if (!g?.userId || g.userId === demoUserId()) return;
+  notifyDemo(
+    s,
+    g.userId,
+    "family",
+    `${l?.preferredName ?? l?.firstName ?? "A child"} is now linked to your account`,
+    "You can follow their school details on My family.",
+    {
+      link: "/family",
+      entityType: "learner",
+      entityId: learnerId,
+      institutionId: g.institutionId,
+      audienceRoles: ["parent"],
+    },
+  );
+}
+
+function notifyClassPlacement(s: DemoState, learnerId: string, classId: string) {
+  const l = s.learners.find((x) => x.id === learnerId);
+  const c = s.classes.find((x) => x.id === classId);
+  if (!l?.userId || !c) return;
+  notifyDemo(
+    s,
+    l.userId,
+    "learning",
+    `You're in class ${c.name}`,
+    "Your school placed you in a class. Your subjects and timetable follow from it.",
+    {
+      link: "/learn",
+      entityType: "class",
+      entityId: classId,
+      institutionId: c.institutionId,
+      audienceRoles: ["learner"],
+    },
+  );
+}
+
+function toAppNotification(s: DemoState, n: DemoNotification): AppNotification {
+  return {
+    id: n.id,
+    category: n.category,
+    title: n.title,
+    body: n.body,
+    link: n.link,
+    entityType: n.entityType,
+    entityId: n.entityId,
+    institutionId: n.institutionId,
+    institutionName: n.institutionId ? (schoolName(s, n.institutionId) ?? null) : null,
+    audienceRoles: n.audienceRoles,
+    createdAt: n.createdAt,
+    readAt: n.readAt,
+  };
+}
+
+const newestFirst = (a: DemoNotification, b: DemoNotification) =>
+  b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id);
+
+function activeMe(s: DemoState): DemoUser {
+  const u = me(s);
+  return isActive(u) ? u : notAllowed();
+}
+
+export const listMyNotifications = async ({
+  unreadOnly = false,
+  before = null,
+  limit = 20,
+}: {
+  unreadOnly?: boolean;
+  before?: { createdAt: string; id: string } | null;
+  limit?: number;
+}): Promise<NotificationPage> =>
+  read((s) => {
+    const u = activeMe(s);
+    const all = s.notifications
+      .filter((n) => canSee(s, u.id, n) && (!unreadOnly || n.readAt === null))
+      .sort(newestFirst)
+      .filter(
+        (n) =>
+          !before ||
+          n.createdAt < before.createdAt ||
+          (n.createdAt === before.createdAt && n.id < before.id),
+      );
+    const items = all.slice(0, limit).map((n) => toAppNotification(s, n));
+    const last = items[items.length - 1];
+    return {
+      items,
+      next: all.length > limit && last ? { createdAt: last.createdAt, id: last.id } : null,
+    };
+  });
+
+export const unreadNotificationCount = async (): Promise<number> =>
+  read((s) => {
+    const u = me(s);
+    if (!isActive(u)) return 0;
+    return s.notifications.filter((n) => canSee(s, u.id, n) && n.readAt === null).length;
+  });
+
+export const markNotificationsRead = async (ids: string[] | null): Promise<number> =>
+  change((s) => {
+    const u = activeMe(s);
+    const now = new Date().toISOString();
+    let changed = 0;
+    for (const n of s.notifications) {
+      if (n.userId !== u.id || n.readAt !== null || n.archivedAt !== null) continue;
+      if (ids && !ids.includes(n.id)) continue;
+      n.readAt = now;
+      changed += 1;
+    }
+    return changed;
+  });
+
+export const markNotificationUnread = async (id: string): Promise<void> =>
+  change((s) => {
+    const u = activeMe(s);
+    const n =
+      s.notifications.find((x) => x.id === id && x.userId === u.id && !x.archivedAt) ?? notFound();
+    n.readAt = null;
+  });
+
+export const archiveNotifications = async (ids: string[]): Promise<number> =>
+  change((s) => {
+    const u = activeMe(s);
+    const now = new Date().toISOString();
+    let changed = 0;
+    for (const n of s.notifications) {
+      if (n.userId !== u.id || n.archivedAt !== null || !ids.includes(n.id)) continue;
+      n.archivedAt = now;
+      n.readAt ??= now;
+      changed += 1;
+    }
+    return changed;
+  });
+
+export const myNotificationPreferences = async (): Promise<PreferenceRow[]> =>
+  read((s) => {
+    const u = me(s);
+    const prefs = demoPrefs(s, u.id);
+    return NOTIFICATION_CATEGORIES.flatMap((c) =>
+      CHANNELS.map((ch) => ({
+        category: c.code,
+        label: c.label,
+        description: c.description,
+        mandatory: c.mandatory,
+        channel: ch.code,
+        enabled: preferenceFor(prefs, c, ch.code),
+      })),
+    );
+  });
+
+export const setNotificationPreference = async (
+  category: NotificationCategory,
+  channel: NotificationChannel,
+  enabled: boolean,
+): Promise<void> =>
+  change((s) => {
+    const u = activeMe(s);
+    const info = categoryInfo(category) ?? fail("LBRN4", "Unknown category", "category");
+    if (!CHANNELS.some((c) => c.code === channel)) fail("LBRN4", "Unknown channel", "channel");
+    if (info.mandatory && channel === "in_app" && !enabled) {
+      fail("LBRN3", "This kind of notification always shows in the app");
+    }
+    const existing = s.notificationPrefs.find(
+      (p) => p.userId === u.id && p.category === category && p.channel === channel,
+    );
+    if (existing) existing.enabled = enabled;
+    else s.notificationPrefs.push({ userId: u.id, category, channel, enabled });
+  });
+
+/** Everyone holding one of these roles (at this school, or anywhere when null). */
+function roleRecipients(s: DemoState, roles: PlatformRole[], institutionId: string | null) {
+  return s.users
+    .filter((x) => roles.some((r) => holdsRole(s, x.id, r, institutionId)))
+    .map((x) => x.id);
+}
+
+export const sendNotice = async (
+  institutionId: string | null,
+  form: NoticeForm,
+): Promise<{ noticeId: string; recipientCount: number }> =>
+  change((s) => {
+    const actor = institutionId
+      ? requireSchoolAdmin(s, institutionId)
+      : { u: requirePlatform(s), actorRole: "platform_admin" };
+    const scope = institutionId ? "school" : "platform";
+    const roles = [...new Set(form.roles)];
+    if (institutionId && roles.includes("platform_admin")) {
+      fail("LBRN1", "Schools can't send notices to platform admins", "audience");
+    }
+    const errors = validateNotice({ ...form, roles }, scope);
+    const first = (["roles", "title", "body", "link"] as const).find((f) => errors[f]);
+    if (first) fail("LBRN1", "Invalid notice", first === "roles" ? "audience" : first);
+    const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
+    if (
+      s.notices.filter((n) => n.sentBy === actor.u.id && n.sentAt > hourAgo).length >=
+      NOTICE_HOURLY_LIMIT
+    ) {
+      fail("LBRN2", "Too many notices this hour");
+    }
+    const id = newId(s, "notice");
+    const title = form.title.trim();
+    const body = form.body.trim();
+    const link = form.link.trim() || null;
+    const recipients = roleRecipients(s, roles, institutionId).filter((x) => x !== actor.u.id);
+    for (const userId of recipients) {
+      notifyDemo(s, userId, "announcements", title, body, {
+        link,
+        entityType: "notice",
+        entityId: id,
+        institutionId,
+        audienceRoles: roles,
+      });
+    }
+    s.notices.push({
+      id,
+      institutionId,
+      audienceRoles: roles,
+      title,
+      body,
+      link,
+      sentBy: actor.u.id,
+      sentAt: new Date().toISOString(),
+      recipientCount: recipients.length,
+    });
+    log(s, actor, {
+      action: "notice.send",
+      entityType: "notice",
+      entityId: id,
+      targetEmail: null,
+      before: null,
+      after: { roles, recipients: recipients.length },
+      reason: null,
+      institutionId,
+    });
+    return { noticeId: id, recipientCount: recipients.length };
+  });
+
+export const listSentNotices = async (institutionId: string | null): Promise<SentNotice[]> =>
+  read((s) => {
+    if (institutionId) requireSchoolAdmin(s, institutionId);
+    else requirePlatform(s);
+    return s.notices
+      .filter((n) => n.institutionId === institutionId)
+      .sort((a, b) => b.sentAt.localeCompare(a.sentAt))
+      .map((n) => ({
+        id: n.id,
+        audienceRoles: n.audienceRoles,
+        title: n.title,
+        body: n.body,
+        link: n.link,
+        sentAt: n.sentAt,
+        sentByEmail: emailOf(s, n.sentBy),
+        recipientCount: n.recipientCount,
+        readCount: s.notifications.filter(
+          (x) => x.entityType === "notice" && x.entityId === n.id && x.readAt !== null,
+        ).length,
+      }));
   });
