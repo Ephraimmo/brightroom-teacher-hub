@@ -103,7 +103,11 @@ function Importer({ institutionId, options }: { institutionId: string; options: 
     setProblem(null);
     try {
       const table = await readSpreadsheet(file);
-      const checked = checkRows(table, { grades: options.grades, subjects: options.subjects });
+      const checked = checkRows(table, {
+        grades: options.grades,
+        subjects: options.subjects,
+        offeredFor: options.offeredFor,
+      });
       if (checked.missingColumns.length > 0) {
         setProblem(
           `These columns are missing: ${checked.missingColumns.join(", ")}. Start from the template.`,

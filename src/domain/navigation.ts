@@ -107,6 +107,7 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
     { id: "home", label: "Home", to: "/school", icon: "home" },
     { id: "learners", label: "Learners", to: "/school/learners", icon: "learners" },
     { id: "classes", label: "Classes", to: "/school/classes", icon: "classes" },
+    { id: "subjects", label: "Subjects", to: "/school/subjects", icon: "resources", phone: false },
     { id: "staff", label: "Staff", to: "/school/staff", icon: "people" },
     { id: "parents", label: "Parents", to: "/school/parents", icon: "family" },
     { id: "settings", label: "Settings", to: "/school/settings", icon: "settings", phone: false },

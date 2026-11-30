@@ -38,6 +38,7 @@ import { Route as SchoolIndexRouteImport } from './routes/school.index'
 import { Route as SchoolParentsRouteImport } from './routes/school.parents'
 import { Route as SchoolSettingsRouteImport } from './routes/school.settings'
 import { Route as SchoolStaffRouteImport } from './routes/school.staff'
+import { Route as SchoolSubjectsRouteImport } from './routes/school.subjects'
 import { Route as TeachIndexRouteImport } from './routes/teach.index'
 import { Route as TeachClassesRouteImport } from './routes/teach.classes'
 import { Route as TeachHomeworkRouteImport } from './routes/teach.homework'
@@ -195,6 +196,11 @@ const SchoolStaffRoute = SchoolStaffRouteImport.update({
   path: '/staff',
   getParentRoute: () => SchoolRoute,
 } as any)
+const SchoolSubjectsRoute = SchoolSubjectsRouteImport.update({
+  id: '/subjects',
+  path: '/subjects',
+  getParentRoute: () => SchoolRoute,
+} as any)
 const TeachIndexRoute = TeachIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -277,6 +283,7 @@ export interface FileRoutesByFullPath {
   '/school/parents': typeof SchoolParentsRoute
   '/school/settings': typeof SchoolSettingsRoute
   '/school/staff': typeof SchoolStaffRoute
+  '/school/subjects': typeof SchoolSubjectsRoute
   '/teach/classes': typeof TeachClassesRoute
   '/teach/homework': typeof TeachHomeworkRoute
   '/teach/resources': typeof TeachResourcesRoute
@@ -314,6 +321,7 @@ export interface FileRoutesByTo {
   '/school/parents': typeof SchoolParentsRoute
   '/school/settings': typeof SchoolSettingsRoute
   '/school/staff': typeof SchoolStaffRoute
+  '/school/subjects': typeof SchoolSubjectsRoute
   '/teach/classes': typeof TeachClassesRoute
   '/teach/homework': typeof TeachHomeworkRoute
   '/teach/resources': typeof TeachResourcesRoute
@@ -357,6 +365,7 @@ export interface FileRoutesById {
   '/school/parents': typeof SchoolParentsRoute
   '/school/settings': typeof SchoolSettingsRoute
   '/school/staff': typeof SchoolStaffRoute
+  '/school/subjects': typeof SchoolSubjectsRoute
   '/teach/classes': typeof TeachClassesRoute
   '/teach/homework': typeof TeachHomeworkRoute
   '/teach/resources': typeof TeachResourcesRoute
@@ -401,6 +410,7 @@ export interface FileRouteTypes {
     | '/school/parents'
     | '/school/settings'
     | '/school/staff'
+    | '/school/subjects'
     | '/teach/classes'
     | '/teach/homework'
     | '/teach/resources'
@@ -438,6 +448,7 @@ export interface FileRouteTypes {
     | '/school/parents'
     | '/school/settings'
     | '/school/staff'
+    | '/school/subjects'
     | '/teach/classes'
     | '/teach/homework'
     | '/teach/resources'
@@ -480,6 +491,7 @@ export interface FileRouteTypes {
     | '/school/parents'
     | '/school/settings'
     | '/school/staff'
+    | '/school/subjects'
     | '/teach/classes'
     | '/teach/homework'
     | '/teach/resources'
@@ -724,6 +736,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SchoolStaffRouteImport
       parentRoute: typeof SchoolRoute
     }
+    '/school/subjects': {
+      id: '/school/subjects'
+      path: '/subjects'
+      fullPath: '/school/subjects'
+      preLoaderRoute: typeof SchoolSubjectsRouteImport
+      parentRoute: typeof SchoolRoute
+    }
     '/teach/': {
       id: '/teach/'
       path: '/'
@@ -845,6 +864,7 @@ interface SchoolRouteChildren {
   SchoolParentsRoute: typeof SchoolParentsRoute
   SchoolSettingsRoute: typeof SchoolSettingsRoute
   SchoolStaffRoute: typeof SchoolStaffRoute
+  SchoolSubjectsRoute: typeof SchoolSubjectsRoute
   SchoolIndexRoute: typeof SchoolIndexRoute
   SchoolClassesClassIdRoute: typeof SchoolClassesClassIdRoute
   SchoolLearnersLearnerIdRoute: typeof SchoolLearnersLearnerIdRoute
@@ -858,6 +878,7 @@ const SchoolRouteChildren: SchoolRouteChildren = {
   SchoolParentsRoute: SchoolParentsRoute,
   SchoolSettingsRoute: SchoolSettingsRoute,
   SchoolStaffRoute: SchoolStaffRoute,
+  SchoolSubjectsRoute: SchoolSubjectsRoute,
   SchoolIndexRoute: SchoolIndexRoute,
   SchoolClassesClassIdRoute: SchoolClassesClassIdRoute,
   SchoolLearnersLearnerIdRoute: SchoolLearnersLearnerIdRoute,

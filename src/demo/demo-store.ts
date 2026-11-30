@@ -47,6 +47,7 @@ import type { LearnerDetail, LearnerSummary, MyChild } from "@/lib/learners";
 import type { IssuedCode, LinkResult, OpenCode } from "@/lib/link-codes";
 import type { PastImport, ReportLine } from "@/lib/learner-import";
 import type { ClassHistoryEntry, ClassListEntry, SchoolClass } from "@/lib/classes";
+import type { MySubject, OfferedSubject } from "@/lib/subjects";
 import type { ClassForm } from "@/domain/classes";
 import type { MyProfile } from "@/lib/profile-service";
 import type { SchoolDetailsForm, SchoolSettings, GradeLevel } from "@/lib/school-settings";
@@ -87,7 +88,7 @@ function state(): DemoState {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.version === 5) return (cache = parsed);
+      if (parsed.version === 6) return (cache = parsed);
     } catch {
       // Unreadable: start again from the sample data.
     }
@@ -1582,9 +1583,7 @@ function checkLearner(s: DemoState, institutionId: string, form: LearnerForm) {
   if (form.primaryGuardianId && !form.guardianIds.includes(form.primaryGuardianId)) {
     fail("LBR74", "Primary contact must be linked", "guardians");
   }
-  const grade = DEMO_GRADE_LEVELS.find((g) => g.code === form.gradeCode);
-  const fits = subjectsForGrade(DEMO_SUBJECTS, grade).map((x) => x.code);
-  if (form.subjectCodes.some((c) => !fits.includes(c))) {
+  if (form.subjectCodes.some((c) => !subjectOffered(s, institutionId, c, form.gradeCode))) {
     fail("LBR75", "Subject does not fit the grade", "subjects");
   }
 }
@@ -2592,4 +2591,228 @@ export const learnerClassHistory = async (
           endedReason: m.endedReason,
         };
       });
+  });
+
+// ---------------------------------------------------------------------------
+// Subject offering (P3-09)
+
+/** subject_offered(): the school's offering, or the CAPS phases if it has none. */
+function subjectOffered(
+  s: DemoState,
+  institutionId: string,
+  code: string,
+  gradeCode: string,
+): boolean {
+  const own = s.offering.filter((o) => o.institutionId === institutionId);
+  if (own.length > 0) return own.some((o) => o.subjectCode === code && o.gradeCode === gradeCode);
+  const grade = DEMO_GRADE_LEVELS.find((g) => g.code === gradeCode);
+  return subjectsForGrade(DEMO_SUBJECTS, grade).some((x) => x.code === code);
+}
+
+const visibleSubjects = (s: DemoState, institutionId: string) => [
+  ...DEMO_SUBJECTS.map((x) => ({ ...x, phases: [...x.phases], isOwn: false })),
+  ...s.ownSubjects
+    .filter((o) => o.institutionId === institutionId)
+    .map((o) => ({
+      code: o.code,
+      name: o.name,
+      phases: ["foundation", "intermediate", "senior", "fet"],
+      isOwn: true,
+    })),
+];
+
+export const listSchoolSubjects = async (institutionId: string): Promise<OfferedSubject[]> =>
+  read((s) => {
+    requireMember(s, institutionId);
+    return visibleSubjects(s, institutionId).map((x) => ({
+      code: x.code,
+      name: x.name,
+      phases: x.phases,
+      isOwn: x.isOwn,
+      grades: DEMO_GRADE_LEVELS.map((g) => g.code as string).filter((g) =>
+        s.offering.some(
+          (o) => o.institutionId === institutionId && o.subjectCode === x.code && o.gradeCode === g,
+        ),
+      ),
+      learnerCount: s.learners.filter(
+        (l) => l.subjects.includes(x.code) && isEnrolledAt(s, l.id, institutionId),
+      ).length,
+    }));
+  });
+
+export const setSubjectOffering = async (
+  institutionId: string,
+  subjectCode: string,
+  grades: string[],
+): Promise<void> =>
+  change((s) => {
+    const actor = requireSchoolAdmin(s, institutionId);
+    const subject =
+      visibleSubjects(s, institutionId).find((x) => x.code === subjectCode) ?? notFound();
+    const school = s.schools.find((x) => x.id === institutionId) ?? notFound();
+    const wanted = [...new Set(grades)].sort();
+    if (wanted.some((g) => !school.grades.includes(g)))
+      fail("LBR90", "Grade not offered by the school", "grades");
+    if (!subject.isOwn) {
+      const fits = (g: string) =>
+        subjectsForGrade(
+          DEMO_SUBJECTS,
+          DEMO_GRADE_LEVELS.find((x) => x.code === g),
+        ).some((x) => x.code === subjectCode);
+      if (wanted.some((g) => !fits(g)))
+        fail("LBR90", "Not a CAPS subject for that grade", "grades");
+    }
+    const before = s.offering
+      .filter((o) => o.institutionId === institutionId && o.subjectCode === subjectCode)
+      .map((o) => o.gradeCode)
+      .sort();
+    if (before.join() === wanted.join()) return;
+    s.offering = s.offering.filter(
+      (o) => !(o.institutionId === institutionId && o.subjectCode === subjectCode),
+    );
+    for (const g of wanted) s.offering.push({ institutionId, subjectCode, gradeCode: g });
+    log(s, actor, {
+      action: "subject.offering",
+      entityType: "subject",
+      entityId: subjectCode,
+      targetEmail: null,
+      before: { grades: before },
+      after: { grades: wanted },
+      reason: null,
+      institutionId,
+    });
+  });
+
+export const addSchoolSubject = async (
+  institutionId: string,
+  name: string,
+  grades: string[],
+): Promise<string> => {
+  const code = change((s) => {
+    const actor = requireSchoolAdmin(s, institutionId);
+    const clean = name.trim();
+    if (clean.length < 2 || clean.length > 60) fail("LBR90", "Invalid subject name", "name");
+    if (
+      visibleSubjects(s, institutionId).some((x) => x.name.toLowerCase() === clean.toLowerCase())
+    ) {
+      fail("LBR91", "Subject already exists", "name");
+    }
+    const id = `S${clean
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "")
+      .slice(0, 8)}${s.nextId + 1}`;
+    s.nextId += 1;
+    s.ownSubjects.push({ code: id, name: clean, institutionId });
+    log(s, actor, {
+      action: "subject.create",
+      entityType: "subject",
+      entityId: id,
+      targetEmail: null,
+      before: null,
+      after: { name: clean },
+      reason: null,
+      institutionId,
+    });
+    return id;
+  });
+  await setSubjectOffering(institutionId, code, grades);
+  return code;
+};
+
+function managedClass(s: DemoState, classId: string) {
+  const c = s.classes.find((x) => x.id === classId) ?? notFound();
+  try {
+    return { c, actor: requireSchoolAdmin(s, c.institutionId) };
+  } catch {
+    return notFound();
+  }
+}
+
+export const classSubjects = async (classId: string): Promise<string[]> =>
+  read((s) => {
+    managedClass(s, classId);
+    return s.classSubjects
+      .filter((x) => x.classId === classId)
+      .map((x) => x.subjectCode)
+      .sort();
+  });
+
+export const setClassSubjects = async (classId: string, codes: string[]): Promise<void> =>
+  change((s) => {
+    const { c, actor } = managedClass(s, classId);
+    const wanted = [...new Set(codes)].sort();
+    const bad = wanted.find((code) => !subjectOffered(s, c.institutionId, code, c.gradeCode));
+    if (bad) fail("LBR92", "Subject not offered for the class grade", bad);
+    const before = s.classSubjects
+      .filter((x) => x.classId === classId)
+      .map((x) => x.subjectCode)
+      .sort();
+    if (before.join() === wanted.join()) return;
+    s.classSubjects = [
+      ...s.classSubjects.filter((x) => x.classId !== classId),
+      ...wanted.map((subjectCode) => ({ classId, subjectCode })),
+    ];
+    log(s, actor, {
+      action: "class.subjects",
+      entityType: "class",
+      entityId: classId,
+      targetEmail: null,
+      before: { subjects: before },
+      after: { subjects: wanted },
+      reason: null,
+      institutionId: c.institutionId,
+    });
+  });
+
+export const applyClassSubjects = async (classId: string): Promise<number> =>
+  change((s) => {
+    const { c, actor } = managedClass(s, classId);
+    const codes = s.classSubjects.filter((x) => x.classId === classId).map((x) => x.subjectCode);
+    let changed = 0;
+    for (const m of s.classMemberships.filter((x) => x.classId === classId && x.endedOn === null)) {
+      const l = s.learners.find((x) => x.id === m.learnerId);
+      if (!l) continue;
+      const missing = codes.filter((code) => !l.subjects.includes(code));
+      if (missing.length > 0) {
+        l.subjects.push(...missing);
+        changed += 1;
+      }
+    }
+    log(s, actor, {
+      action: "class.subjects_applied",
+      entityType: "class",
+      entityId: classId,
+      targetEmail: null,
+      before: null,
+      after: { learners: changed },
+      reason: null,
+      institutionId: c.institutionId,
+    });
+    return changed;
+  });
+
+/** my_subjects(): only the signed-in learner's own subjects, while enrolled. */
+export const mySubjects = async (): Promise<MySubject[]> =>
+  read((s) => {
+    const u = me(s);
+    if (!isActive(u)) return [];
+    return s.learners
+      .filter((l) => l.userId === u.id)
+      .flatMap((l) =>
+        s.enrolments
+          .filter((e) => e.learnerId === l.id && e.status === "active")
+          .flatMap((e) => {
+            const school = s.schools.find((x) => x.id === e.institutionId);
+            if (school?.status !== "active") return [];
+            return visibleSubjects(s, school.id)
+              .filter((x) => l.subjects.includes(x.code))
+              .map((x) => ({
+                code: x.code,
+                name: x.name,
+                institutionId: school.id,
+                institutionName: school.name,
+              }));
+          }),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name));
   });

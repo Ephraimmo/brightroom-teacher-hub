@@ -44,6 +44,13 @@ vi.mock("@/lib/school-settings", () => ({
       { code: "G12", label: "Grade 12", phase: "fet" },
     ]),
 }));
+vi.mock("@/lib/subjects", () => ({
+  listSchoolSubjects: () => Promise.reject({ code: "PGRST202" }),
+  classSubjects: () => Promise.resolve([]),
+  setClassSubjects: vi.fn(),
+  applyClassSubjects: vi.fn(),
+  subjectError: () => "error",
+}));
 vi.mock("@/lib/schools", () => ({
   myInstitutions: () =>
     Promise.resolve([

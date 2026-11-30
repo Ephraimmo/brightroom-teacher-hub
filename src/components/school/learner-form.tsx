@@ -9,7 +9,6 @@ import {
   LEARNER_CATEGORIES,
   LEARNING_MODES,
   learnerError,
-  subjectsForGrade,
   validateLearner,
   type LearnerCategory,
   type LearnerErrors,
@@ -50,11 +49,14 @@ export function LearnerFormView({
     setForm((f) => ({ ...f, [k]: v }));
 
   const grade = options.allGrades.find((g) => g.code === form.gradeCode);
-  const subjects = useMemo(() => subjectsForGrade(options.subjects, grade), [options, grade]);
+  const subjects = useMemo(() => {
+    const codes = grade ? options.offeredFor(grade.code) : [];
+    return options.subjects.filter((x) => codes.includes(x.code));
+  }, [options, grade]);
 
   function chooseGrade(code: string) {
     const next = options.allGrades.find((g) => g.code === code);
-    const fits = new Set(subjectsForGrade(options.subjects, next).map((s) => s.code));
+    const fits = new Set(next ? options.offeredFor(next.code) : []);
     setForm((f) => ({
       ...f,
       gradeCode: code,

@@ -22,6 +22,11 @@ const SECTIONS: { to: string; title: string; text: string }[] = [
     text: "Classes for each year and grade, class lists, moves and promotion.",
   },
   {
+    to: "/school/subjects",
+    title: "Subjects",
+    text: "The subjects you offer in each grade, including your own.",
+  },
+  {
     to: "/school/staff",
     title: "Staff",
     text: "Invite teachers and administrators; edit, suspend or remove them.",

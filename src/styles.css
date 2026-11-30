@@ -3029,3 +3029,38 @@
   cursor: pointer;
   font-weight: 600;
 }
+
+/* ------------------------------------------------------------------------ */
+/* Subjects (P3-09)                                                          */
+
+.subject-grades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.subject-grades legend {
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.subject-grades label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.subject-grades input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+}
+
+.learn-school {
+  margin-bottom: 16px;
+}

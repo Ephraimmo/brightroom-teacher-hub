@@ -30,6 +30,7 @@ import {
 import { listLearners } from "@/lib/learners";
 import { getAcademicPeriods } from "@/lib/school-settings";
 
+import { ClassSubjectsPanel } from "./class-subjects-panel";
 import { SchoolShell } from "./school-shell";
 import { classesKey, gradeLabel, learnersKey, useLearnerOptions } from "./use-learner-options";
 
@@ -563,6 +564,17 @@ function ClassBody({ institutionId, classId }: { institutionId: string; classId:
           </details>
         ) : null}
       </section>
+
+      {options.data ? (
+        <ClassSubjectsPanel
+          classId={c.id}
+          className={c.name}
+          gradeCode={c.gradeCode}
+          institutionId={institutionId}
+          options={options.data}
+          learnerCount={current.length}
+        />
+      ) : null}
 
       {current.length > 0 && c.status === "active" ? (
         <section className="workspace-panel" aria-label="Promote the class">

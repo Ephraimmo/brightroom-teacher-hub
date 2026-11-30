@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { AreaHome } from "@/components/app-shell/area-home";
+import { LearnHome } from "@/components/learn/learn-home";
 
 export const Route = createFileRoute("/learn/")({
   head: () => ({ meta: [{ title: "My learning | LearnBridge" }] }),
-  component: () => <AreaHome role="learner" />,
+  component: LearnHome,
 });

@@ -206,7 +206,7 @@ export interface DemoClassMembership {
 }
 
 export interface DemoState {
-  version: 5;
+  version: 6;
   users: DemoUser[];
   schools: DemoSchool[];
   memberships: DemoMembership[];
@@ -226,6 +226,10 @@ export interface DemoState {
   importRows: DemoImportRow[];
   classes: DemoClass[];
   classMemberships: DemoClassMembership[];
+  /** P3-09: the school's own subjects, what's offered in which grade, and class subjects. */
+  ownSubjects: { code: string; name: string; institutionId: string }[];
+  offering: { institutionId: string; subjectCode: string; gradeCode: string }[];
+  classSubjects: { classId: string; subjectCode: string }[];
   nextId: number;
 }
 
@@ -385,7 +389,7 @@ const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).t
 export function createDemoSeed(): DemoState {
   auditId = 0;
   return {
-    version: 5,
+    version: 6,
     users: [
       user(PLATFORM, "Thandi Nkosi", "thandi.nkosi", ["platform_admin"], { mfaFactors: 1 }),
       user(HEAD, "Lerato Mokoena", "lerato.mokoena", [], {
@@ -662,6 +666,7 @@ export function createDemoSeed(): DemoState {
     imports: [],
     importRows: [],
     ...demoClasses(),
+    ...demoSubjects(),
     nextId: 100,
   };
 }
@@ -875,6 +880,42 @@ function demoClasses() {
         endedOn: "2026-09-30",
         endedReason: "Family moved to Cape Town",
       }),
+    ],
+  };
+}
+
+/** Greenridge's subject offering (P3-09), including its own Robotics. */
+function demoSubjects() {
+  const junior = ["HL", "FAL", "MATH", "NS", "SS", "TECH", "EMS", "LO", "CA", "SROBOTICS"];
+  const fet = [
+    "HL",
+    "FAL",
+    "MATH",
+    "MLIT",
+    "PHSC",
+    "LFSC",
+    "GEOG",
+    "HIST",
+    "ACC",
+    "BSTD",
+    "CAT",
+    "LO",
+  ];
+  const offering = [
+    ...["G08", "G09"].flatMap((g) =>
+      junior.map((c) => ({ institutionId: GREENRIDGE, subjectCode: c, gradeCode: g })),
+    ),
+    ...["G10", "G11", "G12"].flatMap((g) =>
+      fet.map((c) => ({ institutionId: GREENRIDGE, subjectCode: c, gradeCode: g })),
+    ),
+  ];
+  return {
+    ownSubjects: [{ code: "SROBOTICS", name: "Robotics", institutionId: GREENRIDGE }],
+    offering,
+    classSubjects: [
+      ...["demo-class-8a", "demo-class-9a", "demo-class-9b"].flatMap((classId) =>
+        junior.filter((c) => c !== "SROBOTICS").map((subjectCode) => ({ classId, subjectCode })),
+      ),
     ],
   };
 }

@@ -313,6 +313,27 @@ describe("demo classes (P3-08)", () => {
   });
 });
 
+describe("demo subjects (P3-09)", () => {
+  it("follows the offering, class subjects reach learners, and learners see only their own", async () => {
+    startDemo("school_admin");
+    const offered = await store.listSchoolSubjects(GREENRIDGE);
+    expect(offered.find((s) => s.code === "SROBOTICS")).toMatchObject({
+      isOwn: true,
+      grades: ["G08", "G09"],
+    });
+    expect(await code(store.setSubjectOffering(GREENRIDGE, "PHSC", ["G09"]))).toBe("LBR90");
+    expect(await code(store.setClassSubjects("demo-class-9a", ["PHSC"]))).toBe("LBR92");
+    await store.setClassSubjects("demo-class-9a", ["MATH", "SROBOTICS"]);
+    expect(await store.applyClassSubjects("demo-class-9a")).toBe(1);
+    startDemo("learner");
+    const mine = (await store.mySubjects()).map((s) => s.name);
+    expect(mine).toContain("Robotics");
+    expect(mine).not.toContain("Physical Sciences");
+    startDemo("parent");
+    expect(await store.mySubjects()).toEqual([]);
+  });
+});
+
 describe("demo data is kept for the tab and can be reset", () => {
   it("survives a reload and resets", async () => {
     startDemo("school_admin");

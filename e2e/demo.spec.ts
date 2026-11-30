@@ -156,3 +156,19 @@ test("a school admin opens a class list and moves a learner", async ({ page }) =
     panel.getByRole("list", { name: "Class history" }).getByRole("listitem").first(),
   ).toContainText(/9B.*to now/);
 });
+
+test("a learner sees only their own subjects", async ({ page }) => {
+  await exploreAs(page, "Learner");
+  const list = page.getByRole("list", { name: "My subjects" });
+  await expect(list.getByText("Mathematics")).toBeVisible();
+  await expect(list.getByText("Physical Sciences")).toHaveCount(0);
+});
+
+test("a school admin offers a subject in another grade", async ({ page }) => {
+  await exploreAs(page, "School admin");
+  await page.goto("/school/subjects");
+  const row = page.getByRole("listitem", { name: "Robotics" });
+  await row.getByLabel("Grade 10").check();
+  await row.getByRole("button", { name: "Save Robotics" }).click();
+  await expect(row.getByText("Saved.")).toBeVisible();
+});

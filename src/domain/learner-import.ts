@@ -425,6 +425,8 @@ export interface CheckContext {
   /** Grades this school offers. */
   grades: readonly GradeOption[];
   subjects: readonly Subject[];
+  /** The school's offering for a grade (P3-09); without it, the CAPS phases apply. */
+  offeredFor?: (gradeCode: string) => string[];
   today?: string;
 }
 
@@ -480,7 +482,11 @@ export function checkRows(
     const { codes, unknown: badSubjects } = parseSubjects(get("subjects"), context.subjects);
     if (badSubjects.length > 0) errors.push(`Unknown subject: ${badSubjects.join(", ")}.`);
     if (grade) {
-      const fits = new Set(subjectsForGrade(context.subjects, grade).map((s) => s.code));
+      const fits = new Set(
+        context.offeredFor
+          ? context.offeredFor(grade.code)
+          : subjectsForGrade(context.subjects, grade).map((s) => s.code),
+      );
       const wrong = codes.filter((c) => !fits.has(c));
       if (wrong.length > 0) {
         const names = wrong.map((c) => context.subjects.find((s) => s.code === c)?.name ?? c);
