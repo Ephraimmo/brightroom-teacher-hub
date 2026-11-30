@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { TeacherTimetablePage } from "@/components/teacher/teacher-pages";
+import { TeacherTimetable } from "@/components/timetable/timetable-pages";
 
 export const Route = createFileRoute("/teach/timetable")({
   head: () => ({
@@ -10,11 +10,11 @@ export const Route = createFileRoute("/teach/timetable")({
       { property: "og:title", content: "Timetable | LearnBridge" },
       {
         property: "og:description",
-        content: "A sample weekly view of lessons, times, subjects, and rooms.",
+        content: "A weekly view of lessons, times, subjects, and rooms.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: TeacherTimetablePage,
+  component: TeacherTimetable,
 });
