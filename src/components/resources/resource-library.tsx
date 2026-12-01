@@ -11,12 +11,21 @@ import { SchoolSwitcher } from "@/components/school/school-switcher";
 import { useCurrentSchool } from "@/components/school/use-current-school";
 
 import { FileButton } from "./file-button";
+import { NotesButton } from "./notes-button";
+import { PublishDialog } from "./publish-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { auditWhen } from "@/domain/audit";
 import { ALLOWED_FILES_TEXT, FILE_ACCEPT, uploadErrorMessage } from "@/domain/files";
+import { NOTES_MAX, publishErrorMessage } from "@/domain/publishing";
 import { checkFile, FileCheckError, setResourceFile, uploadLearningFile } from "@/lib/files";
+import {
+  getResourceNotes,
+  listPublicationSummary,
+  setResourceNotes,
+  type PublicationSummary,
+} from "@/lib/publishing";
 import {
   AUDIENCE_LABELS,
   AUDIENCE_TONES,
@@ -109,6 +118,16 @@ function ResourceLibrary({ institutionId }: { institutionId: string }) {
   const [editing, setEditing] = useState<SchoolResource | "new" | null>(null);
   const [addingFolder, setAddingFolder] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [publishing, setPublishing] = useState<SchoolResource | null>(null);
+
+  const summary = useQuery({
+    queryKey: ["publication-summary", institutionId],
+    queryFn: () => listPublicationSummary(institutionId),
+    retry: false,
+  });
+  const published = new Map<string, PublicationSummary>(
+    (summary.data ?? []).map((x) => [x.resourceId, x]),
+  );
 
   const resources = useQuery({
     queryKey: ["school-resources", institutionId, filter],
@@ -129,6 +148,8 @@ function ResourceLibrary({ institutionId }: { institutionId: string }) {
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["school-resources", institutionId] });
     void queryClient.invalidateQueries({ queryKey: ["resource-folders", institutionId] });
+    void queryClient.invalidateQueries({ queryKey: ["publication-summary", institutionId] });
+    void queryClient.invalidateQueries({ queryKey: ["resource-notes"] });
   };
 
   const archive = useMutation({
@@ -279,6 +300,17 @@ function ResourceLibrary({ institutionId }: { institutionId: string }) {
         />
       ) : null}
 
+      {publishing ? (
+        <PublishDialog
+          resourceId={publishing.id}
+          title={publishing.title}
+          onClose={(changed) => {
+            setPublishing(null);
+            if (changed) refresh();
+          }}
+        />
+      ) : null}
+
       <section className="workspace-panel" aria-labelledby="resource-list-heading">
         <SectionHeader
           eyebrow={filter.archived ? "ARCHIVED" : "LIBRARY"}
@@ -316,6 +348,9 @@ function ResourceLibrary({ institutionId }: { institutionId: string }) {
                     {resourceContext([kindLabel(r.kind), r.gradeLabel, r.subjectName, r.topic])}
                   </span>
                   {r.description ? <span className="resource-desc">{r.description}</span> : null}
+                  {r.audience === "learners" && !r.archived && summary.data?.length ? (
+                    <span className="resource-meta">{publicationText(published.get(r.id))}</span>
+                  ) : null}
                   <span className="resource-meta">
                     {resourceContext([
                       r.folderName ? `Folder: ${r.folderName}` : null,
@@ -328,7 +363,15 @@ function ResourceLibrary({ institutionId }: { institutionId: string }) {
                   <StatusPill tone={AUDIENCE_TONES[r.audience]}>
                     {AUDIENCE_LABELS[r.audience]}
                   </StatusPill>
-                  {r.file ? <FileButton file={r.file} /> : null}
+                  {published.get(r.id)?.hasNotes ? (
+                    <NotesButton resourceId={r.id} title={r.title} />
+                  ) : null}
+                  {r.file ? <FileButton file={r.file} title={r.title} /> : null}
+                  {r.audience === "learners" && !r.archived ? (
+                    <Button size="sm" onClick={() => setPublishing(r)}>
+                      Publish <span className="sr-only">{r.title}</span>
+                    </Button>
+                  ) : null}
                   {r.linkUrl ? (
                     <a
                       className="dashboard-link"
@@ -370,6 +413,17 @@ function ResourceLibrary({ institutionId }: { institutionId: string }) {
       </section>
     </>
   );
+}
+
+/** "Published to 9A · Scheduled for 9B", or that nobody can see it yet. */
+function publicationText(summary: PublicationSummary | undefined): string {
+  const parts = [
+    summary?.liveClasses.length ? `Published to ${summary.liveClasses.join(", ")}` : null,
+    summary?.scheduledClasses.length
+      ? `Scheduled for ${summary.scheduledClasses.join(", ")}`
+      : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : "Not published to any class yet";
 }
 
 function problemText(error: unknown): string {
@@ -434,11 +488,26 @@ function ResourceEditor({
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [removeFile, setRemoveFile] = useState(false);
+  // Notes load separately (P5-04); null means "not changed".
+  const [notes, setNotes] = useState<string | null>(null);
+  const savedNotes = useQuery({
+    queryKey: ["resource-notes", resource?.id],
+    enabled: Boolean(resource),
+    queryFn: () => getResourceNotes(resource!.id),
+    retry: false,
+  });
 
   const save = useMutation({
     mutationFn: async () => {
       const id = await saveResource(institutionId, resource?.id ?? null, form);
       // The resource is saved first, so a failed upload never loses the details.
+      if (notes !== null && notes.trim() !== (savedNotes.data ?? "")) {
+        try {
+          await setResourceNotes(id, notes);
+        } catch (error) {
+          throw Object.assign(new Error("notes"), { notesStep: true, cause: error });
+        }
+      }
       try {
         if (file) {
           const uploaded = await uploadLearningFile(institutionId, file);
@@ -451,8 +520,23 @@ function ResourceEditor({
       }
       return id;
     },
-    onSuccess: () => onDone(resource ? "Changes saved." : `${form.title.trim()} added.`),
+    onSuccess: () =>
+      onDone(
+        resource
+          ? "Changes saved."
+          : `${form.title.trim()} added.${
+              form.audience === "learners" ? " Publish it so learners can see it." : ""
+            }`,
+      ),
     onError: (error) => {
+      if ((error as { notesStep?: boolean }).notesStep) {
+        onDone(
+          `The details were saved, but the notes weren't: ${publishErrorMessage(
+            (error as { cause?: unknown }).cause,
+          )}`,
+        );
+        return;
+      }
       const fileStep = (error as { fileStep?: boolean; cause?: unknown }).fileStep;
       if (fileStep) {
         const cause = (error as { cause?: unknown }).cause;
@@ -631,9 +715,22 @@ function ResourceEditor({
             value={form.audience}
             onChange={(e) => set("audience", e.currentTarget.value as ResourceAudience)}
           >
-            <option value="learners">Learners in this grade who take the subject, and staff</option>
+            <option value="learners">Learners, once you publish it to their class</option>
             <option value="staff">Staff only (for example memos)</option>
           </select>
+        </FormField>
+        <FormField
+          id="resource-notes"
+          label="Notes"
+          hint="Write notes learners can read in the app. Plain text."
+        >
+          <Textarea
+            rows={6}
+            maxLength={NOTES_MAX}
+            value={notes ?? savedNotes.data ?? ""}
+            disabled={Boolean(resource) && savedNotes.isLoading}
+            onChange={(e) => setNotes(e.currentTarget.value)}
+          />
         </FormField>
         <FormField id="resource-description" label="Description" error={errors.description}>
           <Textarea

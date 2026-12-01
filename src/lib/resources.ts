@@ -72,6 +72,8 @@ export interface MyResource {
   ownerName: string;
   updatedAt: string;
   file: ResourceFile | null;
+  /** P5-04: whether the teacher wrote notes. */
+  hasNotes: boolean;
 }
 
 export interface ResourceFilter {
@@ -232,5 +234,6 @@ export async function listMyResources(query: string): Promise<MyResource[]> {
     ownerName: String(r["owner_name"]),
     updatedAt: String(r["updated_at"]),
     file: fileOf(r),
+    hasNotes: r["has_notes"] === true,
   }));
 }

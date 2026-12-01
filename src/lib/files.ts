@@ -86,12 +86,15 @@ export async function setResourceFile(resourceId: string, fileId: string | null)
   if (error) throw error;
 }
 
-/** A link to open the file, working for 5 minutes, if the person may see it. */
-export async function learningFileLink(path: string): Promise<string> {
+/**
+ * A link to open the file, working for 5 minutes, if the person may see it.
+ * Pass `downloadAs` for a link that saves the file under that name.
+ */
+export async function learningFileLink(path: string, downloadAs?: string): Promise<string> {
   if (isDemo()) return demo.learningFileLink(path);
   const { data, error } = await db.storage
     .from(LEARNING_FILES_BUCKET)
-    .createSignedUrl(path, FILE_LINK_SECONDS);
+    .createSignedUrl(path, FILE_LINK_SECONDS, downloadAs ? { download: downloadAs } : {});
   if (error) throw error;
   return data.signedUrl;
 }

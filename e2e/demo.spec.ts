@@ -204,7 +204,12 @@ test("a teacher adds a resource that their learners can then see", async ({ page
   await editor.getByLabel(/Title/).fill("Exponents practice");
   await editor.getByLabel(/Grade and subject/).selectOption("G09|MATH");
   await editor.getByRole("button", { name: "Add resource" }).click();
-  await expect(page.getByText("Exponents practice added.")).toBeVisible();
+  await expect(page.getByText(/Exponents practice added\./)).toBeVisible();
+  await page.getByRole("button", { name: "Publish Exponents practice" }).click();
+  await page.getByRole("listitem", { name: "9A" }).getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Publish to chosen classes" }).click();
+  await expect(page.getByText("Published for 1 class.")).toBeVisible();
+  await page.keyboard.press("Escape");
 
   await page
     .getByRole("region", { name: "Demo mode" })

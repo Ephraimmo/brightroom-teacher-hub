@@ -19,6 +19,7 @@ import {
 import { listMyResources, type MyResource } from "@/lib/resources";
 
 import { FileButton } from "./file-button";
+import { NotesButton } from "./notes-button";
 
 /**
  * My learning → Resources (P5-01): material teachers shared with learners,
@@ -105,7 +106,8 @@ export function MyResourcesPage() {
                     <span className="resource-meta">Updated {auditWhen(r.updatedAt)}</span>
                   </div>
                   <div className="resource-item-side">
-                    {r.file ? <FileButton file={r.file} /> : null}
+                    {r.hasNotes ? <NotesButton resourceId={r.id} title={r.title} /> : null}
+                    {r.file ? <FileButton file={r.file} title={r.title} /> : null}
                     {r.linkUrl ? (
                       <a
                         className="dashboard-link"
@@ -115,7 +117,7 @@ export function MyResourcesPage() {
                       >
                         Open <ExternalLink aria-hidden="true" className="inline-icon" />
                       </a>
-                    ) : r.file ? null : (
+                    ) : r.file || r.hasNotes ? null : (
                       <span className="resource-meta">Ask your teacher for a copy</span>
                     )}
                   </div>

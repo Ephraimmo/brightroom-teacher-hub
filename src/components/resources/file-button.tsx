@@ -1,17 +1,19 @@
-import { FileText, ShieldAlert } from "lucide-react";
+import { Eye, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { viewerKind } from "@/domain/document-viewer";
 import { fileTypeLabel, formatBytes } from "@/domain/files";
 import type { ResourceFile } from "@/lib/resources";
-import { learningFileLink } from "@/lib/files";
+
+import { DocumentViewer } from "./document-viewer";
 
 /**
- * Opens an attached file (P5-02) through a link that lasts 5 minutes. The
- * link is only made when asked for, and only for people allowed to see it.
+ * Opens an attached file (P5-02) in the in-browser viewer (P5-03). The link
+ * is only made when asked for, and only for people allowed to see it.
  */
-export function FileButton({ file }: { file: ResourceFile }) {
-  const [state, setState] = useState<"idle" | "opening" | "failed">("idle");
+export function FileButton({ file, title }: { file: ResourceFile; title?: string }) {
+  const [open, setOpen] = useState(false);
 
   if (file.blocked) {
     return (
@@ -21,42 +23,18 @@ export function FileButton({ file }: { file: ResourceFile }) {
     );
   }
 
-  async function open() {
-    setState("opening");
-    // Open the tab now (browsers block pop-ups opened after waiting), then point it at the file.
-    const tab = window.open("", "_blank");
-    try {
-      const url = await learningFileLink(file.path);
-      if (tab) {
-        tab.opener = null;
-        tab.location.href = url;
-      } else window.location.assign(url);
-      setState("idle");
-    } catch {
-      tab?.close();
-      setState("failed");
-    }
-  }
-
   return (
     <span className="file-button">
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={() => void open()}
-        disabled={state === "opening"}
-      >
-        <FileText aria-hidden="true" />
-        {state === "opening" ? "Opening…" : "Open file"}
+      <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+        <Eye aria-hidden="true" />
+        {viewerKind(file.type) === "download" ? "Open file" : "View file"}
         <span className="sr-only"> {file.name}</span>
       </Button>
       <span className="resource-meta">
         {fileTypeLabel(file.type)}, {formatBytes(file.size)}
       </span>
-      {state === "failed" ? (
-        <span className="resource-meta" role="alert">
-          The file couldn't be opened. Try again.
-        </span>
+      {open ? (
+        <DocumentViewer file={file} title={title ?? file.name} open={open} onOpenChange={setOpen} />
       ) : null}
     </span>
   );

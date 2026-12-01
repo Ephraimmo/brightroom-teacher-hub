@@ -26,7 +26,7 @@ export const kindLabel = (kind: ResourceKind) =>
 
 export const AUDIENCE_LABELS: Record<ResourceAudience, string> = {
   staff: "Staff only",
-  learners: "Learners can see",
+  learners: "For learners",
 };
 
 export const AUDIENCE_TONES: Record<ResourceAudience, StatusTone> = {
