@@ -6,6 +6,7 @@ import { useState } from "react";
 import { AppShell } from "@/components/app-shell/app-shell";
 import { useAuth } from "@/components/auth/auth-provider";
 import { LinkChildPanel } from "@/components/account/link-child-panel";
+import { ChildHomeworkPanel } from "@/components/assignments/homework-progress";
 import { DashboardPanel, Figures } from "@/components/dashboard/dashboard-parts";
 import { FormField } from "@/components/design/form-field";
 import { SectionHeader } from "@/components/design/page-header";
@@ -150,6 +151,8 @@ function ChildDashboard({ child }: { child: FamilyChild }) {
           ]}
         />
       </DashboardPanel>
+
+      <ChildHomeworkPanel learnerId={child.learnerId} name={name} />
 
       {child.overview.schools.map((school) => (
         <ChildSchool key={school.institutionId} name={name} school={school} />

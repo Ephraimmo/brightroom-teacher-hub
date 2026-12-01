@@ -16,6 +16,7 @@ import type { PlatformRole } from "@/domain/permissions";
 import type { LanguageCode } from "@/domain/profile";
 import type { InstitutionStatus, InstitutionType, MembershipRole } from "@/domain/schools";
 import type { StaffStatus } from "@/domain/staff";
+import type { DrawItem } from "@/domain/drawing";
 import type { ResourceAudience, ResourceKind } from "@/domain/resources";
 
 import {
@@ -228,6 +229,16 @@ export interface DemoClassMembership {
   endedReason: string | null;
 }
 
+export interface DemoAnnotation {
+  paperId: string;
+  filePosition: number;
+  page: number;
+  userId: string;
+  items: DrawItem[];
+  shared: boolean;
+  version: number;
+}
+
 export interface DemoQuestionPaper {
   id: string;
   institutionId: string;
@@ -350,7 +361,7 @@ export interface DemoMark {
 }
 
 export interface DemoState {
-  version: 19;
+  version: 20;
   users: DemoUser[];
   schools: DemoSchool[];
   memberships: DemoMembership[];
@@ -404,6 +415,8 @@ export interface DemoState {
   /** P7-03: marks per handed-in version, and assignment rubrics. */
   marks: DemoMark[];
   rubrics: { assignmentId: string; rows: { criterion: string; marks: number }[] }[];
+  /** P5-07: staff drawings over question papers. */
+  paperAnnotations: DemoAnnotation[];
   nextId: number;
 }
 
@@ -564,7 +577,7 @@ const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).t
 export function createDemoSeed(): DemoState {
   auditId = 0;
   return {
-    version: 19,
+    version: 20,
     users: [
       user(PLATFORM, "Thandi Nkosi", "thandi.nkosi", ["platform_admin"], { mfaFactors: 1 }),
       user(HEAD, "Lerato Mokoena", "lerato.mokoena", [], {
@@ -853,6 +866,7 @@ export function createDemoSeed(): DemoState {
     questionPapers: demoQuestionPapers(),
     marks: [],
     rubrics: [],
+    paperAnnotations: [],
     nextId: 100,
   };
 }

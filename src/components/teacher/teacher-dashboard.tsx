@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { BookOpen, CalendarDays, ClipboardList, Users } from "lucide-react";
 
+import { TeacherHomeworkPanel } from "@/components/assignments/homework-progress";
 import { useAuth } from "@/components/auth/auth-provider";
 import { DashboardPanel, Metric } from "@/components/dashboard/dashboard-parts";
 import { EmptyState, ErrorState, LoadingState } from "@/components/design/states";
@@ -15,7 +16,7 @@ import { listMyLessons } from "@/lib/timetable";
 /**
  * Teacher dashboard (P4-03): today's lessons, the teacher's classes and
  * learner alerts, all limited to the classes and subjects the school has
- * assigned to them. Homework and marking arrive with P7.
+ * assigned to them, with homework progress and marking waiting (P7-04).
  */
 export function TeacherDashboard() {
   const { user } = useAuth();
@@ -176,12 +177,7 @@ export function TeacherDashboard() {
           </ul>
         </DashboardPanel>
 
-        <DashboardPanel id="work" eyebrow="COMING SOON" title="Work and marking">
-          <p className="people-note">
-            Homework you set, submissions waiting for marking and tests to release will appear here
-            (tracker tasks P7-01 to P7-04 and P8).
-          </p>
-        </DashboardPanel>
+        <TeacherHomeworkPanel />
       </div>
     </>
   );

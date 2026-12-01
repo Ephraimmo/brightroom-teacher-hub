@@ -33,6 +33,8 @@ import {
 import type { MyResource, ResourceFilter, ResourceFolder, SchoolResource } from "@/lib/resources";
 import type { ClassPublication, PublicationSummary } from "@/lib/publishing";
 import type { QuestionPaper } from "@/lib/question-papers";
+import type { AnnotationLayer, PageRef } from "@/lib/annotations";
+import { parseItems, type DrawItem } from "@/domain/drawing";
 import { paperFilesProblem, validatePaper, type PaperForm } from "@/domain/question-papers";
 import { normalizeSaMobile, validateProfile, type ProfileForm } from "@/domain/profile";
 import {
@@ -68,6 +70,8 @@ import type { TeachingAlert } from "@/lib/teacher-dashboard";
 import type { LearnerAssignment, TeacherAssignment } from "@/lib/assignments";
 import type { MySubmission } from "@/lib/submissions";
 import type { Marking, Result } from "@/lib/marking";
+import type { AssignmentProgress, HomeworkItem } from "@/lib/homework";
+import { homeworkState } from "@/domain/homework";
 import { rubricProblem, rubricTotal, type RubricRow } from "@/domain/marking";
 import { submissionOpen } from "@/domain/submissions";
 import { instantFromLocal, validateAssignment, type AssignmentForm } from "@/domain/assignments";
@@ -165,7 +169,7 @@ function state(): DemoState {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.version === 19) return (cache = parsed);
+      if (parsed.version === 20) return (cache = parsed);
     } catch {
       // Unreadable: start again from the sample data.
     }
@@ -6663,4 +6667,120 @@ export const learnerResults = async (learnerId: string): Promise<Result[]> =>
         ];
       })
       .sort((a, b) => b.releasedAt.localeCompare(a.releasedAt));
+  });
+
+// ---------------------------------------------------------------------------
+// Homework progress (P7-04)
+
+const submissionOf = (s: DemoState, assignmentId: string, learnerId: string) =>
+  s.submissions.find((x) => x.assignmentId === assignmentId && x.learnerId === learnerId);
+
+export const learnerHomework = async (learnerId: string): Promise<HomeworkItem[]> =>
+  read((s) => {
+    const u = me(s);
+    const own = s.learners.some((l) => l.id === learnerId && l.userId === u.id);
+    if (!isActive(u) || !(own || isParentOf(s, u.id, learnerId))) return notFound();
+    const now = new Date().toISOString();
+    return s.assignments
+      .filter(
+        (a) =>
+          a.status === "published" &&
+          a.releaseAt <= now &&
+          (assignmentVisibleTo(s, a, learnerId) ||
+            (submissionOf(s, a.id, learnerId)?.version ?? 0) > 0),
+      )
+      .sort((a, b) => b.dueAt.localeCompare(a.dueAt))
+      .map((a) => {
+        const sub = submissionOf(s, a.id, learnerId);
+        const mark = sub ? currentMark(s, sub) : undefined;
+        return {
+          assignmentId: a.id,
+          title: a.title,
+          subjectName: subjectNameAt(s, a.institutionId, a.subjectCode),
+          dueAt: a.dueAt,
+          state: homeworkState(sub ?? null, a.dueAt),
+          submittedAt: sub?.submittedAt ?? null,
+          maxMarks: a.maxMarks,
+          score: sub?.status === "marked" && mark?.releasedAt ? mark.score : null,
+        };
+      });
+  });
+
+export const teacherHomeworkProgress = async (): Promise<AssignmentProgress[]> =>
+  read((s) => {
+    const u = me(s);
+    if (!isActive(u)) return [];
+    const now = new Date().toISOString();
+    return s.assignments
+      .filter((a) => a.status === "published" && canManageAssignment(s, u.id, a))
+      .sort((a, b) => b.dueAt.localeCompare(a.dueAt))
+      .map((a) => ({
+        assignmentId: a.id,
+        title: a.title,
+        dueAt: a.dueAt,
+        released: a.releaseAt <= now,
+        toMark: s.submissions.filter(
+          (x) => x.assignmentId === a.id && x.status === "submitted" && !currentMark(s, x),
+        ).length,
+        learners: s.learners
+          .filter(
+            (l) => assignmentReaches(s, a, l.id) || (submissionOf(s, a.id, l.id)?.version ?? 0) > 0,
+          )
+          .sort((x, y) => x.lastName.localeCompare(y.lastName))
+          .map((l) => ({
+            learnerId: l.id,
+            name: `${l.preferredName ?? l.firstName} ${l.lastName}`,
+            state: homeworkState(submissionOf(s, a.id, l.id) ?? null, a.dueAt),
+          })),
+      }));
+  });
+
+// ---------------------------------------------------------------------------
+// Question paper annotations (P5-07)
+
+function paperForStaff(s: DemoState, paperId: string) {
+  const p = s.questionPapers.find((x) => x.id === paperId) ?? notFound();
+  const u = me(s);
+  if (!schoolRoleOf(s, u, p.institutionId)) notFound();
+  return { p, u };
+}
+
+const samePage = (a: PageRef, b: PageRef) =>
+  a.paperId === b.paperId && a.filePosition === b.filePosition && a.page === b.page;
+
+export const loadAnnotations = async (ref: PageRef): Promise<AnnotationLayer[]> =>
+  read((s) => {
+    const { u } = paperForStaff(s, ref.paperId);
+    return s.paperAnnotations
+      .filter((a) => samePage(a, ref) && (a.userId === u.id || a.shared))
+      .map((a) => ({
+        ownerId: a.userId,
+        ownerName: resourceOwnerName(s, a.userId, "A colleague"),
+        isMine: a.userId === u.id,
+        items: parseItems(a.items),
+        shared: a.shared,
+        version: a.version,
+      }))
+      .sort((a, b) => Number(b.isMine) - Number(a.isMine));
+  });
+
+export const saveAnnotations = async (
+  ref: PageRef,
+  items: DrawItem[],
+  shared: boolean,
+  version: number,
+): Promise<number> =>
+  change((s) => {
+    const { p, u } = paperForStaff(s, ref.paperId);
+    if (items.length > 2000 || ref.filePosition > p.files.length) {
+      fail("LBRA1", "Invalid drawing");
+    }
+    const mine = s.paperAnnotations.find((a) => samePage(a, ref) && a.userId === u.id);
+    if ((mine?.version ?? 0) !== version) fail("LBRA2", "Changed somewhere else");
+    if (mine) {
+      Object.assign(mine, { items, shared, version: version + 1 });
+      return mine.version;
+    }
+    s.paperAnnotations.push({ ...ref, userId: u.id, items, shared, version: 1 });
+    return 1;
   });

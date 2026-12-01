@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, CalendarDays, ClipboardList, GraduationCap, Video } from "lucide-react";
+import { BookOpen, CalendarDays, GraduationCap, Video } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell/app-shell";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -27,11 +27,6 @@ const COMING = [
     icon: Video,
     title: "Upcoming lessons",
     text: "Live and in-person lessons you can join (tracker task P6-02).",
-  },
-  {
-    icon: ClipboardList,
-    title: "Homework",
-    text: "Work your teachers set, with due dates and feedback (tracker task P7-02).",
   },
 ] as const;
 
@@ -99,6 +94,15 @@ function Overview({ data }: { data: LearningOverview }) {
       ) : (
         data.schools.map((school) => <SchoolSection key={school.institutionId} school={school} />)
       )}
+
+      <DashboardPanel
+        id="homework"
+        eyebrow="HOMEWORK"
+        title="Homework"
+        link={{ to: "/learn/homework", label: "Open homework" }}
+      >
+        <p className="people-note">See what's due, hand in your work and read your feedback.</p>
+      </DashboardPanel>
 
       <DashboardPanel id="coming" eyebrow="COMING SOON" title="Still being built">
         <ul className="learn-coming">

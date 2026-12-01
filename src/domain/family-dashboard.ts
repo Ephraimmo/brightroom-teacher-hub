@@ -22,12 +22,6 @@ export const FAMILY_COMING = [
     task: "P6-09",
   },
   {
-    id: "homework",
-    title: "Homework",
-    text: "What's set, what's handed in, and what's late.",
-    task: "P7-04",
-  },
-  {
     id: "results",
     title: "Results",
     text: "Marks and feedback once teachers release them.",
