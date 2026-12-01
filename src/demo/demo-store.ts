@@ -32,6 +32,8 @@ import {
 } from "@/domain/resources";
 import type { MyResource, ResourceFilter, ResourceFolder, SchoolResource } from "@/lib/resources";
 import type { ClassPublication, PublicationSummary } from "@/lib/publishing";
+import type { QuestionPaper } from "@/lib/question-papers";
+import { paperFilesProblem, validatePaper, type PaperForm } from "@/domain/question-papers";
 import { normalizeSaMobile, validateProfile, type ProfileForm } from "@/domain/profile";
 import {
   groupPeriods,
@@ -65,6 +67,8 @@ import type { FamilyChild } from "@/domain/family-dashboard";
 import type { TeachingAlert } from "@/lib/teacher-dashboard";
 import type { LearnerAssignment, TeacherAssignment } from "@/lib/assignments";
 import type { MySubmission } from "@/lib/submissions";
+import type { Marking, Result } from "@/lib/marking";
+import { rubricProblem, rubricTotal, type RubricRow } from "@/domain/marking";
 import { submissionOpen } from "@/domain/submissions";
 import { instantFromLocal, validateAssignment, type AssignmentForm } from "@/domain/assignments";
 import type { ClassForm } from "@/domain/classes";
@@ -161,7 +165,7 @@ function state(): DemoState {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.version === 17) return (cache = parsed);
+      if (parsed.version === 19) return (cache = parsed);
     } catch {
       // Unreadable: start again from the sample data.
     }
@@ -5045,7 +5049,8 @@ export const learningFileLink = async (path: string): Promise<string> =>
     const r = attachedTo[0];
     const u = me(s);
     const uploaded = [...demoFiles.values()].find((f) => f.path === path);
-    const institutionId = r?.institutionId ?? uploaded?.institutionId;
+    const paper = s.questionPapers.find((q) => q.files.some((f) => f.path === path));
+    const institutionId = r?.institutionId ?? uploaded?.institutionId ?? paper?.institutionId;
     const answer = uploaded ? submissionUploads.has(uploaded.path) : false;
     const staff = !answer && institutionId ? Boolean(schoolRoleOf(s, u, institutionId)) : false;
     const fromSubmission =
@@ -5066,7 +5071,7 @@ export const learningFileLink = async (path: string): Promise<string> =>
     }
     if (uploaded) return uploaded.url;
     return URL.createObjectURL(
-      new Blob([samplePdf(r?.title ?? "Sample file")], { type: "application/pdf" }),
+      new Blob([samplePdf(r?.title ?? paper?.title ?? "Sample file")], { type: "application/pdf" }),
     );
   });
 
@@ -6262,4 +6267,400 @@ export const listMySubmissions = async (): Promise<MySubmission[]> =>
           versions: x.versions.map((v) => ({ ...v, files: withBlocked(v.files) })),
         };
       });
+  });
+
+// ---------------------------------------------------------------------------
+// Question papers (P5-05)
+
+export const listQuestionPapers = async (
+  institutionId: string,
+  query: string,
+  archived: boolean,
+): Promise<QuestionPaper[]> =>
+  read((s) => {
+    const { u, admin } = requireStaff(s, institutionId);
+    return s.questionPapers
+      .filter((p) => p.institutionId === institutionId && p.archived === archived)
+      .map((p) => ({
+        id: p.id,
+        title: p.title,
+        gradeCode: p.gradeCode,
+        gradeLabel: resourceGradeLabel(p.gradeCode),
+        subjectCode: p.subjectCode,
+        subjectName: resourceSubjectName(s, institutionId, p.subjectCode),
+        examYear: p.examYear,
+        paperLabel: p.paperLabel,
+        source: p.source,
+        pageCount: p.pageCount,
+        archived: p.archived,
+        ownerName: resourceOwnerName(s, p.ownerUserId, "A colleague"),
+        canEdit: admin || p.ownerUserId === u.id,
+        files: p.files.map((f) => ({ ...f, blocked: false })),
+        createdAt: p.createdAt,
+      }))
+      .filter((p) =>
+        resourceMatches(
+          query,
+          p.title,
+          p.source,
+          p.paperLabel,
+          p.subjectName,
+          p.examYear ? String(p.examYear) : null,
+        ),
+      )
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  });
+
+export const createQuestionPaper = async (
+  institutionId: string,
+  form: PaperForm,
+  fileIds: string[],
+  pageCount: number | null,
+): Promise<string> =>
+  change((s) => {
+    const { u, admin } = requireStaff(s, institutionId);
+    const first = Object.keys(validatePaper(form))[0];
+    if (first) fail(first === "subject" ? "LBRR2" : "LBRQ1", "Invalid detail", first);
+    const target = splitTarget(form.target)!;
+    if (!canAddResource(s, institutionId, target.gradeCode, target.subjectCode)) {
+      fail("LBRR2", "Not a grade and subject you can add to", "subject");
+    }
+    const files = fileIds.map((id) => demoFiles.get(id));
+    if (
+      files.length === 0 ||
+      files.some((f) => !f || f.institutionId !== institutionId || f.uploadedBy !== u.id) ||
+      paperFilesProblem(files.map((f) => ({ name: f!.name, type: f!.type })))
+    ) {
+      fail("LBRQ2", "Those files can't be used", "files");
+    }
+    const id = newId(s, "paper");
+    const allPictures = files.every((f) => f!.type.startsWith("image/"));
+    s.questionPapers.push({
+      id,
+      institutionId,
+      title: form.title.trim(),
+      gradeCode: target.gradeCode,
+      subjectCode: target.subjectCode,
+      examYear: form.examYear.trim() ? Number(form.examYear.trim()) : null,
+      paperLabel: form.paperLabel.trim() || null,
+      source: form.source.trim() || null,
+      pageCount: allPictures ? files.length : pageCount,
+      archived: false,
+      ownerUserId: u.id,
+      createdAt: new Date().toISOString(),
+      files: files.map((f) => ({ path: f!.path, name: f!.name, type: f!.type, size: f!.size })),
+    });
+    log(
+      s,
+      { u, actorRole: admin ? "school_admin" : "teacher" },
+      {
+        action: "paper.create",
+        entityType: "question_paper",
+        entityId: id,
+        targetEmail: null,
+        before: null,
+        after: { files: files.length },
+        reason: null,
+        institutionId,
+      },
+    );
+    return id;
+  });
+
+export const updateQuestionPaper = async (
+  id: string,
+  form: PaperForm,
+  archived: boolean,
+): Promise<void> =>
+  change((s) => {
+    const p = s.questionPapers.find((x) => x.id === id) ?? notFound();
+    const u = me(s);
+    const role = schoolRoleOf(s, u, p.institutionId);
+    if (!(role === "school_admin" || (role && p.ownerUserId === u.id))) notFound();
+    const first = Object.keys(validatePaper(form)).find((k) => k !== "subject");
+    if (first) fail("LBRQ1", "Invalid detail", first);
+    p.title = form.title.trim();
+    p.examYear = form.examYear.trim() ? Number(form.examYear.trim()) : null;
+    p.paperLabel = form.paperLabel.trim() || null;
+    p.source = form.source.trim() || null;
+    p.archived = archived;
+  });
+
+// ---------------------------------------------------------------------------
+// Marking and feedback (P7-03)
+
+const rubricOf = (s: DemoState, assignmentId: string): RubricRow[] =>
+  s.rubrics.find((r) => r.assignmentId === assignmentId)?.rows ?? [];
+
+function canMark(s: DemoState, userId: string, classId: string, subjectCode: string) {
+  return s.teaching.some((t) => {
+    const m = s.memberships.find((x) => x.id === t.membershipId);
+    return (
+      t.classId === classId &&
+      t.subjectCode === subjectCode &&
+      t.canMark &&
+      m?.userId === userId &&
+      m.status === "active" &&
+      isCurrentTeaching(t)
+    );
+  });
+}
+
+/** A submission the signed-in teacher may mark. */
+function markable(s: DemoState, submissionId: string) {
+  const u = me(s);
+  const sub = s.submissions.find((x) => x.id === submissionId);
+  const a = sub ? s.assignments.find((x) => x.id === sub.assignmentId) : undefined;
+  if (!isActive(u) || !sub || !a || !canMark(s, u.id, sub.classId, a.subjectCode)) {
+    return notFound();
+  }
+  return { u, sub, a };
+}
+
+const currentMark = (s: DemoState, sub: { id: string; version: number }) =>
+  s.marks.find((m) => m.submissionId === sub.id && m.version === sub.version);
+
+function logMark(
+  s: DemoState,
+  u: DemoUser,
+  institutionId: string,
+  action: string,
+  id: string,
+  after: Record<string, unknown>,
+) {
+  log(
+    s,
+    { u, actorRole: "teacher" },
+    {
+      action,
+      entityType: "submission",
+      entityId: id,
+      targetEmail: null,
+      before: null,
+      after,
+      reason: null,
+      institutionId,
+    },
+  );
+}
+
+export const loadMarking = async (assignmentId: string): Promise<Marking> =>
+  read((s) => {
+    const u = me(s);
+    const a = s.assignments.find((x) => x.id === assignmentId) ?? notFound();
+    const admin = isPlatformAdmin(u) || schoolRoleOf(s, u, a.institutionId) === "school_admin";
+    const sees = (classId: string) => admin || teachesClassSubject(s, u.id, classId, a.subjectCode);
+    if (!admin && !a.targets.some((t) => sees(t.classId))) notFound();
+    const who = new Map<string, string>();
+    for (const t of a.targets) {
+      for (const m of s.classMemberships) {
+        if (m.classId === t.classId && m.endedOn === null && assignmentReaches(s, a, m.learnerId)) {
+          who.set(m.learnerId, t.classId);
+        }
+      }
+    }
+    for (const sub of s.submissions) {
+      if (sub.assignmentId === a.id && sub.version > 0) who.set(sub.learnerId, sub.classId);
+    }
+    return {
+      assignmentId: a.id,
+      title: a.title,
+      maxMarks: a.maxMarks,
+      rubric: rubricOf(s, a.id),
+      dueAt: a.dueAt,
+      learners: [...who]
+        .filter(([, classId]) => sees(classId))
+        .flatMap(([learnerId, classId]) => {
+          const l = s.learners.find((x) => x.id === learnerId);
+          if (!l) return [];
+          const sub = s.submissions.find((x) => x.assignmentId === a.id && x.learnerId === l.id);
+          const version = sub?.versions.find((v) => v.version === sub.version);
+          const mark = sub ? currentMark(s, sub) : undefined;
+          return [
+            {
+              learnerId: l.id,
+              name: `${l.preferredName ?? l.firstName} ${l.lastName}`,
+              learnerNumber: l.learnerNumber,
+              className: s.classes.find((c) => c.id === classId)?.name ?? "",
+              submissionId: sub?.id ?? null,
+              status: sub?.status ?? null,
+              version: sub?.version ?? 0,
+              submittedAt: sub?.submittedAt ?? null,
+              late: sub?.late ?? false,
+              text: version?.text ?? "",
+              files: withBlocked(version?.files ?? []),
+              canMark: Boolean(sub && canMark(s, u.id, sub.classId, a.subjectCode)),
+              mark: mark
+                ? {
+                    score: mark.score,
+                    rubricScores: mark.rubricScores,
+                    comment: mark.comment,
+                    returned: mark.returned,
+                    releasedAt: mark.releasedAt,
+                  }
+                : null,
+            },
+          ];
+        })
+        .sort((x, y) => x.className.localeCompare(y.className) || x.name.localeCompare(y.name)),
+    };
+  });
+
+export const setRubric = async (assignmentId: string, rubric: RubricRow[]): Promise<void> =>
+  change((s) => {
+    const u = me(s);
+    const a = s.assignments.find((x) => x.id === assignmentId);
+    if (!a || !canManageAssignment(s, u.id, a)) return notFound();
+    if (rubricProblem(rubric, a.maxMarks)) {
+      const total = a.maxMarks !== null && rubricTotal(rubric) !== a.maxMarks;
+      fail("LBRM1", "Invalid rubric", total ? "rubric_total" : "rubric");
+    }
+    const used = s.marks.some(
+      (m) =>
+        m.rubricScores !== null &&
+        s.submissions.some((x) => x.id === m.submissionId && x.assignmentId === a.id),
+    );
+    if (used && JSON.stringify(rubric) !== JSON.stringify(rubricOf(s, a.id))) {
+      fail("LBRM1", "Marking with this rubric has started", "rubric_used");
+    }
+    s.rubrics = [
+      ...s.rubrics.filter((r) => r.assignmentId !== a.id),
+      { assignmentId: a.id, rows: rubric },
+    ];
+  });
+
+export const saveMark = async (
+  submissionId: string,
+  score: number | null,
+  rubricScores: number[] | null,
+  comment: string,
+): Promise<void> =>
+  change((s) => {
+    const { u, sub, a } = markable(s, submissionId);
+    if (!["submitted", "marked"].includes(sub.status) || sub.version < 1) {
+      fail("LBRM2", "Nothing handed in to mark");
+    }
+    let total = score;
+    if (rubricScores) {
+      const rubric = rubricOf(s, a.id);
+      if (
+        rubric.length === 0 ||
+        rubricScores.length !== rubric.length ||
+        rubricScores.some((x, i) => x < 0 || x > rubric[i]!.marks)
+      ) {
+        fail("LBRM1", "Invalid rubric scores", "rubric");
+      }
+      total = rubricScores.reduce((sum, x) => sum + x, 0);
+    }
+    if (a.maxMarks !== null && (total === null || total < 0 || total > a.maxMarks)) {
+      fail("LBRM1", "Invalid score", "score");
+    }
+    if (a.maxMarks === null && !rubricScores) total = null;
+    const old = currentMark(s, sub);
+    const next = {
+      submissionId: sub.id,
+      version: sub.version,
+      score: total,
+      rubricScores,
+      comment,
+      returned: false,
+      releasedAt: old?.releasedAt ?? null,
+    };
+    if (old) Object.assign(old, next);
+    else s.marks.push(next);
+    logMark(s, u, a.institutionId, "mark.save", sub.id, { score: total, version: sub.version });
+  });
+
+function release(s: DemoState, submissionId: string): boolean {
+  const { u, sub, a } = markable(s, submissionId);
+  const mark = currentMark(s, sub);
+  if (!mark || !["submitted", "marked"].includes(sub.status)) {
+    return fail("LBRM2", "No mark to release");
+  }
+  if (mark.releasedAt) return false;
+  mark.releasedAt = new Date().toISOString();
+  sub.status = "marked";
+  logMark(s, u, a.institutionId, "mark.release", sub.id, {
+    score: mark.score,
+    version: sub.version,
+  });
+  return true;
+}
+
+export const releaseMark = async (submissionId: string): Promise<boolean> =>
+  change((s) => release(s, submissionId));
+
+export const releaseAllMarks = async (assignmentId: string): Promise<number> =>
+  change((s) => {
+    const u = me(s);
+    const a = s.assignments.find((x) => x.id === assignmentId) ?? notFound();
+    let n = 0;
+    for (const sub of s.submissions) {
+      const mark = currentMark(s, sub);
+      if (
+        sub.assignmentId === a.id &&
+        sub.status === "submitted" &&
+        mark &&
+        !mark.releasedAt &&
+        canMark(s, u.id, sub.classId, a.subjectCode)
+      ) {
+        if (release(s, sub.id)) n += 1;
+      }
+    }
+    return n;
+  });
+
+export const returnSubmission = async (submissionId: string, comment: string): Promise<void> =>
+  change((s) => {
+    const { u, sub, a } = markable(s, submissionId);
+    if (!["submitted", "marked"].includes(sub.status) || sub.version < 1) {
+      fail("LBRM2", "Nothing handed in to return");
+    }
+    if (comment.trim().length < 3) fail("LBRM1", "Say what to correct", "comment");
+    const next = {
+      submissionId: sub.id,
+      version: sub.version,
+      score: null,
+      rubricScores: null,
+      comment: comment.trim(),
+      returned: true,
+      releasedAt: new Date().toISOString(),
+    };
+    const old = currentMark(s, sub);
+    if (old) Object.assign(old, next);
+    else s.marks.push(next);
+    sub.status = "returned";
+    logMark(s, u, a.institutionId, "mark.return", sub.id, { version: sub.version });
+  });
+
+/** learner_results(): released marks only, for the learner or a linked parent. */
+export const learnerResults = async (learnerId: string): Promise<Result[]> =>
+  read((s) => {
+    const u = me(s);
+    const own = s.learners.some((l) => l.id === learnerId && l.userId === u.id);
+    if (!isActive(u) || !(own || isParentOf(s, u.id, learnerId))) return notFound();
+    return s.marks
+      .flatMap((m) => {
+        const sub = s.submissions.find((x) => x.id === m.submissionId);
+        const a = sub ? s.assignments.find((x) => x.id === sub.assignmentId) : undefined;
+        if (!m.releasedAt || !sub || sub.learnerId !== learnerId || a?.status !== "published") {
+          return [];
+        }
+        return [
+          {
+            assignmentId: a.id,
+            title: a.title,
+            subjectName: subjectNameAt(s, a.institutionId, a.subjectCode),
+            maxMarks: a.maxMarks,
+            rubric: rubricOf(s, a.id),
+            version: m.version,
+            score: m.score,
+            rubricScores: m.rubricScores,
+            comment: m.comment,
+            returned: m.returned,
+            releasedAt: m.releasedAt,
+          },
+        ];
+      })
+      .sort((a, b) => b.releasedAt.localeCompare(a.releasedAt));
   });

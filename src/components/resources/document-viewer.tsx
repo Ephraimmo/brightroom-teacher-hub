@@ -36,6 +36,23 @@ export function DocumentViewer({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="document-viewer">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>
+            {file.name} · {fileTypeLabel(file.type)}, {formatBytes(file.size)}
+          </DialogDescription>
+        </DialogHeader>
+        {open ? <DocumentPane key={file.path} file={file} title={title} /> : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** The viewer itself, for use inside a page (P5-05) or the dialog above. */
+export function DocumentPane({ file, title }: { file: ResourceFile; title: string }) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [page, setPage] = useState(1);
@@ -52,8 +69,8 @@ export function DocumentViewer({
   }, [file.path]);
 
   useEffect(() => {
-    if (open) load();
-  }, [open, load]);
+    load();
+  }, [load]);
 
   /** The link may have expired mid-read: get a new one, keeping the page. */
   const relink = useCallback(() => {
@@ -78,46 +95,42 @@ export function DocumentViewer({
     }
   }
 
+  if (file.blocked) {
+    return <p className="people-note file-blocked">This file was blocked by a safety scan.</p>;
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="document-viewer">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
-            {file.name} · {fileTypeLabel(file.type)}, {formatBytes(file.size)}
-          </DialogDescription>
-        </DialogHeader>
-        {failed ? (
-          <ErrorState
-            title="This file couldn't be opened"
-            description="You may not have access to it any more, or the connection dropped."
-            onRetry={load}
-          />
-        ) : !url ? (
-          <LoadingState label="Opening the file…" rows={3} />
-        ) : kind === "pdf" ? (
-          <PdfView url={url} page={page} setPage={setPage} relink={relink} onRetry={load} />
-        ) : kind === "image" ? (
-          <ImageView url={url} alt={title} />
-        ) : (
-          <p className="document-download">
-            {fileTypeLabel(file.type)} files can't be shown in the browser. Download it to open it
-            on your device.
-          </p>
-        )}
-        <div className="document-footer">
-          <Button size="sm" variant="outline" onClick={() => void download()}>
-            <Download aria-hidden="true" />
-            Download
-          </Button>
-          {downloadFailed ? (
-            <span className="resource-meta" role="alert">
-              The download didn't start. Try again.
-            </span>
-          ) : null}
-        </div>
-      </DialogContent>
-    </Dialog>
+    <div className="document-pane">
+      {failed ? (
+        <ErrorState
+          title="This file couldn't be opened"
+          description="You may not have access to it any more, or the connection dropped."
+          onRetry={load}
+        />
+      ) : !url ? (
+        <LoadingState label="Opening the file…" rows={3} />
+      ) : kind === "pdf" ? (
+        <PdfView url={url} page={page} setPage={setPage} relink={relink} onRetry={load} />
+      ) : kind === "image" ? (
+        <ImageView url={url} alt={title} />
+      ) : (
+        <p className="document-download">
+          {fileTypeLabel(file.type)} files can't be shown in the browser. Download it to open it on
+          your device.
+        </p>
+      )}
+      <div className="document-footer">
+        <Button size="sm" variant="outline" onClick={() => void download()}>
+          <Download aria-hidden="true" />
+          Download original
+        </Button>
+        {downloadFailed ? (
+          <span className="resource-meta" role="alert">
+            The download didn't start. Try again.
+          </span>
+        ) : null}
+      </div>
+    </div>
   );
 }
 

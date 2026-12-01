@@ -228,6 +228,23 @@ export interface DemoClassMembership {
   endedReason: string | null;
 }
 
+export interface DemoQuestionPaper {
+  id: string;
+  institutionId: string;
+  title: string;
+  gradeCode: string;
+  subjectCode: string;
+  examYear: number | null;
+  paperLabel: string | null;
+  source: string | null;
+  pageCount: number | null;
+  archived: boolean;
+  ownerUserId: string | null;
+  createdAt: string;
+  /** The originals in page order; never changed. */
+  files: { path: string; name: string; type: string; size: number }[];
+}
+
 export interface DemoResourcePublication {
   resourceId: string;
   classId: string;
@@ -322,8 +339,18 @@ export interface DemoSubmission {
   }[];
 }
 
+export interface DemoMark {
+  submissionId: string;
+  version: number;
+  score: number | null;
+  rubricScores: number[] | null;
+  comment: string;
+  returned: boolean;
+  releasedAt: string | null;
+}
+
 export interface DemoState {
-  version: 17;
+  version: 19;
   users: DemoUser[];
   schools: DemoSchool[];
   memberships: DemoMembership[];
@@ -372,6 +399,11 @@ export interface DemoState {
   resourcePublications: DemoResourcePublication[];
   /** P7-02: learners' answers to assignments. */
   submissions: DemoSubmission[];
+  /** P5-05: imported question papers. */
+  questionPapers: DemoQuestionPaper[];
+  /** P7-03: marks per handed-in version, and assignment rubrics. */
+  marks: DemoMark[];
+  rubrics: { assignmentId: string; rows: { criterion: string; marks: number }[] }[];
   nextId: number;
 }
 
@@ -532,7 +564,7 @@ const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).t
 export function createDemoSeed(): DemoState {
   auditId = 0;
   return {
-    version: 17,
+    version: 19,
     users: [
       user(PLATFORM, "Thandi Nkosi", "thandi.nkosi", ["platform_admin"], { mfaFactors: 1 }),
       user(HEAD, "Lerato Mokoena", "lerato.mokoena", [], {
@@ -818,6 +850,9 @@ export function createDemoSeed(): DemoState {
     assignments: demoAssignments(),
     resourcePublications: demoPublications(),
     submissions: demoSubmissions(),
+    questionPapers: demoQuestionPapers(),
+    marks: [],
+    rubrics: [],
     nextId: 100,
   };
 }
@@ -1351,5 +1386,33 @@ function demoPublications(): DemoResourcePublication[] {
     live("demo-resource-2", "demo-class-9a"),
     live("demo-resource-5", "demo-class-9a"),
     live("demo-resource-4", "demo-class-8a"),
+  ];
+}
+
+/** A sample paper (P5-05); the demo generates its PDF when opened. */
+function demoQuestionPapers(): DemoQuestionPaper[] {
+  return [
+    {
+      id: "demo-paper-1",
+      institutionId: GREENRIDGE,
+      title: "Grade 9 Mathematics June examination",
+      gradeCode: "G09",
+      subjectCode: "MATH",
+      examYear: 2026,
+      paperLabel: "Paper 1",
+      source: "Greenridge Learning Centre",
+      pageCount: 1,
+      archived: false,
+      ownerUserId: TEACHER,
+      createdAt: "2026-06-02T08:00:00Z",
+      files: [
+        {
+          path: "demo/greenridge/g9-maths-june.pdf",
+          name: "G9 Maths June 2026.pdf",
+          type: "application/pdf",
+          size: 91_204,
+        },
+      ],
+    },
   ];
 }

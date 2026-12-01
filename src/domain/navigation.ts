@@ -95,6 +95,13 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
     { id: "timetable", label: "Timetable", to: "/teach/timetable", icon: "timetable" },
     { id: "resources", label: "Resources", to: "/teach/resources", icon: "resources" },
     { id: "homework", label: "Homework & tests", to: "/teach/homework", icon: "homework" },
+    {
+      id: "papers",
+      label: "Question papers",
+      to: "/teach/papers",
+      icon: "homework",
+      phone: false,
+    },
   ],
   // The other areas get their pages in P4-01 (admin), P4-02 (school),
   // P4-04 (learner) and P4-05 (parent).
@@ -124,6 +131,13 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
       label: "Timetable",
       to: "/school/timetable",
       icon: "timetable",
+      phone: false,
+    },
+    {
+      id: "papers",
+      label: "Question papers",
+      to: "/school/papers",
+      icon: "homework",
       phone: false,
     },
     { id: "notices", label: "Notices", to: "/school/notices", icon: "notices", phone: false },

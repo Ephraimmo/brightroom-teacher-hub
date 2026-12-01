@@ -43,6 +43,7 @@ import { Route as LearnResourcesRouteImport } from './routes/learn.resources'
 import { Route as LearnTimetableRouteImport } from './routes/learn.timetable'
 import { Route as SchoolIndexRouteImport } from './routes/school.index'
 import { Route as SchoolNoticesRouteImport } from './routes/school.notices'
+import { Route as SchoolPapersRouteImport } from './routes/school.papers'
 import { Route as SchoolParentsRouteImport } from './routes/school.parents'
 import { Route as SchoolResourcesRouteImport } from './routes/school.resources'
 import { Route as SchoolSettingsRouteImport } from './routes/school.settings'
@@ -52,6 +53,7 @@ import { Route as SchoolTimetableRouteImport } from './routes/school.timetable'
 import { Route as TeachIndexRouteImport } from './routes/teach.index'
 import { Route as TeachClassesRouteImport } from './routes/teach.classes'
 import { Route as TeachHomeworkRouteImport } from './routes/teach.homework'
+import { Route as TeachPapersRouteImport } from './routes/teach.papers'
 import { Route as TeachResourcesRouteImport } from './routes/teach.resources'
 import { Route as TeachTimetableRouteImport } from './routes/teach.timetable'
 import { Route as FamilyChildrenLearnerIdRouteImport } from './routes/family.children.$learnerId'
@@ -233,6 +235,11 @@ const SchoolNoticesRoute = SchoolNoticesRouteImport.update({
   path: '/notices',
   getParentRoute: () => SchoolRoute,
 } as any)
+const SchoolPapersRoute = SchoolPapersRouteImport.update({
+  id: '/papers',
+  path: '/papers',
+  getParentRoute: () => SchoolRoute,
+} as any)
 const SchoolParentsRoute = SchoolParentsRouteImport.update({
   id: '/parents',
   path: '/parents',
@@ -276,6 +283,11 @@ const TeachClassesRoute = TeachClassesRouteImport.update({
 const TeachHomeworkRoute = TeachHomeworkRouteImport.update({
   id: '/homework',
   path: '/homework',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachPapersRoute = TeachPapersRouteImport.update({
+  id: '/papers',
+  path: '/papers',
   getParentRoute: () => TeachRoute,
 } as any)
 const TeachResourcesRoute = TeachResourcesRouteImport.update({
@@ -360,6 +372,7 @@ export interface FileRoutesByFullPath {
   '/learn/resources': typeof LearnResourcesRoute
   '/learn/timetable': typeof LearnTimetableRoute
   '/school/notices': typeof SchoolNoticesRoute
+  '/school/papers': typeof SchoolPapersRoute
   '/school/parents': typeof SchoolParentsRoute
   '/school/resources': typeof SchoolResourcesRoute
   '/school/settings': typeof SchoolSettingsRoute
@@ -368,6 +381,7 @@ export interface FileRoutesByFullPath {
   '/school/timetable': typeof SchoolTimetableRoute
   '/teach/classes': typeof TeachClassesRoute
   '/teach/homework': typeof TeachHomeworkRoute
+  '/teach/papers': typeof TeachPapersRoute
   '/teach/resources': typeof TeachResourcesRoute
   '/teach/timetable': typeof TeachTimetableRoute
   '/admin/': typeof AdminIndexRoute
@@ -410,6 +424,7 @@ export interface FileRoutesByTo {
   '/learn/resources': typeof LearnResourcesRoute
   '/learn/timetable': typeof LearnTimetableRoute
   '/school/notices': typeof SchoolNoticesRoute
+  '/school/papers': typeof SchoolPapersRoute
   '/school/parents': typeof SchoolParentsRoute
   '/school/resources': typeof SchoolResourcesRoute
   '/school/settings': typeof SchoolSettingsRoute
@@ -418,6 +433,7 @@ export interface FileRoutesByTo {
   '/school/timetable': typeof SchoolTimetableRoute
   '/teach/classes': typeof TeachClassesRoute
   '/teach/homework': typeof TeachHomeworkRoute
+  '/teach/papers': typeof TeachPapersRoute
   '/teach/resources': typeof TeachResourcesRoute
   '/teach/timetable': typeof TeachTimetableRoute
   '/admin': typeof AdminIndexRoute
@@ -466,6 +482,7 @@ export interface FileRoutesById {
   '/learn/resources': typeof LearnResourcesRoute
   '/learn/timetable': typeof LearnTimetableRoute
   '/school/notices': typeof SchoolNoticesRoute
+  '/school/papers': typeof SchoolPapersRoute
   '/school/parents': typeof SchoolParentsRoute
   '/school/resources': typeof SchoolResourcesRoute
   '/school/settings': typeof SchoolSettingsRoute
@@ -474,6 +491,7 @@ export interface FileRoutesById {
   '/school/timetable': typeof SchoolTimetableRoute
   '/teach/classes': typeof TeachClassesRoute
   '/teach/homework': typeof TeachHomeworkRoute
+  '/teach/papers': typeof TeachPapersRoute
   '/teach/resources': typeof TeachResourcesRoute
   '/teach/timetable': typeof TeachTimetableRoute
   '/admin/': typeof AdminIndexRoute
@@ -523,6 +541,7 @@ export interface FileRouteTypes {
     | '/learn/resources'
     | '/learn/timetable'
     | '/school/notices'
+    | '/school/papers'
     | '/school/parents'
     | '/school/resources'
     | '/school/settings'
@@ -531,6 +550,7 @@ export interface FileRouteTypes {
     | '/school/timetable'
     | '/teach/classes'
     | '/teach/homework'
+    | '/teach/papers'
     | '/teach/resources'
     | '/teach/timetable'
     | '/admin/'
@@ -573,6 +593,7 @@ export interface FileRouteTypes {
     | '/learn/resources'
     | '/learn/timetable'
     | '/school/notices'
+    | '/school/papers'
     | '/school/parents'
     | '/school/resources'
     | '/school/settings'
@@ -581,6 +602,7 @@ export interface FileRouteTypes {
     | '/school/timetable'
     | '/teach/classes'
     | '/teach/homework'
+    | '/teach/papers'
     | '/teach/resources'
     | '/teach/timetable'
     | '/admin'
@@ -628,6 +650,7 @@ export interface FileRouteTypes {
     | '/learn/resources'
     | '/learn/timetable'
     | '/school/notices'
+    | '/school/papers'
     | '/school/parents'
     | '/school/resources'
     | '/school/settings'
@@ -636,6 +659,7 @@ export interface FileRouteTypes {
     | '/school/timetable'
     | '/teach/classes'
     | '/teach/homework'
+    | '/teach/papers'
     | '/teach/resources'
     | '/teach/timetable'
     | '/admin/'
@@ -916,6 +940,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SchoolNoticesRouteImport
       parentRoute: typeof SchoolRoute
     }
+    '/school/papers': {
+      id: '/school/papers'
+      path: '/papers'
+      fullPath: '/school/papers'
+      preLoaderRoute: typeof SchoolPapersRouteImport
+      parentRoute: typeof SchoolRoute
+    }
     '/school/parents': {
       id: '/school/parents'
       path: '/parents'
@@ -977,6 +1008,13 @@ declare module '@tanstack/react-router' {
       path: '/homework'
       fullPath: '/teach/homework'
       preLoaderRoute: typeof TeachHomeworkRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/papers': {
+      id: '/teach/papers'
+      path: '/papers'
+      fullPath: '/teach/papers'
+      preLoaderRoute: typeof TeachPapersRouteImport
       parentRoute: typeof TeachRoute
     }
     '/teach/resources': {
@@ -1105,6 +1143,7 @@ const LearnRouteWithChildren = LearnRoute._addFileChildren(LearnRouteChildren)
 
 interface SchoolRouteChildren {
   SchoolNoticesRoute: typeof SchoolNoticesRoute
+  SchoolPapersRoute: typeof SchoolPapersRoute
   SchoolParentsRoute: typeof SchoolParentsRoute
   SchoolResourcesRoute: typeof SchoolResourcesRoute
   SchoolSettingsRoute: typeof SchoolSettingsRoute
@@ -1122,6 +1161,7 @@ interface SchoolRouteChildren {
 
 const SchoolRouteChildren: SchoolRouteChildren = {
   SchoolNoticesRoute: SchoolNoticesRoute,
+  SchoolPapersRoute: SchoolPapersRoute,
   SchoolParentsRoute: SchoolParentsRoute,
   SchoolResourcesRoute: SchoolResourcesRoute,
   SchoolSettingsRoute: SchoolSettingsRoute,
@@ -1143,6 +1183,7 @@ const SchoolRouteWithChildren =
 interface TeachRouteChildren {
   TeachClassesRoute: typeof TeachClassesRoute
   TeachHomeworkRoute: typeof TeachHomeworkRoute
+  TeachPapersRoute: typeof TeachPapersRoute
   TeachResourcesRoute: typeof TeachResourcesRoute
   TeachTimetableRoute: typeof TeachTimetableRoute
   TeachIndexRoute: typeof TeachIndexRoute
@@ -1152,6 +1193,7 @@ interface TeachRouteChildren {
 const TeachRouteChildren: TeachRouteChildren = {
   TeachClassesRoute: TeachClassesRoute,
   TeachHomeworkRoute: TeachHomeworkRoute,
+  TeachPapersRoute: TeachPapersRoute,
   TeachResourcesRoute: TeachResourcesRoute,
   TeachTimetableRoute: TeachTimetableRoute,
   TeachIndexRoute: TeachIndexRoute,

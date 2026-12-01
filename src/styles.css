@@ -3297,6 +3297,55 @@ form.workspace-panel.resource-search {
   color: var(--destructive, #b42318);
 }
 
+/* Question papers (P5-05) */
+.paper-search {
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.paper-workspace {
+  display: grid;
+  gap: 10px;
+}
+
+.paper-workspace .document-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 80vh;
+  height: 80dvh;
+}
+
+.document-pane {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.paper-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paper-order {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 13px;
+}
+
+.paper-order li > span {
+  margin-right: 8px;
+}
+
 /* Publishing and notes (P5-04) */
 .publish-dialog,
 .notes-dialog {
@@ -4118,4 +4167,26 @@ form.workspace-panel.resource-search {
 .homework-attach label {
   display: grid;
   gap: 4px;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Marking (P7-03)                                                           */
+
+.marking-panel,
+.marking-work {
+  display: grid;
+  gap: 10px;
+}
+
+.marking-work {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--muted);
+}
+
+.rubric-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px auto;
+  gap: 8px;
 }

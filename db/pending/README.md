@@ -29,9 +29,11 @@ Lovable owns the database schema (`drizzle/` and `supabase/migrations/`; see `AG
 | `P5-01-resource-library.sql`     | P5-01 | Waiting to be applied, **after P4-07** (screens: Teaching → Resources, School → Resources, My learning → Resources)                                           |
 | `P5-02-file-storage.sql`         | P5-02 | Waiting to be applied, **after P5-01** (creates the private "learning-files" bucket; screens: attach and download files on Resources)                         |
 | `P5-04-resource-publishing.sql`  | P5-04 | Waiting to be applied, **after P5-02** (learners see resources only once published to their class; publish and notes on Resources)                            |
+| `P5-05-question-papers.sql`      | P5-05 | Waiting to be applied, **after P5-04** (screens: Teaching → Question papers, School → Question papers)                                                        |
 | `P7-05-messaging.sql`            | P7-05 | Waiting to be applied, **after P5-02** (screens: Messages for teachers, learners and parents; School → Safeguarding)                                          |
 | `P7-01-assignments.sql`          | P7-01 | Waiting to be applied, **after P5-04** (screen: Teaching → Homework & tests). Not yet tested                                                                  |
 | `P7-02-submissions.sql`          | P7-02 | Waiting to be applied, **after P7-01** (screen: My learning → Homework). Not yet tested                                                                       |
+| `P7-03-marking.sql`              | P7-03 | Waiting to be applied, **after P7-02** (screens: Homework & tests → Mark work; learners see released feedback). Not yet tested                                |
 
 Apply them **in this order**: each file builds on the one before.
 
