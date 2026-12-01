@@ -27,6 +27,7 @@ import {
 import { myTeaching, type MyTeaching } from "@/lib/teaching";
 
 import { AssignmentEditor } from "./assignment-editor";
+import { MarkingPanel } from "./marking-panel";
 
 /** Teaching → Homework & tests: set and manage assignments (P7-01). */
 export function TeacherAssignments() {
@@ -150,6 +151,7 @@ function AssignmentRow({
 }) {
   const queryClient = useQueryClient();
   const [cancelling, setCancelling] = useState(false);
+  const [marking, setMarking] = useState(false);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const stage = assignmentStage(a);
@@ -204,6 +206,19 @@ function AssignmentRow({
           ))}
         </ul>
       ) : null}
+      {a.status === "published" ? (
+        <p>
+          <Button
+            size="sm"
+            variant="outline"
+            aria-expanded={marking}
+            onClick={() => setMarking((m) => !m)}
+          >
+            {marking ? "Close marking" : "Mark work"}
+          </Button>
+        </p>
+      ) : null}
+      {marking && a.status === "published" ? <MarkingPanel assignmentId={a.id} /> : null}
       {editing ? (
         <AssignmentEditor teaching={teaching} existing={a} onDone={onDone} onCancel={onClose} />
       ) : null}

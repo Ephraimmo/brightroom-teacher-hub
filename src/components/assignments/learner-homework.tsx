@@ -20,6 +20,9 @@ import {
 } from "@/domain/submissions";
 import { listMyAssignments, type LearnerAssignment } from "@/lib/assignments";
 import { FileCheckError } from "@/lib/files";
+import { scoreText } from "@/domain/marking";
+import { myLearnerId } from "@/lib/learner-profile";
+import { learnerResults } from "@/lib/marking";
 import {
   listMySubmissions,
   saveSubmissionDraft,
@@ -203,6 +206,8 @@ function Answer({
         </ul>
       ) : null}
 
+      <Feedback assignmentId={a.id} />
+
       {canChange ? (
         <>
           <FormField id={`answer-${a.id}`} label="Your answer">
@@ -325,6 +330,46 @@ function Answer({
           </ul>
         </details>
       ) : null}
+    </div>
+  );
+}
+
+/** The teacher's released feedback on this assignment, newest first (P7-03). */
+function Feedback({ assignmentId }: { assignmentId: string }) {
+  const { user } = useAuth();
+  const results = useQuery({
+    queryKey: ["my-results", user?.id ?? "signed-out"],
+    enabled: Boolean(user),
+    retry: false,
+    queryFn: async () => {
+      const id = await myLearnerId();
+      return id ? learnerResults(id) : [];
+    },
+  });
+  const mine = (results.data ?? []).filter((r) => r.assignmentId === assignmentId);
+  if (mine.length === 0) return null;
+  return (
+    <div className="people-confirm-panel" role="region" aria-label="Feedback">
+      {mine.map((r) => (
+        <div key={r.version}>
+          <p>
+            <strong>{r.returned ? "Sent back to correct" : scoreText(r.score, r.maxMarks)}</strong>{" "}
+            <span className="people-note">
+              Version {r.version} · {whenText(r.releasedAt)}
+            </span>
+          </p>
+          {r.rubricScores ? (
+            <ul className="learner-plain-list">
+              {r.rubric.map((row, i) => (
+                <li key={row.criterion}>
+                  {row.criterion}: {r.rubricScores?.[i] ?? 0} / {row.marks}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {r.comment ? <p className="homework-instructions">{r.comment}</p> : null}
+        </div>
+      ))}
     </div>
   );
 }
