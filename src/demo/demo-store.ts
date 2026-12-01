@@ -64,6 +64,8 @@ import type { LearnerProfile, ProfileView } from "@/lib/learner-profile";
 import type { FamilyChild } from "@/domain/family-dashboard";
 import type { TeachingAlert } from "@/lib/teacher-dashboard";
 import type { LearnerAssignment, TeacherAssignment } from "@/lib/assignments";
+import type { MySubmission } from "@/lib/submissions";
+import { submissionOpen } from "@/domain/submissions";
 import { instantFromLocal, validateAssignment, type AssignmentForm } from "@/domain/assignments";
 import type { ClassForm } from "@/domain/classes";
 import type { MyProfile } from "@/lib/profile-service";
@@ -159,7 +161,7 @@ function state(): DemoState {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.version === 16) return (cache = parsed);
+      if (parsed.version === 17) return (cache = parsed);
     } catch {
       // Unreadable: start again from the sample data.
     }
@@ -5044,7 +5046,10 @@ export const learningFileLink = async (path: string): Promise<string> =>
     const u = me(s);
     const uploaded = [...demoFiles.values()].find((f) => f.path === path);
     const institutionId = r?.institutionId ?? uploaded?.institutionId;
-    const staff = institutionId ? Boolean(schoolRoleOf(s, u, institutionId)) : false;
+    const answer = uploaded ? submissionUploads.has(uploaded.path) : false;
+    const staff = !answer && institutionId ? Boolean(schoolRoleOf(s, u, institutionId)) : false;
+    const fromSubmission =
+      answer && (uploaded?.uploadedBy === u.id || canReadSubmittedFile(s, u, path));
     const learner = s.learners.find((l) => l.userId === u.id);
     const learnerMay =
       learner !== undefined && attachedTo.some((x) => learnerCanSeeResource(s, x, learner.id));
@@ -5056,7 +5061,7 @@ export const learningFileLink = async (path: string): Promise<string> =>
             (l.userId === u.id || isParentOf(s, u.id, l.id)) && assignmentVisibleTo(s, a, l.id),
         ),
     );
-    if (!isActive(u) || !(staff || learnerMay || fromAssignment)) {
+    if (!isActive(u) || !(staff || learnerMay || fromAssignment || fromSubmission)) {
       fail("42501", "permission denied");
     }
     if (uploaded) return uploaded.url;
@@ -6094,4 +6099,167 @@ export const setResourceNotes = async (resourceId: string, notes: string): Promi
     if (clean) r.notes = clean;
     else delete r.notes;
     r.updatedAt = new Date().toISOString();
+  });
+
+// ---------------------------------------------------------------------------
+// Submissions (P7-02)
+
+/** Paths of files learners uploaded for answers (kept in memory like all demo files). */
+const submissionUploads = new Set<string>();
+
+function canReadSubmittedFile(s: DemoState, u: DemoUser, path: string): boolean {
+  return s.submissions.some((sub) => {
+    if (!sub.versions.some((v) => v.files.some((f) => f.path === path))) return false;
+    const a = s.assignments.find((x) => x.id === sub.assignmentId);
+    return Boolean(
+      a &&
+      (schoolRoleOf(s, u, a.institutionId) === "school_admin" ||
+        teachesClassSubject(s, u.id, sub.classId, a.subjectCode)),
+    );
+  });
+}
+
+/** submitting_learner(): the signed-in learner this assignment has reached. */
+function submittingLearner(s: DemoState, assignmentId: string) {
+  const u = me(s);
+  const learner = s.learners.find((l) => l.userId === u.id);
+  const a = s.assignments.find((x) => x.id === assignmentId);
+  if (!isActive(u) || !learner || !a || !assignmentVisibleTo(s, a, learner.id)) return notFound();
+  return { u, learner, a };
+}
+
+export const uploadSubmissionFile = async (
+  assignmentId: string,
+  file: Blob,
+  name: string,
+  type: string,
+): Promise<{ id: string; name: string; type: string; size: number }> =>
+  change((s) => {
+    const { u, a } = submittingLearner(s, assignmentId);
+    const id = newId(s, "file");
+    const path = `${a.institutionId}/${id}/${name}`;
+    demoFiles.set(id, {
+      institutionId: a.institutionId,
+      uploadedBy: u.id,
+      path,
+      name,
+      type,
+      size: file.size,
+      url: URL.createObjectURL(file),
+    });
+    submissionUploads.add(path);
+    return { id, name, type, size: file.size };
+  });
+
+function writeDraft(s: DemoState, assignmentId: string, text: string, fileIds: string[]) {
+  const { u, learner, a } = submittingLearner(s, assignmentId);
+  if (text.length > 20_000) fail("LBRS1", "Too long", "text");
+  const old = s.submissions.find(
+    (x) => x.assignmentId === assignmentId && x.learnerId === learner.id,
+  );
+  if (!submissionOpen(old?.status ?? null, a.dueAt)) {
+    fail("LBRS3", "This can no longer be changed");
+  }
+  const files = fileIds.map((id) => {
+    const kept = old?.draftFiles.find((f) => f.id === id);
+    if (kept) return kept;
+    const f = demoFiles.get(id);
+    if (!f || f.uploadedBy !== u.id) return fail("LBRS2", "A file cannot be used");
+    return { id, path: f.path, name: f.name, type: f.type, size: f.size };
+  });
+  if (old) {
+    old.draftText = text;
+    old.draftFiles = files;
+    return { u, a, sub: old };
+  }
+  const classId =
+    a.targets.find((t) =>
+      s.classMemberships.some(
+        (m) => m.classId === t.classId && m.learnerId === learner.id && m.endedOn === null,
+      ),
+    )?.classId ?? "";
+  const sub: DemoState["submissions"][number] = {
+    id: newId(s, "submission"),
+    assignmentId,
+    learnerId: learner.id,
+    classId,
+    status: "draft",
+    version: 0,
+    draftText: text,
+    draftFiles: files,
+    submittedAt: null,
+    late: false,
+    versions: [],
+  };
+  s.submissions.push(sub);
+  return { u, a, sub };
+}
+
+export const saveSubmissionDraft = async (
+  assignmentId: string,
+  text: string,
+  fileIds: string[],
+): Promise<void> =>
+  change((s) => {
+    writeDraft(s, assignmentId, text, fileIds);
+  });
+
+export const submitAssignment = async (
+  assignmentId: string,
+  text: string,
+  fileIds: string[],
+): Promise<number> =>
+  change((s) => {
+    if (!text.trim() && fileIds.length === 0) fail("LBRS1", "Nothing to submit");
+    const { u, a, sub } = writeDraft(s, assignmentId, text, fileIds);
+    const now = new Date().toISOString();
+    sub.version += 1;
+    sub.status = "submitted";
+    sub.submittedAt = now;
+    sub.late = now > a.dueAt;
+    sub.versions.unshift({
+      version: sub.version,
+      submittedAt: now,
+      late: sub.late,
+      text: sub.draftText,
+      files: [...sub.draftFiles],
+    });
+    log(
+      s,
+      { u, actorRole: "learner" },
+      {
+        action: "submission.submit",
+        entityType: "submission",
+        entityId: sub.id,
+        targetEmail: null,
+        before: null,
+        after: { version: sub.version, late: sub.late },
+        reason: null,
+        institutionId: a.institutionId,
+      },
+    );
+    return sub.version;
+  });
+
+export const listMySubmissions = async (): Promise<MySubmission[]> =>
+  read((s) => {
+    const u = me(s);
+    const learner = s.learners.find((l) => l.userId === u.id);
+    if (!isActive(u) || !learner) return [];
+    return s.submissions
+      .filter((x) => x.learnerId === learner.id)
+      .map((x) => {
+        const a = s.assignments.find((y) => y.id === x.assignmentId);
+        return {
+          assignmentId: x.assignmentId,
+          status: x.status,
+          version: x.version,
+          submittedAt: x.submittedAt,
+          late: x.late,
+          open: submissionOpen(x.status, a?.dueAt ?? ""),
+          draftText: x.draftText,
+          draftFiles: withBlocked(x.draftFiles),
+          versions: x.versions.map((v) => ({ ...v, files: withBlocked(v.files) })),
+        };
+      });
   });

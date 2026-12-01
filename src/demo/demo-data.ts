@@ -294,8 +294,36 @@ export interface DemoAssignment {
   files: { id: string; path: string; name: string; type: string; size: number }[];
 }
 
+export interface DemoSubmissionFile {
+  id: string;
+  path: string;
+  name: string;
+  type: string;
+  size: number;
+}
+
+export interface DemoSubmission {
+  id: string;
+  assignmentId: string;
+  learnerId: string;
+  classId: string;
+  status: "draft" | "submitted" | "returned" | "marked";
+  version: number;
+  draftText: string;
+  draftFiles: DemoSubmissionFile[];
+  submittedAt: string | null;
+  late: boolean;
+  versions: {
+    version: number;
+    submittedAt: string;
+    late: boolean;
+    text: string;
+    files: DemoSubmissionFile[];
+  }[];
+}
+
 export interface DemoState {
-  version: 16;
+  version: 17;
   users: DemoUser[];
   schools: DemoSchool[];
   memberships: DemoMembership[];
@@ -342,6 +370,8 @@ export interface DemoState {
   assignments: DemoAssignment[];
   /** P5-04: which classes see which resource, and when. */
   resourcePublications: DemoResourcePublication[];
+  /** P7-02: learners' answers to assignments. */
+  submissions: DemoSubmission[];
   nextId: number;
 }
 
@@ -502,7 +532,7 @@ const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).t
 export function createDemoSeed(): DemoState {
   auditId = 0;
   return {
-    version: 16,
+    version: 17,
     users: [
       user(PLATFORM, "Thandi Nkosi", "thandi.nkosi", ["platform_admin"], { mfaFactors: 1 }),
       user(HEAD, "Lerato Mokoena", "lerato.mokoena", [], {
@@ -787,6 +817,7 @@ export function createDemoSeed(): DemoState {
     ...demoMessaging(),
     assignments: demoAssignments(),
     resourcePublications: demoPublications(),
+    submissions: demoSubmissions(),
     nextId: 100,
   };
 }
@@ -1002,6 +1033,27 @@ function demoClasses() {
       }),
     ],
   };
+}
+
+/** One handed-in answer waiting for Amina to mark (P7-02). */
+function demoSubmissions(): DemoSubmission[] {
+  const text = "1) 3/4  2) 5/8  3) 1 1/2. I used a number line for question 3.";
+  const submittedAt = daysFromNow(-4);
+  return [
+    {
+      id: "demo-submission-1",
+      assignmentId: "demo-assignment-2",
+      learnerId: "demo-learner-3",
+      classId: "demo-class-8a",
+      status: "submitted",
+      version: 1,
+      draftText: text,
+      draftFiles: [],
+      submittedAt,
+      late: false,
+      versions: [{ version: 1, submittedAt, late: false, text, files: [] }],
+    },
+  ];
 }
 
 /** Amina's sample assignments (P7-01), dated around today. */

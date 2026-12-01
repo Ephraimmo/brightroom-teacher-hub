@@ -37,6 +37,7 @@ import { Route as AuthMfaRouteImport } from './routes/auth_.mfa'
 import { Route as FamilyIndexRouteImport } from './routes/family.index'
 import { Route as FamilyTimetableRouteImport } from './routes/family.timetable'
 import { Route as LearnIndexRouteImport } from './routes/learn.index'
+import { Route as LearnHomeworkRouteImport } from './routes/learn.homework'
 import { Route as LearnProfileRouteImport } from './routes/learn.profile'
 import { Route as LearnResourcesRouteImport } from './routes/learn.resources'
 import { Route as LearnTimetableRouteImport } from './routes/learn.timetable'
@@ -202,6 +203,11 @@ const LearnIndexRoute = LearnIndexRouteImport.update({
   path: '/',
   getParentRoute: () => LearnRoute,
 } as any)
+const LearnHomeworkRoute = LearnHomeworkRouteImport.update({
+  id: '/homework',
+  path: '/homework',
+  getParentRoute: () => LearnRoute,
+} as any)
 const LearnProfileRoute = LearnProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -349,6 +355,7 @@ export interface FileRoutesByFullPath {
   '/admin/people': typeof AdminPeopleRoute
   '/auth/mfa': typeof AuthMfaRoute
   '/family/timetable': typeof FamilyTimetableRoute
+  '/learn/homework': typeof LearnHomeworkRoute
   '/learn/profile': typeof LearnProfileRoute
   '/learn/resources': typeof LearnResourcesRoute
   '/learn/timetable': typeof LearnTimetableRoute
@@ -398,6 +405,7 @@ export interface FileRoutesByTo {
   '/admin/people': typeof AdminPeopleRoute
   '/auth/mfa': typeof AuthMfaRoute
   '/family/timetable': typeof FamilyTimetableRoute
+  '/learn/homework': typeof LearnHomeworkRoute
   '/learn/profile': typeof LearnProfileRoute
   '/learn/resources': typeof LearnResourcesRoute
   '/learn/timetable': typeof LearnTimetableRoute
@@ -453,6 +461,7 @@ export interface FileRoutesById {
   '/admin/people': typeof AdminPeopleRoute
   '/auth_/mfa': typeof AuthMfaRoute
   '/family/timetable': typeof FamilyTimetableRoute
+  '/learn/homework': typeof LearnHomeworkRoute
   '/learn/profile': typeof LearnProfileRoute
   '/learn/resources': typeof LearnResourcesRoute
   '/learn/timetable': typeof LearnTimetableRoute
@@ -509,6 +518,7 @@ export interface FileRouteTypes {
     | '/admin/people'
     | '/auth/mfa'
     | '/family/timetable'
+    | '/learn/homework'
     | '/learn/profile'
     | '/learn/resources'
     | '/learn/timetable'
@@ -558,6 +568,7 @@ export interface FileRouteTypes {
     | '/admin/people'
     | '/auth/mfa'
     | '/family/timetable'
+    | '/learn/homework'
     | '/learn/profile'
     | '/learn/resources'
     | '/learn/timetable'
@@ -612,6 +623,7 @@ export interface FileRouteTypes {
     | '/admin/people'
     | '/auth_/mfa'
     | '/family/timetable'
+    | '/learn/homework'
     | '/learn/profile'
     | '/learn/resources'
     | '/learn/timetable'
@@ -862,6 +874,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LearnIndexRouteImport
       parentRoute: typeof LearnRoute
     }
+    '/learn/homework': {
+      id: '/learn/homework'
+      path: '/homework'
+      fullPath: '/learn/homework'
+      preLoaderRoute: typeof LearnHomeworkRouteImport
+      parentRoute: typeof LearnRoute
+    }
     '/learn/profile': {
       id: '/learn/profile'
       path: '/profile'
@@ -1067,6 +1086,7 @@ const FamilyRouteWithChildren =
   FamilyRoute._addFileChildren(FamilyRouteChildren)
 
 interface LearnRouteChildren {
+  LearnHomeworkRoute: typeof LearnHomeworkRoute
   LearnProfileRoute: typeof LearnProfileRoute
   LearnResourcesRoute: typeof LearnResourcesRoute
   LearnTimetableRoute: typeof LearnTimetableRoute
@@ -1074,6 +1094,7 @@ interface LearnRouteChildren {
 }
 
 const LearnRouteChildren: LearnRouteChildren = {
+  LearnHomeworkRoute: LearnHomeworkRoute,
   LearnProfileRoute: LearnProfileRoute,
   LearnResourcesRoute: LearnResourcesRoute,
   LearnTimetableRoute: LearnTimetableRoute,

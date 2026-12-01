@@ -102,6 +102,7 @@ export const PENDING_IN_ORDER = [
   "db/pending/P5-04-resource-publishing.sql",
   "db/pending/P7-05-messaging.sql",
   "db/pending/P7-01-assignments.sql",
+  "db/pending/P7-02-submissions.sql",
 ];
 
 /** Every pending file up to and including `file`. */

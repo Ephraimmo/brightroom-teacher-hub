@@ -4094,3 +4094,28 @@ form.workspace-panel.resource-search {
   flex-basis: 100%;
   padding-left: 24px;
 }
+
+/* ------------------------------------------------------------------------ */
+/* Homework hand-in (P7-02)                                                  */
+
+.homework-answer {
+  display: grid;
+  gap: 12px;
+}
+
+.homework-instructions {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.homework-attach {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 14px;
+}
+
+.homework-attach label {
+  display: grid;
+  gap: 4px;
+}
