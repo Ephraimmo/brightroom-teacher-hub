@@ -31,6 +31,7 @@ import {
   type ResourceTarget,
 } from "@/domain/resources";
 import type { MyResource, ResourceFilter, ResourceFolder, SchoolResource } from "@/lib/resources";
+import type { ClassPublication, PublicationSummary } from "@/lib/publishing";
 import { normalizeSaMobile, validateProfile, type ProfileForm } from "@/domain/profile";
 import {
   groupPeriods,
@@ -62,6 +63,8 @@ import type { ClassTeaching, MyTeaching, TaughtLearner, TeachingRole } from "@/l
 import type { LearnerProfile, ProfileView } from "@/lib/learner-profile";
 import type { FamilyChild } from "@/domain/family-dashboard";
 import type { TeachingAlert } from "@/lib/teacher-dashboard";
+import type { LearnerAssignment, TeacherAssignment } from "@/lib/assignments";
+import { instantFromLocal, validateAssignment, type AssignmentForm } from "@/domain/assignments";
 import type { ClassForm } from "@/domain/classes";
 import type { MyProfile } from "@/lib/profile-service";
 import type { SchoolDetailsForm, SchoolSettings, GradeLevel } from "@/lib/school-settings";
@@ -90,6 +93,22 @@ import type {
 
 import type { DemoNotification } from "./demo-notification-data";
 import type { DemoCalendarEvent, DemoSlot } from "./demo-timetable-data";
+import type { DemoConversation } from "./demo-messaging-data";
+import {
+  hasContactDetails,
+  MESSAGE_MAX,
+  MESSAGES_PER_10_MIN,
+  validateAnnouncement,
+  type AnnouncementForm,
+  type ConversationKind,
+} from "@/domain/messaging";
+import type {
+  ClassAnnouncement,
+  Conversation,
+  Message,
+  MessageContact,
+  MessageReport,
+} from "@/lib/messaging";
 import {
   addDays,
   daysBetween,
@@ -113,6 +132,7 @@ import {
   type DemoAuditEntry,
   type DemoGuardian,
   type DemoState,
+  type DemoResource,
   type DemoUser,
 } from "./demo-data";
 import { demoUserId } from "./demo-session";
@@ -139,7 +159,7 @@ function state(): DemoState {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.version === 11) return (cache = parsed);
+      if (parsed.version === 16) return (cache = parsed);
     } catch {
       // Unreadable: start again from the sample data.
     }
@@ -4289,11 +4309,8 @@ export const listMyResources = async (query: string): Promise<MyResource[]> =>
           .filter(
             (r) =>
               r.institutionId === school.id &&
-              r.audience === "learners" &&
-              !r.archived &&
-              r.gradeCode === learner.gradeCode &&
-              learner.subjects.includes(r.subjectCode) &&
-              resourceMatches(query, r.title, r.description, r.topic),
+              learnerCanSeeResource(s, r, learner.id) &&
+              resourceMatches(query, r.title, r.description, r.topic, r.notes ?? null),
           )
           .map((r) => ({
             id: r.id,
@@ -4308,6 +4325,7 @@ export const listMyResources = async (query: string): Promise<MyResource[]> =>
             ownerName: resourceOwnerName(s, r.ownerUserId, "Your teacher"),
             updatedAt: r.updatedAt,
             file: r.file ? { ...r.file, blocked: false } : null,
+            hasNotes: Boolean(r.notes),
           }));
       })
       .sort(
@@ -5029,21 +5047,18 @@ export const learningFileLink = async (path: string): Promise<string> =>
     const staff = institutionId ? Boolean(schoolRoleOf(s, u, institutionId)) : false;
     const learner = s.learners.find((l) => l.userId === u.id);
     const learnerMay =
-      learner !== undefined &&
-      attachedTo.some(
-        (x) =>
-          x.audience === "learners" &&
-          !x.archived &&
-          x.gradeCode === learner.gradeCode &&
-          learner.subjects.includes(x.subjectCode) &&
-          s.enrolments.some(
-            (e) =>
-              e.learnerId === learner.id &&
-              e.institutionId === x.institutionId &&
-              e.status === "active",
-          ),
-      );
-    if (!isActive(u) || !(staff || learnerMay)) fail("42501", "permission denied");
+      learner !== undefined && attachedTo.some((x) => learnerCanSeeResource(s, x, learner.id));
+    const fromAssignment = s.assignments.some(
+      (a) =>
+        a.files.some((f) => f.path === path) &&
+        s.learners.some(
+          (l) =>
+            (l.userId === u.id || isParentOf(s, u.id, l.id)) && assignmentVisibleTo(s, a, l.id),
+        ),
+    );
+    if (!isActive(u) || !(staff || learnerMay || fromAssignment)) {
+      fail("42501", "permission denied");
+    }
     if (uploaded) return uploaded.url;
     return URL.createObjectURL(
       new Blob([samplePdf(r?.title ?? "Sample file")], { type: "application/pdf" }),
@@ -5073,3 +5088,1010 @@ function samplePdf(title: string): string {
   pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return pdf;
 }
+
+// ---------------------------------------------------------------------------
+// Class announcements and messaging (P7-05)
+
+const policyOn = (s: DemoState, schoolId: string, key: string, fallback: boolean) => {
+  const v = s.schools.find((x) => x.id === schoolId)?.policies[key];
+  return typeof v === "boolean" ? v : fallback;
+};
+
+const nameOf = (s: DemoState, userId: string) => {
+  const u = s.users.find((x) => x.id === userId);
+  return u?.displayName || u?.fullName || "LearnBridge user";
+};
+
+const learnerFullName = (s: DemoState, learnerId: string) => {
+  const l = s.learners.find((x) => x.id === learnerId);
+  return l ? `${l.preferredName ?? l.firstName} ${l.lastName}` : "";
+};
+
+const currentClassMemberships = (s: DemoState, learnerId: string) =>
+  s.classMemberships.filter((cm) => cm.learnerId === learnerId && cm.endedOn === null);
+
+/** membership_teaches(): an active, current assignment to the learner's current class. */
+function membershipTeaches(s: DemoState, membershipId: string, learnerId: string): boolean {
+  const m = s.memberships.find((x) => x.id === membershipId);
+  const teacher = s.users.find((x) => x.id === m?.userId);
+  if (!m || m.status !== "active" || !teacher || !isActive(teacher)) return false;
+  if (s.schools.find((x) => x.id === m.institutionId)?.status !== "active") return false;
+  const classes = currentClassMemberships(s, learnerId).map((cm) => cm.classId);
+  return s.teaching.some(
+    (a) => a.membershipId === membershipId && classes.includes(a.classId) && isCurrentTeaching(a),
+  );
+}
+
+/** conversation_kind(): 'parent', 'learner', or null when they may not talk. */
+function conversationKind(
+  s: DemoState,
+  membershipId: string,
+  otherUserId: string,
+  learnerId: string,
+): ConversationKind | null {
+  const other = s.users.find((x) => x.id === otherUserId);
+  if (!membershipTeaches(s, membershipId, learnerId) || !other || !isActive(other)) return null;
+  const school = s.memberships.find((x) => x.id === membershipId)!.institutionId;
+  const isParent = s.guardians.some(
+    (g) =>
+      g.userId === otherUserId &&
+      g.status === "active" &&
+      g.institutionId === school &&
+      s.learnerGuardians.some((lg) => lg.learnerId === learnerId && lg.guardianId === g.id),
+  );
+  if (isParent && policyOn(s, school, "parent_messaging", true)) return "parent";
+  const isLearner = s.learners.some((l) => l.id === learnerId && l.userId === otherUserId);
+  if (isLearner && policyOn(s, school, "learner_messaging", false)) return "learner";
+  return null;
+}
+
+const teacherUserOf = (s: DemoState, c: DemoConversation) =>
+  s.memberships.find((m) => m.id === c.teacherMembershipId)?.userId ?? "";
+
+function myConversation(s: DemoState, id: string): DemoConversation {
+  const u = me(s);
+  const c = s.conversations.find((x) => x.id === id);
+  if (!c || !isActive(u) || (teacherUserOf(s, c) !== u.id && c.otherUserId !== u.id)) {
+    return notFound();
+  }
+  return c;
+}
+
+/** teaches_class(): one of the class's current teachers. */
+const teachesClass = (s: DemoState, userId: string, classId: string) =>
+  s.teaching.some((a) => {
+    const m = s.memberships.find((x) => x.id === a.membershipId);
+    return (
+      a.classId === classId && m?.userId === userId && m.status === "active" && isCurrentTeaching(a)
+    );
+  });
+
+export const listMyAnnouncements = async (): Promise<ClassAnnouncement[]> =>
+  read((s) => {
+    const u = me(s);
+    if (!isActive(u)) return [];
+    const since = new Date(Date.now() - 90 * 86_400_000).toISOString();
+    const inClass = (classId: string, learnerIds: string[]) =>
+      s.classMemberships.some(
+        (cm) => cm.classId === classId && cm.endedOn === null && learnerIds.includes(cm.learnerId),
+      );
+    const myLearners = s.learners.filter((l) => l.userId === u.id).map((l) => l.id);
+    const myChildren = s.guardians
+      .filter((g) => g.userId === u.id && g.status === "active")
+      .flatMap((g) =>
+        s.learnerGuardians.filter((lg) => lg.guardianId === g.id).map((lg) => lg.learnerId),
+      );
+    return s.announcements
+      .filter(
+        (a) =>
+          a.removedAt === null &&
+          a.createdAt > since &&
+          (teachesClass(s, u.id, a.classId) ||
+            (a.audience !== "parents" && inClass(a.classId, myLearners)) ||
+            (a.audience !== "learners" && inClass(a.classId, myChildren))),
+      )
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((a) => ({
+        id: a.id,
+        classId: a.classId,
+        className: s.classes.find((c) => c.id === a.classId)?.name ?? "",
+        institutionName: s.schools.find((x) => x.id === a.institutionId)?.name ?? "",
+        authorName: nameOf(s, a.authorUserId),
+        title: a.title,
+        body: a.body,
+        audience: a.audience,
+        createdAt: a.createdAt,
+        mine: a.authorUserId === u.id,
+      }));
+  });
+
+export const postAnnouncement = async (form: AnnouncementForm): Promise<number> =>
+  change((s) => {
+    const u = me(s);
+    const c = s.classes.find((x) => x.id === form.classId) ?? notFound();
+    let actorRole = "teacher";
+    if (!teachesClass(s, u.id, c.id)) {
+      try {
+        actorRole = requireSchoolAdmin(s, c.institutionId).actorRole;
+      } catch {
+        return notFound();
+      }
+    }
+    const errors = validateAnnouncement(form);
+    const first = (["title", "body", "audience"] as const).find((f) => errors[f]);
+    if (first) fail("LBRM1", "Invalid announcement", first);
+    const id = newId(s, "announcement");
+    const now = new Date().toISOString();
+    s.announcements.push({
+      id,
+      institutionId: c.institutionId,
+      classId: c.id,
+      authorUserId: u.id,
+      title: form.title.trim(),
+      body: form.body.trim(),
+      audience: form.audience,
+      createdAt: now,
+      removedAt: null,
+    });
+    const learners = s.classMemberships
+      .filter((cm) => cm.classId === c.id && cm.endedOn === null)
+      .map((cm) => cm.learnerId);
+    const recipients = new Set<string>();
+    if (form.audience !== "parents") {
+      for (const l of s.learners) if (learners.includes(l.id) && l.userId) recipients.add(l.userId);
+    }
+    if (form.audience !== "learners") {
+      for (const lg of s.learnerGuardians.filter((x) => learners.includes(x.learnerId))) {
+        const g = s.guardians.find((x) => x.id === lg.guardianId);
+        if (g?.userId && g.status === "active" && g.institutionId === c.institutionId)
+          recipients.add(g.userId);
+      }
+    }
+    recipients.delete(u.id);
+    for (const userId of recipients) {
+      notifyDemo(s, userId, "announcements", `${c.name}: ${form.title.trim()}`, form.body.trim(), {
+        entityType: "class_announcement",
+        entityId: id,
+        institutionId: c.institutionId,
+        audienceRoles: ["learner", "parent"],
+      });
+    }
+    log(
+      s,
+      { u, actorRole },
+      {
+        action: "announcement.post",
+        entityType: "class",
+        entityId: c.id,
+        targetEmail: null,
+        before: null,
+        after: { announcement: id, audience: form.audience, recipients: recipients.size },
+        reason: null,
+        institutionId: c.institutionId,
+      },
+    );
+    return recipients.size;
+  });
+
+export const removeAnnouncement = async (id: string, reason: string): Promise<void> =>
+  change((s) => {
+    const u = me(s);
+    const a = s.announcements.find((x) => x.id === id && x.removedAt === null) ?? notFound();
+    let actorRole = "teacher";
+    if (a.authorUserId !== u.id || !isActive(u)) {
+      try {
+        actorRole = requireSchoolAdmin(s, a.institutionId).actorRole;
+      } catch {
+        return notFound();
+      }
+    }
+    needReason(reason);
+    a.removedAt = new Date().toISOString();
+    log(
+      s,
+      { u, actorRole },
+      {
+        action: "announcement.remove",
+        entityType: "class_announcement",
+        entityId: id,
+        targetEmail: null,
+        before: null,
+        after: null,
+        reason: reason.trim(),
+        institutionId: a.institutionId,
+      },
+    );
+  });
+
+export const listMessageContacts = async (): Promise<MessageContact[]> =>
+  read((s) => {
+    const u = me(s);
+    if (!isActive(u)) return [];
+    const pairs: { learnerId: string; membershipId: string; other: string }[] = [];
+    // As a teacher: parents and learners of the learners I teach.
+    for (const a of s.teaching) {
+      const m = s.memberships.find((x) => x.id === a.membershipId);
+      if (m?.userId !== u.id) continue;
+      for (const cm of s.classMemberships.filter(
+        (x) => x.classId === a.classId && x.endedOn === null,
+      )) {
+        for (const lg of s.learnerGuardians.filter((x) => x.learnerId === cm.learnerId)) {
+          const g = s.guardians.find((x) => x.id === lg.guardianId);
+          if (g?.userId)
+            pairs.push({ learnerId: cm.learnerId, membershipId: m.id, other: g.userId });
+        }
+        const l = s.learners.find((x) => x.id === cm.learnerId);
+        if (l?.userId) pairs.push({ learnerId: l.id, membershipId: m.id, other: l.userId });
+      }
+    }
+    // As a parent or a learner: the teachers of my children / of my class.
+    const mine = [
+      ...s.guardians
+        .filter((g) => g.userId === u.id)
+        .flatMap((g) =>
+          s.learnerGuardians.filter((lg) => lg.guardianId === g.id).map((lg) => lg.learnerId),
+        ),
+      ...s.learners.filter((l) => l.userId === u.id).map((l) => l.id),
+    ];
+    for (const learnerId of mine) {
+      for (const cm of currentClassMemberships(s, learnerId)) {
+        for (const a of s.teaching.filter((x) => x.classId === cm.classId)) {
+          pairs.push({ learnerId, membershipId: a.membershipId, other: u.id });
+        }
+      }
+    }
+    const seen = new Set<string>();
+    const contacts: MessageContact[] = [];
+    for (const p of pairs) {
+      const key = `${p.learnerId}|${p.membershipId}|${p.other}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const kind = conversationKind(s, p.membershipId, p.other, p.learnerId);
+      if (!kind) continue;
+      const m = s.memberships.find((x) => x.id === p.membershipId)!;
+      contacts.push({
+        learnerId: p.learnerId,
+        learnerName: learnerFullName(s, p.learnerId),
+        teacherMembershipId: p.membershipId,
+        teacherName: nameOf(s, m.userId),
+        otherUserId: p.other,
+        otherName: nameOf(s, p.other),
+        kind,
+        institutionName: s.schools.find((x) => x.id === m.institutionId)?.name ?? "",
+      });
+    }
+    return contacts.sort(
+      (a, b) =>
+        a.learnerName.localeCompare(b.learnerName) ||
+        a.teacherName.localeCompare(b.teacherName) ||
+        a.otherName.localeCompare(b.otherName),
+    );
+  });
+
+export const startConversation = async (contact: MessageContact): Promise<string> =>
+  change((s) => {
+    const u = me(s);
+    const m = s.memberships.find((x) => x.id === contact.teacherMembershipId);
+    if (!m || !isActive(u) || (u.id !== m.userId && u.id !== contact.otherUserId)) {
+      fail("LBRM2", "Messaging isn't allowed here");
+    }
+    const kind = conversationKind(
+      s,
+      contact.teacherMembershipId,
+      contact.otherUserId,
+      contact.learnerId,
+    );
+    if (!kind) fail("LBRM2", "Messaging isn't allowed here");
+    const existing = s.conversations.find(
+      (c) =>
+        c.teacherMembershipId === contact.teacherMembershipId &&
+        c.otherUserId === contact.otherUserId &&
+        c.learnerId === contact.learnerId,
+    );
+    if (existing) return existing.id;
+    const id = newId(s, "conversation");
+    s.conversations.push({
+      id,
+      institutionId: m!.institutionId,
+      learnerId: contact.learnerId,
+      teacherMembershipId: contact.teacherMembershipId,
+      otherUserId: contact.otherUserId,
+      kind: kind!,
+      createdAt: new Date().toISOString(),
+      lastMessageAt: null,
+    });
+    return id;
+  });
+
+export const listMyConversations = async (): Promise<Conversation[]> =>
+  read((s) => {
+    const u = me(s);
+    if (!isActive(u)) return [];
+    return s.conversations
+      .filter((c) => teacherUserOf(s, c) === u.id || c.otherUserId === u.id)
+      .map((c) => {
+        const iAmTeacher = teacherUserOf(s, c) === u.id;
+        const thread = s.messages
+          .filter((x) => x.conversationId === c.id)
+          .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+        const last = thread[thread.length - 1];
+        const readAt =
+          s.conversationReads.find((r) => r.conversationId === c.id && r.userId === u.id)
+            ?.lastReadAt ?? "";
+        return {
+          id: c.id,
+          institutionName: s.schools.find((x) => x.id === c.institutionId)?.name ?? "",
+          learnerId: c.learnerId,
+          learnerName: learnerFullName(s, c.learnerId),
+          kind: c.kind,
+          withName: nameOf(s, iAmTeacher ? c.otherUserId : teacherUserOf(s, c)),
+          iAmTeacher,
+          lastMessageAt: c.lastMessageAt,
+          lastMessage: last
+            ? last.hiddenAt
+              ? "Message removed by the school"
+              : last.body.slice(0, 120)
+            : null,
+          unreadCount: thread.filter((x) => x.senderUserId !== u.id && x.createdAt > readAt).length,
+          canSend: conversationKind(s, c.teacherMembershipId, c.otherUserId, c.learnerId) !== null,
+        };
+      })
+      .sort((a, b) => (b.lastMessageAt ?? "").localeCompare(a.lastMessageAt ?? ""));
+  });
+
+export const listMessages = async (conversationId: string): Promise<Message[]> =>
+  change((s) => {
+    const u = me(s);
+    const c = s.conversations.find((x) => x.id === conversationId) ?? notFound();
+    let admin = false;
+    if (teacherUserOf(s, c) !== u.id && c.otherUserId !== u.id) {
+      let actor;
+      try {
+        actor = requireSchoolAdmin(s, c.institutionId);
+      } catch {
+        return notFound();
+      }
+      admin = true;
+      log(s, actor, {
+        action: "conversation.view",
+        entityType: "conversation",
+        entityId: c.id,
+        targetEmail: null,
+        before: null,
+        after: null,
+        reason: null,
+        institutionId: c.institutionId,
+      });
+    }
+    return s.messages
+      .filter((x) => x.conversationId === conversationId)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .map((x) => ({
+        id: x.id,
+        senderName: nameOf(s, x.senderUserId),
+        mine: x.senderUserId === u.id,
+        body: x.hiddenAt && !admin ? null : x.body,
+        createdAt: x.createdAt,
+        hidden: x.hiddenAt !== null,
+        hiddenReason: x.hiddenReason,
+      }));
+  });
+
+export const sendMessage = async (conversationId: string, body: string): Promise<void> =>
+  change((s) => {
+    const u = me(s);
+    const c = myConversation(s, conversationId);
+    const text = body.trim();
+    if (text.length < 1 || text.length > MESSAGE_MAX) fail("LBRM1", "Invalid message", "body");
+    if (!conversationKind(s, c.teacherMembershipId, c.otherUserId, c.learnerId)) {
+      fail("LBRM2", "Messaging isn't allowed here any more");
+    }
+    if (c.kind === "learner" && hasContactDetails(text)) {
+      fail("LBRM3", "No contact details with learners", "body");
+    }
+    const since = new Date(Date.now() - 10 * 60_000).toISOString();
+    if (
+      s.messages.filter((x) => x.senderUserId === u.id && x.createdAt > since).length >=
+      MESSAGES_PER_10_MIN
+    ) {
+      fail("LBRM4", "Too many messages");
+    }
+    const now = new Date().toISOString();
+    s.messages.push({
+      id: newId(s, "message"),
+      conversationId,
+      senderUserId: u.id,
+      body: text,
+      createdAt: now,
+      hiddenAt: null,
+      hiddenReason: null,
+    });
+    c.lastMessageAt = now;
+    const read = s.conversationReads.find((r) => r.conversationId === c.id && r.userId === u.id);
+    if (read) read.lastReadAt = now;
+    else s.conversationReads.push({ conversationId: c.id, userId: u.id, lastReadAt: now });
+    const teacher = teacherUserOf(s, c);
+    const to = u.id === teacher ? c.otherUserId : teacher;
+    const path =
+      to === teacher
+        ? "/teach/messages"
+        : c.kind === "learner"
+          ? "/learn/messages"
+          : "/family/messages";
+    notifyDemo(s, to, "messages", `New message from ${nameOf(s, u.id)}`, text.slice(0, 200), {
+      link: path,
+      entityType: "conversation",
+      entityId: c.id,
+      institutionId: c.institutionId,
+    });
+  });
+
+export const markConversationRead = async (conversationId: string): Promise<void> =>
+  change((s) => {
+    const u = me(s);
+    const c = myConversation(s, conversationId);
+    const now = new Date().toISOString();
+    const read = s.conversationReads.find((r) => r.conversationId === c.id && r.userId === u.id);
+    if (read) read.lastReadAt = now;
+    else s.conversationReads.push({ conversationId: c.id, userId: u.id, lastReadAt: now });
+  });
+
+export const reportMessage = async (messageId: string, reason: string): Promise<void> =>
+  change((s) => {
+    const u = me(s);
+    const m = s.messages.find((x) => x.id === messageId) ?? notFound();
+    const c = myConversation(s, m.conversationId);
+    if (m.senderUserId === u.id) notFound();
+    needReason(reason);
+    if (reason.trim().length > 500) fail("LBRM1", "Reason too long", "reason");
+    const id = newId(s, "report");
+    s.messageReports.push({
+      id,
+      messageId,
+      reportedBy: u.id,
+      reason: reason.trim(),
+      createdAt: new Date().toISOString(),
+      status: "open",
+      note: null,
+    });
+    log(
+      s,
+      { u, actorRole: "self" },
+      {
+        action: "message.report",
+        entityType: "message",
+        entityId: messageId,
+        targetEmail: null,
+        before: null,
+        after: null,
+        reason: reason.trim(),
+        institutionId: c.institutionId,
+      },
+    );
+    for (const admin of roleRecipients(s, ["school_admin"], c.institutionId)) {
+      notifyDemo(
+        s,
+        admin,
+        "school",
+        "A message was reported",
+        "Someone reported a message. Review it under Safeguarding.",
+        {
+          link: "/school/safeguarding",
+          entityType: "message_report",
+          entityId: id,
+          institutionId: c.institutionId,
+          audienceRoles: ["school_admin"],
+        },
+      );
+    }
+  });
+
+export const listMessageReports = async (institutionId: string): Promise<MessageReport[]> =>
+  read((s) => {
+    requireSchoolAdmin(s, institutionId);
+    return s.messageReports
+      .flatMap((r) => {
+        const m = s.messages.find((x) => x.id === r.messageId);
+        const c = m && s.conversations.find((x) => x.id === m.conversationId);
+        if (!m || !c || c.institutionId !== institutionId) return [];
+        return [
+          {
+            id: r.id,
+            messageId: m.id,
+            conversationId: c.id,
+            reason: r.reason,
+            status: r.status,
+            createdAt: r.createdAt,
+            reportedByName: nameOf(s, r.reportedBy),
+            senderName: nameOf(s, m.senderUserId),
+            messageBody: m.body,
+            messageHidden: m.hiddenAt !== null,
+            learnerName: learnerFullName(s, c.learnerId),
+            teacherName: nameOf(s, teacherUserOf(s, c)),
+            otherName: nameOf(s, c.otherUserId),
+            kind: c.kind,
+            note: r.note,
+          },
+        ];
+      })
+      .sort(
+        (a, b) =>
+          Number(b.status === "open") - Number(a.status === "open") ||
+          b.createdAt.localeCompare(a.createdAt),
+      );
+  });
+
+export const resolveMessageReport = async (
+  reportId: string,
+  action: "dismiss" | "remove",
+  note: string,
+): Promise<void> =>
+  change((s) => {
+    const r = s.messageReports.find((x) => x.id === reportId) ?? notFound();
+    const m = s.messages.find((x) => x.id === r.messageId) ?? notFound();
+    const c = s.conversations.find((x) => x.id === m.conversationId) ?? notFound();
+    let actor;
+    try {
+      actor = requireSchoolAdmin(s, c.institutionId);
+    } catch {
+      return notFound();
+    }
+    needReason(note);
+    for (const x of s.messageReports.filter((k) => k.messageId === m.id && k.status === "open")) {
+      x.status = action === "remove" ? "removed" : "dismissed";
+      x.note = note.trim();
+    }
+    if (action === "remove" && !m.hiddenAt) {
+      m.hiddenAt = new Date().toISOString();
+      m.hiddenReason = note.trim();
+    }
+    log(s, actor, {
+      action: `message.${action}`,
+      entityType: "message",
+      entityId: m.id,
+      targetEmail: null,
+      before: null,
+      after: { report: reportId },
+      reason: note.trim(),
+      institutionId: c.institutionId,
+    });
+  });
+
+// ---------------------------------------------------------------------------
+// Assignments (P7-01)
+
+type DemoAssignmentRow = DemoState["assignments"][number];
+
+const isParentOf = (s: DemoState, userId: string, learnerId: string) =>
+  s.learnerGuardians.some(
+    (lg) =>
+      lg.learnerId === learnerId &&
+      s.guardians.some(
+        (g) => g.id === lg.guardianId && g.userId === userId && g.status === "active",
+      ),
+  );
+
+/** assignment_targets_learner(): in a targeted class and takes the subject, or chosen by name. */
+function assignmentReaches(s: DemoState, a: DemoAssignmentRow, learnerId: string): boolean {
+  if (!isEnrolledAt(s, learnerId, a.institutionId)) return false;
+  const learner = s.learners.find((l) => l.id === learnerId);
+  return a.targets.some(
+    (t) =>
+      s.classMemberships.some(
+        (cm) => cm.classId === t.classId && cm.learnerId === learnerId && cm.endedOn === null,
+      ) &&
+      (t.learnerIds === null
+        ? Boolean(learner?.subjects.includes(a.subjectCode))
+        : t.learnerIds.includes(learnerId)),
+  );
+}
+
+function assignmentVisibleTo(s: DemoState, a: DemoAssignmentRow, learnerId: string): boolean {
+  return (
+    a.status === "published" &&
+    a.releaseAt <= new Date().toISOString() &&
+    s.schools.find((x) => x.id === a.institutionId)?.status === "active" &&
+    assignmentReaches(s, a, learnerId)
+  );
+}
+
+function teachesClassSubject(s: DemoState, userId: string, classId: string, subjectCode: string) {
+  return s.teaching.some((t) => {
+    const m = s.memberships.find((x) => x.id === t.membershipId);
+    return (
+      t.classId === classId &&
+      t.subjectCode === subjectCode &&
+      m?.userId === userId &&
+      m.status === "active" &&
+      isCurrentTeaching(t)
+    );
+  });
+}
+
+const canManageAssignment = (s: DemoState, userId: string, a: DemoAssignmentRow) =>
+  a.targets.length > 0 &&
+  a.targets.every((t) => teachesClassSubject(s, userId, t.classId, a.subjectCode));
+
+const subjectNameAt = (s: DemoState, institutionId: string, code: string) =>
+  visibleSubjects(s, institutionId).find((x) => x.code === code)?.name ?? code;
+
+const withBlocked = (files: DemoAssignmentRow["files"]) =>
+  files.map((f) => ({ ...f, blocked: false }));
+
+export const listTeacherAssignments = async (): Promise<TeacherAssignment[]> =>
+  read((s) => {
+    const u = me(s);
+    if (!isActive(u)) return [];
+    return s.assignments
+      .filter((a) => canManageAssignment(s, u.id, a))
+      .sort((a, b) => b.dueAt.localeCompare(a.dueAt))
+      .map((a) => ({
+        id: a.id,
+        institutionId: a.institutionId,
+        subjectCode: a.subjectCode,
+        subjectName: subjectNameAt(s, a.institutionId, a.subjectCode),
+        title: a.title,
+        instructions: a.instructions,
+        maxMarks: a.maxMarks,
+        releaseAt: a.releaseAt,
+        dueAt: a.dueAt,
+        status: a.status,
+        cancelledReason: a.cancelledReason,
+        targets: a.targets.map((t) => ({
+          classId: t.classId,
+          className: s.classes.find((c) => c.id === t.classId)?.name ?? "",
+          learnerIds: t.learnerIds ? [...t.learnerIds] : null,
+        })),
+        learnerCount: s.learners.filter((l) => assignmentReaches(s, a, l.id)).length,
+        files: withBlocked(a.files),
+      }));
+  });
+
+export const saveAssignment = async (
+  id: string | null,
+  form: AssignmentForm,
+  fileIds: string[],
+  publish: boolean,
+): Promise<string> =>
+  change((s) => {
+    const u = me(s);
+    const [institutionId = "", subjectCode = ""] = form.subjectKey.split("|");
+    const old = id ? s.assignments.find((a) => a.id === id) : undefined;
+    if (id && (!old || !canManageAssignment(s, u.id, old))) notFound();
+    if (old?.status === "cancelled") fail("LBRA3", "Cancelled assignments cannot change");
+    const released = old?.status === "published" && old.releaseAt <= new Date().toISOString();
+    const problem = Object.keys(validateAssignment(form, { publishing: publish && !released }))[0];
+    if (problem) {
+      const hint: Record<string, string> = { maxMarks: "max_marks", dueAt: "due_at" };
+      fail("LBRA1", "Invalid assignment", hint[problem] ?? problem);
+    }
+    for (const t of form.targets) {
+      if (!teachesClassSubject(s, u.id, t.classId, subjectCode)) {
+        fail("LBRA2", "You do not teach this subject to that class");
+      }
+    }
+    const known = [
+      ...(old?.files ?? []),
+      ...fileIds.flatMap((fileId) => {
+        const f = demoFiles.get(fileId);
+        return f && f.institutionId === institutionId
+          ? [{ id: fileId, path: f.path, name: f.name, type: f.type, size: f.size }]
+          : [];
+      }),
+    ];
+    const files = fileIds.flatMap((fileId) => known.find((f) => f.id === fileId) ?? []);
+    if (files.length !== fileIds.length) fail("LBRA1", "A file cannot be attached", "files");
+
+    const record: DemoAssignmentRow = {
+      id: old?.id ?? newId(s, "assignment"),
+      institutionId,
+      subjectCode,
+      title: form.title.trim(),
+      instructions: form.instructions,
+      maxMarks: form.maxMarks.trim() ? Number(form.maxMarks) : null,
+      releaseAt: released
+        ? old!.releaseAt
+        : ((form.releaseAt ? instantFromLocal(form.releaseAt) : null) ?? new Date().toISOString()),
+      dueAt: instantFromLocal(form.dueAt)!,
+      status: publish || old?.status === "published" ? "published" : "draft",
+      cancelledReason: null,
+      createdBy: old?.createdBy ?? u.id,
+      targets: form.targets.map((t) => ({
+        classId: t.classId,
+        learnerIds: t.learnerIds ? [...t.learnerIds] : null,
+      })),
+      files,
+    };
+    if (old) Object.assign(old, record);
+    else s.assignments.push(record);
+    log(
+      s,
+      { u, actorRole: "teacher" },
+      {
+        action: old ? "assignment.update" : "assignment.create",
+        entityType: "assignment",
+        entityId: record.id,
+        targetEmail: null,
+        before: null,
+        after: { subject: subjectCode, published: publish },
+        reason: null,
+        institutionId,
+      },
+    );
+    return record.id;
+  });
+
+export const cancelAssignment = async (id: string, reason: string): Promise<boolean> =>
+  change((s) => {
+    const u = me(s);
+    const a = s.assignments.find((x) => x.id === id) ?? notFound();
+    const admin = isPlatformAdmin(u) || schoolRoleOf(s, u, a.institutionId) === "school_admin";
+    if (!admin && !canManageAssignment(s, u.id, a)) notFound();
+    needReason(reason);
+    if (a.status === "cancelled") return false;
+    a.status = "cancelled";
+    a.cancelledReason = reason.trim();
+    log(
+      s,
+      { u, actorRole: admin ? "school_admin" : "teacher" },
+      {
+        action: "assignment.cancel",
+        entityType: "assignment",
+        entityId: a.id,
+        targetEmail: null,
+        before: null,
+        after: null,
+        reason: reason.trim(),
+        institutionId: a.institutionId,
+      },
+    );
+    return true;
+  });
+
+export const listMyAssignments = async (): Promise<LearnerAssignment[]> =>
+  read((s) => {
+    const u = me(s);
+    const learner = s.learners.find((l) => l.userId === u.id);
+    if (!isActive(u) || !learner) return [];
+    return s.assignments
+      .filter((a) => assignmentVisibleTo(s, a, learner.id))
+      .sort((a, b) => a.dueAt.localeCompare(b.dueAt))
+      .map((a) => ({
+        id: a.id,
+        institutionName: s.schools.find((x) => x.id === a.institutionId)?.name ?? "",
+        subjectName: subjectNameAt(s, a.institutionId, a.subjectCode),
+        title: a.title,
+        instructions: a.instructions,
+        maxMarks: a.maxMarks,
+        releaseAt: a.releaseAt,
+        dueAt: a.dueAt,
+        files: withBlocked(a.files),
+      }));
+  });
+
+// ---------------------------------------------------------------------------
+// Publishing and teacher notes (P5-04)
+
+/** learner_can_see_resource(): published to the learner's class now, for a subject they take. */
+function learnerCanSeeResource(s: DemoState, r: DemoResource, learnerId: string): boolean {
+  const learner = s.learners.find((l) => l.id === learnerId);
+  if (!learner || r.audience !== "learners" || r.archived) return false;
+  if (!learner.subjects.includes(r.subjectCode)) return false;
+  const enrolled = s.enrolments.some(
+    (e) =>
+      e.learnerId === learnerId && e.institutionId === r.institutionId && e.status === "active",
+  );
+  if (!enrolled) return false;
+  const now = Date.now();
+  return s.classMemberships
+    .filter(
+      (m) => m.learnerId === learnerId && m.institutionId === r.institutionId && m.endedOn === null,
+    )
+    .some((m) => {
+      const cls = s.classes.find((c) => c.id === m.classId);
+      if (cls?.gradeCode !== r.gradeCode) return false;
+      return s.resourcePublications.some(
+        (p) =>
+          p.resourceId === r.id &&
+          p.classId === m.classId &&
+          Date.parse(p.publishAt) <= now &&
+          (p.unpublishAt === null || Date.parse(p.unpublishAt) > now),
+      );
+    });
+}
+
+/** can_publish_to_class(): school admins, or a teacher of that subject in that class. */
+function canPublishToClass(s: DemoState, classId: string, subject: string): boolean {
+  const cls = s.classes.find((c) => c.id === classId);
+  if (!cls) return false;
+  const u = me(s);
+  const role = schoolRoleOf(s, u, cls.institutionId);
+  if (role === "school_admin") return true;
+  if (!role) return false;
+  const today = new Date().toISOString().slice(0, 10);
+  return s.teaching.some((a) => {
+    const m = s.memberships.find((x) => x.id === a.membershipId);
+    return (
+      a.classId === classId &&
+      a.subjectCode === subject &&
+      m?.userId === u.id &&
+      m.status === "active" &&
+      (a.endsOn === null || a.endsOn >= today)
+    );
+  });
+}
+
+function staffResource(s: DemoState, resourceId: string) {
+  const r = s.resources.find((x) => x.id === resourceId) ?? notFound();
+  const u = me(s);
+  const role = schoolRoleOf(s, u, r.institutionId);
+  if (!role) notFound();
+  return { r, u, admin: role === "school_admin" };
+}
+
+export const listPublishing = async (resourceId: string): Promise<ClassPublication[]> =>
+  read((s) => {
+    const { r } = staffResource(s, resourceId);
+    const currentYear = s.years.find((y) => y.institutionId === r.institutionId && y.isCurrent);
+    return s.classes
+      .filter((c) => c.institutionId === r.institutionId && c.gradeCode === r.gradeCode)
+      .flatMap((c) => {
+        const p = s.resourcePublications.find((x) => x.resourceId === r.id && x.classId === c.id);
+        const canChange = canPublishToClass(s, c.id, r.subjectCode);
+        const offer = c.status === "active" && c.academicYearId === currentYear?.id && canChange;
+        if (!p && !offer) return [];
+        return [
+          {
+            classId: c.id,
+            className: c.name,
+            publishAt: p?.publishAt ?? null,
+            unpublishAt: p?.unpublishAt ?? null,
+            canChange,
+          },
+        ];
+      })
+      .sort((a, b) => a.className.localeCompare(b.className));
+  });
+
+export const listPublicationSummary = async (
+  institutionId: string,
+): Promise<PublicationSummary[]> =>
+  read((s) => {
+    requireStaff(s, institutionId);
+    const now = Date.now();
+    const names = (ids: string[]) =>
+      ids
+        .map((id) => s.classes.find((c) => c.id === id)?.name ?? "")
+        .filter(Boolean)
+        .sort();
+    return s.resources
+      .filter((r) => r.institutionId === institutionId)
+      .map((r) => {
+        const pubs = s.resourcePublications.filter((p) => p.resourceId === r.id);
+        return {
+          resourceId: r.id,
+          liveClasses: names(
+            pubs
+              .filter(
+                (p) =>
+                  Date.parse(p.publishAt) <= now &&
+                  (p.unpublishAt === null || Date.parse(p.unpublishAt) > now),
+              )
+              .map((p) => p.classId),
+          ),
+          scheduledClasses: names(
+            pubs.filter((p) => Date.parse(p.publishAt) > now).map((p) => p.classId),
+          ),
+          hasNotes: Boolean(r.notes),
+        };
+      });
+  });
+
+export const publishResource = async (
+  resourceId: string,
+  classIds: string[],
+  from: string | null,
+  until: string | null,
+): Promise<number> =>
+  change((s) => {
+    const { r, u, admin } = staffResource(s, resourceId);
+    if (r.audience !== "learners" || r.archived) fail("LBRP3", "This resource can't be published");
+    const now = Date.now();
+    const start = from ? Date.parse(from) : now;
+    if (start > now + 366 * 86_400_000) fail("LBRP1", "Too far ahead", "publish_at");
+    if (until && Date.parse(until) <= Math.max(start, now)) {
+      fail("LBRP1", "End must be after the start", "unpublish_at");
+    }
+    const ids = [...new Set(classIds)];
+    if (ids.length === 0) fail("LBRP2", "Choose a class", "classes");
+    for (const classId of ids) {
+      const cls = s.classes.find((c) => c.id === classId);
+      if (
+        !cls ||
+        cls.institutionId !== r.institutionId ||
+        cls.gradeCode !== r.gradeCode ||
+        cls.status !== "active" ||
+        !canPublishToClass(s, classId, r.subjectCode)
+      ) {
+        fail("LBRP2", "You can't publish to that class", "classes");
+      }
+    }
+    for (const classId of ids) {
+      s.resourcePublications = s.resourcePublications.filter(
+        (p) => !(p.resourceId === r.id && p.classId === classId),
+      );
+      s.resourcePublications.push({
+        resourceId: r.id,
+        classId,
+        publishAt: new Date(start).toISOString(),
+        unpublishAt: until,
+      });
+    }
+    log(
+      s,
+      { u, actorRole: admin ? "school_admin" : "teacher" },
+      {
+        action: "resource.publish",
+        entityType: "resource",
+        entityId: r.id,
+        targetEmail: null,
+        before: null,
+        after: { classes: ids.length, until },
+        reason: null,
+        institutionId: r.institutionId,
+      },
+    );
+    return ids.length;
+  });
+
+export const unpublishResource = async (resourceId: string, classId: string): Promise<boolean> =>
+  change((s) => {
+    const { r, u, admin } = staffResource(s, resourceId);
+    if (!canPublishToClass(s, classId, r.subjectCode)) notFound();
+    const p = s.resourcePublications.find((x) => x.resourceId === r.id && x.classId === classId);
+    const now = Date.now();
+    if (!p || (p.unpublishAt !== null && Date.parse(p.unpublishAt) <= now)) return false;
+    if (Date.parse(p.publishAt) > now) {
+      s.resourcePublications = s.resourcePublications.filter((x) => x !== p);
+    } else {
+      p.unpublishAt = new Date(now).toISOString();
+    }
+    log(
+      s,
+      { u, actorRole: admin ? "school_admin" : "teacher" },
+      {
+        action: "resource.unpublish",
+        entityType: "resource",
+        entityId: r.id,
+        targetEmail: null,
+        before: null,
+        after: null,
+        reason: null,
+        institutionId: r.institutionId,
+      },
+    );
+    return true;
+  });
+
+export const getResourceNotes = async (resourceId: string): Promise<string> =>
+  read((s) => {
+    const r = s.resources.find((x) => x.id === resourceId);
+    if (!r) return "";
+    const u = me(s);
+    const learner = s.learners.find((l) => l.userId === u.id);
+    const allowed =
+      Boolean(schoolRoleOf(s, u, r.institutionId)) ||
+      (learner !== undefined && isActive(u) && learnerCanSeeResource(s, r, learner.id));
+    return allowed ? (r.notes ?? "") : "";
+  });
+
+export const setResourceNotes = async (resourceId: string, notes: string): Promise<void> =>
+  change((s) => {
+    const { r, u, admin } = staffResource(s, resourceId);
+    if (!(admin || r.ownerUserId === u.id)) notFound();
+    const clean = notes.trim();
+    if (clean.length > 20_000) fail("LBRR1", "Notes too long", "notes");
+    if (clean) r.notes = clean;
+    else delete r.notes;
+    r.updatedAt = new Date().toISOString();
+  });

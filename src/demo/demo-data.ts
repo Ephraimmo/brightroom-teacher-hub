@@ -30,6 +30,13 @@ import {
   type DemoLessonCancellation,
   type DemoSlot,
 } from "./demo-timetable-data";
+import {
+  demoMessaging,
+  type DemoAnnouncement,
+  type DemoConversation,
+  type DemoMessage,
+  type DemoMessageReport,
+} from "./demo-messaging-data";
 
 export type DemoRole = Extract<
   PlatformRole,
@@ -221,6 +228,13 @@ export interface DemoClassMembership {
   endedReason: string | null;
 }
 
+export interface DemoResourcePublication {
+  resourceId: string;
+  classId: string;
+  publishAt: string;
+  unpublishAt: string | null;
+}
+
 export interface DemoResourceFolder {
   id: string;
   institutionId: string;
@@ -245,6 +259,8 @@ export interface DemoResource {
   ownerUserId: string | null;
   archived: boolean;
   updatedAt: string;
+  /** P5-04: notes written in the app. */
+  notes?: string;
   /** P5-02: the attached file. Sample files open a generated PDF in the demo. */
   file?: { id: string; path: string; name: string; type: string; size: number };
 }
@@ -262,8 +278,24 @@ export interface DemoTeaching {
   endedReason: string | null;
 }
 
+export interface DemoAssignment {
+  id: string;
+  institutionId: string;
+  subjectCode: string;
+  title: string;
+  instructions: string;
+  maxMarks: number | null;
+  releaseAt: string;
+  dueAt: string;
+  status: "draft" | "published" | "cancelled";
+  cancelledReason: string | null;
+  createdBy: string;
+  targets: { classId: string; learnerIds: string[] | null }[];
+  files: { id: string; path: string; name: string; type: string; size: number }[];
+}
+
 export interface DemoState {
-  version: 11;
+  version: 16;
   users: DemoUser[];
   schools: DemoSchool[];
   memberships: DemoMembership[];
@@ -300,6 +332,16 @@ export interface DemoState {
   timetableSlots: DemoSlot[];
   lessonCancellations: DemoLessonCancellation[];
   calendarEvents: DemoCalendarEvent[];
+  /** P7-05: class announcements, teacher-parent/learner conversations and reports. */
+  announcements: DemoAnnouncement[];
+  conversations: DemoConversation[];
+  messages: DemoMessage[];
+  conversationReads: { conversationId: string; userId: string; lastReadAt: string }[];
+  messageReports: DemoMessageReport[];
+  /** P7-01: assignments teachers set. */
+  assignments: DemoAssignment[];
+  /** P5-04: which classes see which resource, and when. */
+  resourcePublications: DemoResourcePublication[];
   nextId: number;
 }
 
@@ -460,7 +502,7 @@ const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).t
 export function createDemoSeed(): DemoState {
   auditId = 0;
   return {
-    version: 11,
+    version: 16,
     users: [
       user(PLATFORM, "Thandi Nkosi", "thandi.nkosi", ["platform_admin"], { mfaFactors: 1 }),
       user(HEAD, "Lerato Mokoena", "lerato.mokoena", [], {
@@ -742,6 +784,9 @@ export function createDemoSeed(): DemoState {
     ...demoNotifications(),
     ...demoResources(),
     ...demoTimetable(),
+    ...demoMessaging(),
+    assignments: demoAssignments(),
+    resourcePublications: demoPublications(),
     nextId: 100,
   };
 }
@@ -959,6 +1004,60 @@ function demoClasses() {
   };
 }
 
+/** Amina's sample assignments (P7-01), dated around today. */
+function demoAssignments(): DemoAssignment[] {
+  const task = (
+    id: string,
+    classId: string,
+    title: string,
+    instructions: string,
+    release: number,
+    due: number,
+    status: DemoAssignment["status"] = "published",
+  ): DemoAssignment => ({
+    id,
+    institutionId: GREENRIDGE,
+    subjectCode: "MATH",
+    title,
+    instructions,
+    maxMarks: 20,
+    releaseAt: daysFromNow(release),
+    dueAt: daysFromNow(due),
+    status,
+    cancelledReason: null,
+    createdBy: TEACHER,
+    targets: [{ classId, learnerIds: null }],
+    files: [],
+  });
+  return [
+    task(
+      "demo-assignment-1",
+      "demo-class-9a",
+      "Linear equations worksheet",
+      "Solve questions 1 to 10. Show your working.",
+      -2,
+      5,
+    ),
+    task(
+      "demo-assignment-2",
+      "demo-class-8a",
+      "Fractions practice",
+      "Complete the practice page.",
+      -12,
+      -3,
+    ),
+    task(
+      "demo-assignment-3",
+      "demo-class-9a",
+      "Graphs investigation",
+      "Plot the three functions and compare them.",
+      3,
+      12,
+      "draft",
+    ),
+  ];
+}
+
 /** Greenridge's teaching assignments (P3-10). */
 function demoTeaching(): DemoTeaching[] {
   const t = (
@@ -1127,6 +1226,7 @@ function demoResources(): Pick<DemoState, "resources" | "resourceFolders"> {
     ],
     resources: [
       r("demo-resource-1", "Algebraic expressions: lesson notes", {
+        notes: "Expand brackets first, then collect like terms.\n\nExample: 3(x + 2) = 3x + 6.",
         file: {
           id: "demo-file-1",
           path: "demo/greenridge/algebra-notes.pdf",
@@ -1183,4 +1283,21 @@ function demoResources(): Pick<DemoState, "resources" | "resourceFolders"> {
       }),
     ],
   };
+}
+
+/** Greenridge's published material (P5-04): Ayanda's class, 9A, sees these. */
+function demoPublications(): DemoResourcePublication[] {
+  const live = (resourceId: string, classId: string): DemoResourcePublication => ({
+    resourceId,
+    classId,
+    publishAt: "2026-11-20T06:00:00Z",
+    unpublishAt: null,
+  });
+  return [
+    live("demo-resource-1", "demo-class-9a"),
+    live("demo-resource-1", "demo-class-9b"),
+    live("demo-resource-2", "demo-class-9a"),
+    live("demo-resource-5", "demo-class-9a"),
+    live("demo-resource-4", "demo-class-8a"),
+  ];
 }

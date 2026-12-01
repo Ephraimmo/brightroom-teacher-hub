@@ -3297,6 +3297,145 @@ form.workspace-panel.resource-search {
   color: var(--destructive, #b42318);
 }
 
+/* Publishing and notes (P5-04) */
+.publish-dialog,
+.notes-dialog {
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.publish-form {
+  display: grid;
+  gap: 12px;
+}
+
+.publish-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.publish-form legend {
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.publish-form ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.publish-form li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.publish-form li label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 70px;
+}
+
+.publish-form li input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+}
+
+.publish-dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.notes-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Document viewer (P5-03) */
+.document-viewer {
+  display: flex;
+  flex-direction: column;
+  width: min(96vw, 960px);
+  max-width: 96vw;
+  height: 92vh;
+  height: 92dvh;
+  gap: 10px;
+  padding: 16px;
+}
+
+.document-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.document-pages,
+.document-zoom {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.document-page-input input {
+  width: 56px;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--foreground);
+  background: var(--background);
+  text-align: center;
+}
+
+.document-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--muted);
+  text-align: center;
+}
+
+.document-stage canvas {
+  display: block;
+  margin: 0 auto;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.2);
+}
+
+.document-stage img {
+  display: block;
+  max-width: none;
+  margin: 0 auto;
+}
+
+.document-download {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 14px;
+}
+
+.document-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
 @media (max-width: 880px) {
   .resource-toolbar,
   .resource-form {
@@ -3946,4 +4085,12 @@ form.workspace-panel.resource-search {
 .calendar-list small {
   color: var(--muted-foreground);
   font-size: 11px;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Assignments (P7-01)                                                       */
+
+.assignment-target > ul {
+  flex-basis: 100%;
+  padding-left: 24px;
 }
