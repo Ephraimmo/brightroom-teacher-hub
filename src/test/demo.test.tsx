@@ -396,6 +396,19 @@ describe("demo parent dashboard (P4-05)", () => {
   });
 });
 
+describe("demo teacher dashboard (P4-03)", () => {
+  it("alerts cover only the teacher's own classes", async () => {
+    startDemo("school_admin");
+    await store.assignToClass(GREENRIDGE, ["demo-learner-3"], null, "Testing");
+    startDemo("teacher");
+    const alerts = await store.myTeachingAlerts(14);
+    expect(alerts.some((a) => a.kind === "left" && a.learnerName.startsWith("TJ"))).toBe(true);
+    expect(alerts.every((a) => ["8A", "9A", "9B"].includes(a.className))).toBe(true);
+    startDemo("parent");
+    expect(await store.myTeachingAlerts(14)).toEqual([]);
+  });
+});
+
 describe("demo data is kept for the tab and can be reset", () => {
   it("survives a reload and resets", async () => {
     startDemo("school_admin");

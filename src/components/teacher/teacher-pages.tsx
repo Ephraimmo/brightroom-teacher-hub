@@ -24,6 +24,7 @@ import {
   teacherSampleLessons,
   teacherSampleResources,
 } from "@/domain/teacher-sample-data";
+import { TeacherDashboard } from "@/components/teacher/teacher-dashboard";
 import { TeacherMyClasses } from "@/components/teacher/teacher-my-classes";
 import { TeacherWorkspace } from "@/components/teacher/teacher-workspace";
 
@@ -219,11 +220,11 @@ function AttendanceChart() {
 }
 
 export function TeacherOverview() {
-  const [search, setSearch] = useState("");
   return (
     <TeacherWorkspace
       title="Your teaching day"
-      description="A clear view of classes, learner progress, and work that needs your attention."
+      description="Today's lessons, your classes and what's changed with your learners."
+      sample={false}
       actions={
         <Button variant="outline" asChild>
           <Link to="/teach/timetable">
@@ -232,95 +233,7 @@ export function TeacherOverview() {
         </Button>
       }
     >
-      <section className="metrics-grid" aria-label="Teaching summary">
-        {statCards.map((stat) => (
-          <StatCard key={stat.label} {...stat} />
-        ))}
-      </section>
-
-      <div className="overview-grid">
-        <section className="workspace-panel">
-          <div className="section-heading">
-            <div>
-              <p className="section-eyebrow">MONDAY · 23 NOVEMBER</p>
-              <h2>Today’s lessons</h2>
-            </div>
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/teach/timetable">
-                Full week <ArrowRight aria-hidden="true" />
-              </Link>
-            </Button>
-          </div>
-          <SearchField value={search} onChange={setSearch} label="Search lessons" />
-          <LessonRows query={search} day="Mon" />
-        </section>
-
-        <section className="workspace-panel attention-panel">
-          <div className="section-heading">
-            <div>
-              <p className="section-eyebrow">STUDENT WORK</p>
-              <h2>Needs your attention</h2>
-            </div>
-            <span className="count-badge">12</span>
-          </div>
-          <p className="panel-intro">A few quick reviews will keep your classes moving.</p>
-          <AssignmentRows filter="marking" />
-          <Button variant="outline" className="panel-footer-action" asChild>
-            <Link to="/teach/homework">
-              Review homework <ArrowRight aria-hidden="true" />
-            </Link>
-          </Button>
-        </section>
-
-        <section className="workspace-panel attendance-panel">
-          <div className="section-heading">
-            <div>
-              <p className="section-eyebrow">THIS WEEK</p>
-              <h2>Class attendance</h2>
-            </div>
-            <span className="trend-label">
-              <ArrowUpRight aria-hidden="true" /> 2.4%
-            </span>
-          </div>
-          <div className="attendance-summary">
-            <strong>94%</strong>
-            <span>average across your classes</span>
-          </div>
-          <AttendanceChart />
-        </section>
-
-        <section className="workspace-panel classes-panel">
-          <div className="section-heading">
-            <div>
-              <p className="section-eyebrow">YOUR GROUPS</p>
-              <h2>Class overview</h2>
-            </div>
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/teach/classes">
-                All classes <ArrowRight aria-hidden="true" />
-              </Link>
-            </Button>
-          </div>
-          <div className="compact-class-list">
-            {teacherSampleClasses.slice(0, 3).map((group) => (
-              <div className="compact-class-row" key={group.id}>
-                <span className={`subject-mark subject-mark--${group.accent}`}>
-                  <BookOpen aria-hidden="true" />
-                </span>
-                <span className="compact-class-copy">
-                  <strong>
-                    {group.grade} · {group.subject}
-                  </strong>
-                  <small>
-                    {group.learners} learners · {group.room}
-                  </small>
-                </span>
-                <span className="compact-attendance">{group.attendance}%</span>
-              </div>
-            ))}
-          </div>
-        </section>
-      </div>
+      <TeacherDashboard />
     </TeacherWorkspace>
   );
 }
