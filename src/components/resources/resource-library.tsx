@@ -9,10 +9,14 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/design/states
 import { StatusPill } from "@/components/design/status-pill";
 import { SchoolSwitcher } from "@/components/school/school-switcher";
 import { useCurrentSchool } from "@/components/school/use-current-school";
+
+import { FileButton } from "./file-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { auditWhen } from "@/domain/audit";
+import { ALLOWED_FILES_TEXT, FILE_ACCEPT, uploadErrorMessage } from "@/domain/files";
+import { checkFile, FileCheckError, setResourceFile, uploadLearningFile } from "@/lib/files";
 import {
   AUDIENCE_LABELS,
   AUDIENCE_TONES,
@@ -324,6 +328,7 @@ function ResourceLibrary({ institutionId }: { institutionId: string }) {
                   <StatusPill tone={AUDIENCE_TONES[r.audience]}>
                     {AUDIENCE_LABELS[r.audience]}
                   </StatusPill>
+                  {r.file ? <FileButton file={r.file} /> : null}
                   {r.linkUrl ? (
                     <a
                       className="dashboard-link"
@@ -426,17 +431,57 @@ function ResourceEditor({
   );
   const [errors, setErrors] = useState<ResourceErrors>({});
   const [message, setMessage] = useState<string | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [removeFile, setRemoveFile] = useState(false);
 
   const save = useMutation({
-    mutationFn: () => saveResource(institutionId, resource?.id ?? null, form),
+    mutationFn: async () => {
+      const id = await saveResource(institutionId, resource?.id ?? null, form);
+      // The resource is saved first, so a failed upload never loses the details.
+      try {
+        if (file) {
+          const uploaded = await uploadLearningFile(institutionId, file);
+          await setResourceFile(id, uploaded.id);
+        } else if (removeFile && resource?.file) {
+          await setResourceFile(id, null);
+        }
+      } catch (error) {
+        throw Object.assign(new Error("file"), { fileStep: true, cause: error });
+      }
+      return id;
+    },
     onSuccess: () => onDone(resource ? "Changes saved." : `${form.title.trim()} added.`),
     onError: (error) => {
+      const fileStep = (error as { fileStep?: boolean; cause?: unknown }).fileStep;
+      if (fileStep) {
+        const cause = (error as { cause?: unknown }).cause;
+        onDone(
+          `The details were saved, but the file wasn't attached: ${
+            cause instanceof FileCheckError ? cause.message : uploadErrorMessage(cause)
+          }`,
+        );
+        return;
+      }
       const problem = resourceProblem(error);
       if ("field" in problem)
         setErrors({ [problem.field]: RESOURCE_FIELD_MESSAGES[problem.field] });
       else setMessage(problem.message);
     },
   });
+
+  async function chooseFile(chosen: File | null) {
+    setFile(null);
+    setFileError(null);
+    if (!chosen) return;
+    try {
+      await checkFile(chosen);
+      setFile(chosen);
+      setRemoveFile(false);
+    } catch (error) {
+      setFileError(error instanceof FileCheckError ? error.message : uploadErrorMessage(error));
+    }
+  }
 
   // The grade and subject being edited stays choosable even if no longer taught.
   const options = [...targets];
@@ -529,7 +574,7 @@ function ResourceEditor({
           id="resource-link"
           label="Link"
           error={errors.link_url}
-          hint="A web address for the material. Uploading files comes in a later update."
+          hint="A web address for the material, if it's online."
         >
           <Input
             type="url"
@@ -539,6 +584,33 @@ function ResourceEditor({
             onChange={(e) => set("linkUrl", e.currentTarget.value)}
           />
         </FormField>
+        <FormField
+          id="resource-file"
+          label="File"
+          error={fileError}
+          hint={
+            resource?.file && !removeFile && !file
+              ? `Attached: ${resource.file.name}. Choose another file to replace it.`
+              : `${ALLOWED_FILES_TEXT}. Files are private to your school and its learners.`
+          }
+        >
+          <input
+            type="file"
+            className="file-input"
+            accept={FILE_ACCEPT}
+            onChange={(e) => void chooseFile(e.currentTarget.files?.[0] ?? null)}
+          />
+        </FormField>
+        {resource?.file && !file ? (
+          <label className="resource-archived-toggle">
+            <input
+              type="checkbox"
+              checked={removeFile}
+              onChange={(e) => setRemoveFile(e.currentTarget.checked)}
+            />
+            Remove the attached file
+          </label>
+        ) : null}
         <FormField id="resource-folder-choice" label="Folder" error={errors.folder}>
           <select
             className="native-select"

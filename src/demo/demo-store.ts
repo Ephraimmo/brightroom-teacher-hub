@@ -61,6 +61,7 @@ import type { MySubject, OfferedSubject } from "@/lib/subjects";
 import type { ClassTeaching, MyTeaching, TaughtLearner, TeachingRole } from "@/lib/teaching";
 import type { LearnerProfile, ProfileView } from "@/lib/learner-profile";
 import type { FamilyChild } from "@/domain/family-dashboard";
+import type { TeachingAlert } from "@/lib/teacher-dashboard";
 import type { ClassForm } from "@/domain/classes";
 import type { MyProfile } from "@/lib/profile-service";
 import type { SchoolDetailsForm, SchoolSettings, GradeLevel } from "@/lib/school-settings";
@@ -4123,6 +4124,7 @@ export const listSchoolResources = async (
         canEdit: admin || r.ownerUserId === u.id,
         archived: r.archived,
         updatedAt: r.updatedAt,
+        file: r.file ? { ...r.file, blocked: false } : null,
       }));
   });
 
@@ -4305,6 +4307,7 @@ export const listMyResources = async (query: string): Promise<MyResource[]> =>
             institutionName: school.name,
             ownerName: resourceOwnerName(s, r.ownerUserId, "Your teacher"),
             updatedAt: r.updatedAt,
+            file: r.file ? { ...r.file, blocked: false } : null,
           }));
       })
       .sort(
@@ -4887,3 +4890,186 @@ export const deleteCalendarEvent = async (eventId: string): Promise<void> =>
       institutionId: e.institutionId,
     });
   });
+
+// ---------------------------------------------------------------------------
+// The teacher dashboard (P4-03)
+
+/** my_teaching_alerts(): only the signed-in teacher's current classes. */
+export const myTeachingAlerts = async (days: number): Promise<TeachingAlert[]> =>
+  read((s) => {
+    const u = me(s);
+    if (!isActive(u)) return [];
+    const since = new Date(Date.now() - Math.max(days, 1) * 86_400_000).toISOString().slice(0, 10);
+    const mine = s.teaching.filter((a) => {
+      const m = s.memberships.find((x) => x.id === a.membershipId);
+      return m?.userId === u.id && m.status === "active" && isCurrentTeaching(a);
+    });
+    const classIds = [...new Set(mine.map((a) => a.classId))];
+    const learnerOf = (id: string) => s.learners.find((l) => l.id === id);
+    const base = (m: { learnerId: string; classId: string }) => {
+      const l = learnerOf(m.learnerId)!;
+      return {
+        learnerId: l.id,
+        learnerName: `${l.preferredName ?? l.firstName} ${l.lastName}`,
+        learnerNumber: l.learnerNumber,
+        classId: m.classId,
+        className: s.classes.find((c) => c.id === m.classId)?.name ?? "",
+      };
+    };
+    const members = s.classMemberships.filter(
+      (m) => classIds.includes(m.classId) && learnerOf(m.learnerId),
+    );
+    const alerts: TeachingAlert[] = [
+      ...members
+        .filter((m) => m.endedOn === null && m.startedOn >= since)
+        .map((m) => ({
+          kind: "joined" as const,
+          onDate: m.startedOn,
+          subjectName: null,
+          ...base(m),
+        })),
+      ...members
+        .filter((m) => m.endedOn !== null && m.endedOn >= since)
+        .map((m) => ({ kind: "left" as const, onDate: m.endedOn, subjectName: null, ...base(m) })),
+      ...mine.flatMap((a) =>
+        members
+          .filter((m) => m.classId === a.classId && m.endedOn === null)
+          .filter((m) => !learnerOf(m.learnerId)!.subjects.includes(a.subjectCode))
+          .map((m) => ({
+            kind: "missing_subject" as const,
+            onDate: null,
+            subjectName:
+              visibleSubjects(s, a.institutionId).find((x) => x.code === a.subjectCode)?.name ??
+              a.subjectCode,
+            ...base(m),
+          })),
+      ),
+    ];
+    return alerts.sort(
+      (a, b) =>
+        (b.onDate ?? "").localeCompare(a.onDate ?? "") ||
+        a.className.localeCompare(b.className) ||
+        a.learnerName.localeCompare(b.learnerName),
+    );
+  });
+
+// ---------------------------------------------------------------------------
+// Learning files (P5-02)
+//
+// Uploaded demo files stay in this tab's memory (object URLs), so they open
+// until the page reloads. Sample files open a small generated PDF.
+
+const demoFiles = new Map<
+  string,
+  {
+    institutionId: string;
+    uploadedBy: string;
+    path: string;
+    name: string;
+    type: string;
+    size: number;
+    url: string;
+  }
+>();
+
+/** begin_file_upload + upload + finish_file_upload, after the same checks. */
+export const uploadLearningFile = async (
+  institutionId: string,
+  file: Blob,
+  name: string,
+  type: string,
+): Promise<{ id: string; name: string; type: string; size: number }> =>
+  change((s) => {
+    const { u } = requireStaff(s, institutionId);
+    const id = newId(s, "file");
+    const path = `${institutionId}/${id}/${name}`;
+    demoFiles.set(id, {
+      institutionId,
+      uploadedBy: u.id,
+      path,
+      name,
+      type,
+      size: file.size,
+      url: URL.createObjectURL(file),
+    });
+    return { id, name, type, size: file.size };
+  });
+
+/** set_resource_file(): the owner or a school admin attaches a file they may use. */
+export const setResourceFile = async (resourceId: string, fileId: string | null): Promise<void> =>
+  change((s) => {
+    const r = s.resources.find((x) => x.id === resourceId) ?? notFound();
+    const u = me(s);
+    const role = schoolRoleOf(s, u, r.institutionId);
+    if (!(role === "school_admin" || (role && r.ownerUserId === u.id))) notFound();
+    if (fileId === null) {
+      delete r.file;
+    } else {
+      const f = demoFiles.get(fileId);
+      if (
+        !f ||
+        f.institutionId !== r.institutionId ||
+        !(role === "school_admin" || f.uploadedBy === u.id)
+      ) {
+        fail("LBRF5", "That file can't be attached");
+      }
+      r.file = { id: fileId, path: f.path, name: f.name, type: f.type, size: f.size };
+    }
+    r.updatedAt = new Date().toISOString();
+  });
+
+/** A link to open a file, if the demo person may see it (like the storage policy). */
+export const learningFileLink = async (path: string): Promise<string> =>
+  read((s) => {
+    const attachedTo = s.resources.filter((x) => x.file?.path === path);
+    const r = attachedTo[0];
+    const u = me(s);
+    const uploaded = [...demoFiles.values()].find((f) => f.path === path);
+    const institutionId = r?.institutionId ?? uploaded?.institutionId;
+    const staff = institutionId ? Boolean(schoolRoleOf(s, u, institutionId)) : false;
+    const learner = s.learners.find((l) => l.userId === u.id);
+    const learnerMay =
+      learner !== undefined &&
+      attachedTo.some(
+        (x) =>
+          x.audience === "learners" &&
+          !x.archived &&
+          x.gradeCode === learner.gradeCode &&
+          learner.subjects.includes(x.subjectCode) &&
+          s.enrolments.some(
+            (e) =>
+              e.learnerId === learner.id &&
+              e.institutionId === x.institutionId &&
+              e.status === "active",
+          ),
+      );
+    if (!isActive(u) || !(staff || learnerMay)) fail("42501", "permission denied");
+    if (uploaded) return uploaded.url;
+    return URL.createObjectURL(
+      new Blob([samplePdf(r?.title ?? "Sample file")], { type: "application/pdf" }),
+    );
+  });
+
+/** A one-page PDF saying this is demo material. */
+function samplePdf(title: string): string {
+  const text = `LearnBridge demo: ${title.replace(/[()\\]/g, "")}`;
+  const stream = `BT /F1 18 Tf 72 720 Td (${text}) Tj ET`;
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  objects.forEach((body, i) => {
+    offsets.push(pdf.length);
+    pdf += `${i + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  pdf += offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("");
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return pdf;
+}

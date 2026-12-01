@@ -52,6 +52,7 @@ const SUPABASE_STUBS = `
     bucket_id text REFERENCES storage.buckets(id),
     name text NOT NULL,
     owner uuid,
+    metadata jsonb,
     UNIQUE (bucket_id, name)
   );
   ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
@@ -91,11 +92,14 @@ export const PENDING_IN_ORDER = [
   "db/pending/P3-11-learner-profiles.sql",
   "db/pending/P4-01-platform-dashboard.sql",
   "db/pending/P4-02-school-dashboard.sql",
+  "db/pending/P4-03-teacher-dashboard.sql",
   "db/pending/P4-04-learner-dashboard.sql",
   "db/pending/P4-05-parent-dashboard.sql",
   "db/pending/P4-06-timetable.sql",
   "db/pending/P4-07-notifications.sql",
   "db/pending/P5-01-resource-library.sql",
+  "db/pending/P5-02-file-storage.sql",
+  "db/pending/P7-05-messaging.sql",
 ];
 
 /** Every pending file up to and including `file`. */

@@ -3277,6 +3277,26 @@ form.workspace-panel.resource-search {
   gap: 8px;
 }
 
+/* Learning files (P5-02) */
+.file-input {
+  width: 100%;
+  padding: 8px;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.file-button {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.file-blocked {
+  color: var(--destructive, #b42318);
+}
+
 @media (max-width: 880px) {
   .resource-toolbar,
   .resource-form {

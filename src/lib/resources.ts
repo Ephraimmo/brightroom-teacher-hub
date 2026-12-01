@@ -38,6 +38,16 @@ export interface SchoolResource {
   canEdit: boolean;
   archived: boolean;
   updatedAt: string;
+  /** The attached file (P5-02), if any. `blocked` means a scan found a problem. */
+  file: ResourceFile | null;
+}
+
+export interface ResourceFile {
+  path: string;
+  name: string;
+  type: string;
+  size: number;
+  blocked: boolean;
 }
 
 export interface ResourceFolder {
@@ -61,6 +71,7 @@ export interface MyResource {
   institutionName: string;
   ownerName: string;
   updatedAt: string;
+  file: ResourceFile | null;
 }
 
 export interface ResourceFilter {
@@ -73,6 +84,19 @@ export interface ResourceFilter {
 
 type Row = Record<string, unknown>;
 const str = (v: unknown) => (v === null || v === undefined ? null : String(v));
+
+/** The file columns added by P5-02 (absent before that update is applied). */
+function fileOf(r: Row): ResourceFile | null {
+  const path = str(r["file_path"]);
+  if (!path) return null;
+  return {
+    path,
+    name: String(r["file_name"] ?? "file"),
+    type: String(r["file_type"] ?? ""),
+    size: Number(r["file_size"] ?? 0),
+    blocked: r["file_blocked"] === true,
+  };
+}
 
 export async function listSchoolResources(
   institutionId: string,
@@ -107,6 +131,7 @@ export async function listSchoolResources(
     canEdit: r["can_edit"] === true,
     archived: r["archived"] === true,
     updatedAt: String(r["updated_at"]),
+    file: fileOf(r),
   }));
 }
 
@@ -206,5 +231,6 @@ export async function listMyResources(query: string): Promise<MyResource[]> {
     institutionName: String(r["institution_name"]),
     ownerName: String(r["owner_name"]),
     updatedAt: String(r["updated_at"]),
+    file: fileOf(r),
   }));
 }

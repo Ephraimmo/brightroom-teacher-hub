@@ -245,6 +245,8 @@ export interface DemoResource {
   ownerUserId: string | null;
   archived: boolean;
   updatedAt: string;
+  /** P5-02: the attached file. Sample files open a generated PDF in the demo. */
+  file?: { id: string; path: string; name: string; type: string; size: number };
 }
 
 export interface DemoTeaching {
@@ -1125,6 +1127,13 @@ function demoResources(): Pick<DemoState, "resources" | "resourceFolders"> {
     ],
     resources: [
       r("demo-resource-1", "Algebraic expressions: lesson notes", {
+        file: {
+          id: "demo-file-1",
+          path: "demo/greenridge/algebra-notes.pdf",
+          name: "Algebra notes.pdf",
+          type: "application/pdf",
+          size: 48_213,
+        },
         gradeCode: "G09",
         subjectCode: "MATH",
         folderId: "demo-folder-g9-maths",

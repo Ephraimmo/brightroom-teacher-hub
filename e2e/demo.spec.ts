@@ -217,6 +217,34 @@ test("a teacher adds a resource that their learners can then see", async ({ page
   await expect(page.getByText("Algebra worksheet memo")).toHaveCount(0);
 });
 
+test("a teacher attaches a PDF, and a renamed program is refused", async ({ page }) => {
+  await exploreAs(page, "Teacher");
+  await page.goto("/teach/resources");
+  const item = page.getByRole("listitem", { name: "Algebra practice worksheet" });
+  await item.getByRole("button", { name: /Edit/ }).click();
+  const editor = page.getByRole("region", { name: /Edit Algebra practice worksheet/ });
+
+  await editor.getByLabel("File").setInputFiles({
+    name: "notes.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("MZ this is not a PDF"),
+  });
+  await expect(editor.getByText(/contents don't match its type/)).toBeVisible();
+
+  await editor.getByLabel("File").setInputFiles({
+    name: "Practice answers.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4\n%%EOF\n"),
+  });
+  await editor.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Changes saved.")).toBeVisible();
+  await expect(
+    page.getByRole("listitem", { name: "Algebra practice worksheet" }).getByRole("button", {
+      name: /Open file/,
+    }),
+  ).toBeVisible();
+});
+
 test("a school admin offers a subject in another grade", async ({ page }) => {
   await exploreAs(page, "School admin");
   await page.goto("/school/subjects");
@@ -284,7 +312,9 @@ test("a parent switches between children on the family dashboard", async ({ page
 test("timetable: the school admin's class timetable and the teacher's week", async ({ page }) => {
   await exploreAs(page, "School admin");
   await page.goto("/school/timetable");
-  await page.getByLabel("Class").selectOption({ label: "8A (2026)" });
+  await page
+    .getByRole("combobox", { name: "Class", exact: true })
+    .selectOption({ label: "8A (2026)" });
   await expect(page.getByRole("list", { name: "Timetable for 8A" })).toContainText("Mathematics");
 
   await exploreAs(page, "Teacher");
@@ -292,4 +322,13 @@ test("timetable: the school admin's class timetable and the teacher's week", asy
   await expect(page.getByText(/^Week of /)).toBeVisible();
   await page.getByRole("button", { name: "Next week" }).click();
   await expect(page.getByRole("region", { name: "Week" })).toBeVisible();
+});
+
+test("a teacher's dashboard shows their real classes and learner alerts", async ({ page }) => {
+  await exploreAs(page, "Teacher");
+  const summary = page.getByRole("region", { name: "Teaching summary" });
+  await expect(summary.getByText("Lessons today")).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "Your classes" }).getByText("9A · Mathematics"),
+  ).toBeVisible();
 });

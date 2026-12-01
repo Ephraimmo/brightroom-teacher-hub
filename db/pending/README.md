@@ -21,11 +21,14 @@ Lovable owns the database schema (`drizzle/` and `supabase/migrations/`; see `AG
 | `P3-11-learner-profiles.sql`     | P3-11 | Waiting to be applied, **after P3-10** (screens: a child's profile on My family; My learner profile; a learner from a teacher's class list)                   |
 | `P4-01-platform-dashboard.sql`   | P4-01 | Waiting to be applied, **after P3-11** (screen: Admin → Home, the platform dashboard)                                                                         |
 | `P4-02-school-dashboard.sql`     | P4-02 | Waiting to be applied, **after P4-01** (screen: School → Home, the school dashboard)                                                                          |
+| `P4-03-teacher-dashboard.sql`    | P4-03 | Waiting to be applied, **after P4-02** (screen: Teaching workspace overview)                                                                                  |
 | `P4-04-learner-dashboard.sql`    | P4-04 | Waiting to be applied, **after P4-02** (screen: My learning, the learner dashboard)                                                                           |
 | `P4-05-parent-dashboard.sql`     | P4-05 | Waiting to be applied, **after P4-04** (screen: My family, the parent dashboard)                                                                              |
 | `P4-06-timetable.sql`            | P4-06 | Waiting to be applied, **after P4-04** (screens: School → Timetable; Timetable for teachers, learners and parents)                                            |
 | `P4-07-notifications.sql`        | P4-07 | Waiting to be applied, **after P4-06** (screens: the bell in the top bar, Notifications, School → Notices, Admin → Notices)                                   |
 | `P5-01-resource-library.sql`     | P5-01 | Waiting to be applied, **after P4-07** (screens: Teaching → Resources, School → Resources, My learning → Resources)                                           |
+| `P5-02-file-storage.sql`         | P5-02 | Waiting to be applied, **after P5-01** (creates the private "learning-files" bucket; screens: attach and download files on Resources)                         |
+| `P7-05-messaging.sql`            | P7-05 | Waiting to be applied, **after P5-02** (screens: Messages for teachers, learners and parents; School → Safeguarding)                                          |
 
 Apply them **in this order**: each file builds on the one before.
 
