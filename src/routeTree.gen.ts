@@ -42,7 +42,6 @@ import { Route as FamilyMessagesRouteImport } from './routes/family.messages'
 import { Route as FamilySubscriptionsRouteImport } from './routes/family.subscriptions'
 import { Route as FamilyTimetableRouteImport } from './routes/family.timetable'
 import { Route as LearnIndexRouteImport } from './routes/learn.index'
-import { Route as LearnExamsRouteImport } from './routes/learn.exams'
 import { Route as LearnHomeworkRouteImport } from './routes/learn.homework'
 import { Route as LearnMessagesRouteImport } from './routes/learn.messages'
 import { Route as LearnOfflineRouteImport } from './routes/learn.offline'
@@ -76,6 +75,8 @@ import { Route as TeachResourcesRouteImport } from './routes/teach.resources'
 import { Route as TeachTimetableRouteImport } from './routes/teach.timetable'
 import { Route as TeachWhiteboardRouteImport } from './routes/teach.whiteboard'
 import { Route as FamilyChildrenLearnerIdRouteImport } from './routes/family.children.$learnerId'
+import { Route as LearnExamsIndexRouteImport } from './routes/learn.exams.index'
+import { Route as LearnExamsSittingIdRouteImport } from './routes/learn.exams.$sittingId'
 import { Route as SchoolClassesIndexRouteImport } from './routes/school.classes.index'
 import { Route as SchoolClassesClassIdRouteImport } from './routes/school.classes.$classId'
 import { Route as SchoolLearnersIndexRouteImport } from './routes/school.learners.index'
@@ -249,11 +250,6 @@ const LearnIndexRoute = LearnIndexRouteImport.update({
   path: '/',
   getParentRoute: () => LearnRoute,
 } as any)
-const LearnExamsRoute = LearnExamsRouteImport.update({
-  id: '/exams',
-  path: '/exams',
-  getParentRoute: () => LearnRoute,
-} as any)
 const LearnHomeworkRoute = LearnHomeworkRouteImport.update({
   id: '/homework',
   path: '/homework',
@@ -419,6 +415,16 @@ const FamilyChildrenLearnerIdRoute = FamilyChildrenLearnerIdRouteImport.update({
   path: '/children/$learnerId',
   getParentRoute: () => FamilyRoute,
 } as any)
+const LearnExamsIndexRoute = LearnExamsIndexRouteImport.update({
+  id: '/exams/',
+  path: '/exams/',
+  getParentRoute: () => LearnRoute,
+} as any)
+const LearnExamsSittingIdRoute = LearnExamsSittingIdRouteImport.update({
+  id: '/exams/$sittingId',
+  path: '/exams/$sittingId',
+  getParentRoute: () => LearnRoute,
+} as any)
 const SchoolClassesIndexRoute = SchoolClassesIndexRouteImport.update({
   id: '/classes/',
   path: '/classes/',
@@ -486,7 +492,6 @@ export interface FileRoutesByFullPath {
   '/family/messages': typeof FamilyMessagesRoute
   '/family/subscriptions': typeof FamilySubscriptionsRoute
   '/family/timetable': typeof FamilyTimetableRoute
-  '/learn/exams': typeof LearnExamsRoute
   '/learn/homework': typeof LearnHomeworkRoute
   '/learn/messages': typeof LearnMessagesRoute
   '/learn/offline': typeof LearnOfflineRoute
@@ -523,11 +528,13 @@ export interface FileRoutesByFullPath {
   '/school/': typeof SchoolIndexRoute
   '/teach/': typeof TeachIndexRoute
   '/family/children/$learnerId': typeof FamilyChildrenLearnerIdRoute
+  '/learn/exams/$sittingId': typeof LearnExamsSittingIdRoute
   '/school/classes/$classId': typeof SchoolClassesClassIdRoute
   '/school/learners/$learnerId': typeof SchoolLearnersLearnerIdRoute
   '/school/learners/import': typeof SchoolLearnersImportRoute
   '/school/learners/new': typeof SchoolLearnersNewRoute
   '/teach/learners/$learnerId': typeof TeachLearnersLearnerIdRoute
+  '/learn/exams/': typeof LearnExamsIndexRoute
   '/school/classes/': typeof SchoolClassesIndexRoute
   '/school/learners/': typeof SchoolLearnersIndexRoute
 }
@@ -557,7 +564,6 @@ export interface FileRoutesByTo {
   '/family/messages': typeof FamilyMessagesRoute
   '/family/subscriptions': typeof FamilySubscriptionsRoute
   '/family/timetable': typeof FamilyTimetableRoute
-  '/learn/exams': typeof LearnExamsRoute
   '/learn/homework': typeof LearnHomeworkRoute
   '/learn/messages': typeof LearnMessagesRoute
   '/learn/offline': typeof LearnOfflineRoute
@@ -594,11 +600,13 @@ export interface FileRoutesByTo {
   '/school': typeof SchoolIndexRoute
   '/teach': typeof TeachIndexRoute
   '/family/children/$learnerId': typeof FamilyChildrenLearnerIdRoute
+  '/learn/exams/$sittingId': typeof LearnExamsSittingIdRoute
   '/school/classes/$classId': typeof SchoolClassesClassIdRoute
   '/school/learners/$learnerId': typeof SchoolLearnersLearnerIdRoute
   '/school/learners/import': typeof SchoolLearnersImportRoute
   '/school/learners/new': typeof SchoolLearnersNewRoute
   '/teach/learners/$learnerId': typeof TeachLearnersLearnerIdRoute
+  '/learn/exams': typeof LearnExamsIndexRoute
   '/school/classes': typeof SchoolClassesIndexRoute
   '/school/learners': typeof SchoolLearnersIndexRoute
 }
@@ -634,7 +642,6 @@ export interface FileRoutesById {
   '/family/messages': typeof FamilyMessagesRoute
   '/family/subscriptions': typeof FamilySubscriptionsRoute
   '/family/timetable': typeof FamilyTimetableRoute
-  '/learn/exams': typeof LearnExamsRoute
   '/learn/homework': typeof LearnHomeworkRoute
   '/learn/messages': typeof LearnMessagesRoute
   '/learn/offline': typeof LearnOfflineRoute
@@ -671,11 +678,13 @@ export interface FileRoutesById {
   '/school/': typeof SchoolIndexRoute
   '/teach/': typeof TeachIndexRoute
   '/family/children/$learnerId': typeof FamilyChildrenLearnerIdRoute
+  '/learn/exams/$sittingId': typeof LearnExamsSittingIdRoute
   '/school/classes/$classId': typeof SchoolClassesClassIdRoute
   '/school/learners/$learnerId': typeof SchoolLearnersLearnerIdRoute
   '/school/learners/import': typeof SchoolLearnersImportRoute
   '/school/learners/new': typeof SchoolLearnersNewRoute
   '/teach/learners/$learnerId': typeof TeachLearnersLearnerIdRoute
+  '/learn/exams/': typeof LearnExamsIndexRoute
   '/school/classes/': typeof SchoolClassesIndexRoute
   '/school/learners/': typeof SchoolLearnersIndexRoute
 }
@@ -712,7 +721,6 @@ export interface FileRouteTypes {
     | '/family/messages'
     | '/family/subscriptions'
     | '/family/timetable'
-    | '/learn/exams'
     | '/learn/homework'
     | '/learn/messages'
     | '/learn/offline'
@@ -749,11 +757,13 @@ export interface FileRouteTypes {
     | '/school/'
     | '/teach/'
     | '/family/children/$learnerId'
+    | '/learn/exams/$sittingId'
     | '/school/classes/$classId'
     | '/school/learners/$learnerId'
     | '/school/learners/import'
     | '/school/learners/new'
     | '/teach/learners/$learnerId'
+    | '/learn/exams/'
     | '/school/classes/'
     | '/school/learners/'
   fileRoutesByTo: FileRoutesByTo
@@ -783,7 +793,6 @@ export interface FileRouteTypes {
     | '/family/messages'
     | '/family/subscriptions'
     | '/family/timetable'
-    | '/learn/exams'
     | '/learn/homework'
     | '/learn/messages'
     | '/learn/offline'
@@ -820,11 +829,13 @@ export interface FileRouteTypes {
     | '/school'
     | '/teach'
     | '/family/children/$learnerId'
+    | '/learn/exams/$sittingId'
     | '/school/classes/$classId'
     | '/school/learners/$learnerId'
     | '/school/learners/import'
     | '/school/learners/new'
     | '/teach/learners/$learnerId'
+    | '/learn/exams'
     | '/school/classes'
     | '/school/learners'
   id:
@@ -859,7 +870,6 @@ export interface FileRouteTypes {
     | '/family/messages'
     | '/family/subscriptions'
     | '/family/timetable'
-    | '/learn/exams'
     | '/learn/homework'
     | '/learn/messages'
     | '/learn/offline'
@@ -896,11 +906,13 @@ export interface FileRouteTypes {
     | '/school/'
     | '/teach/'
     | '/family/children/$learnerId'
+    | '/learn/exams/$sittingId'
     | '/school/classes/$classId'
     | '/school/learners/$learnerId'
     | '/school/learners/import'
     | '/school/learners/new'
     | '/teach/learners/$learnerId'
+    | '/learn/exams/'
     | '/school/classes/'
     | '/school/learners/'
   fileRoutesById: FileRoutesById
@@ -1162,13 +1174,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LearnIndexRouteImport
       parentRoute: typeof LearnRoute
     }
-    '/learn/exams': {
-      id: '/learn/exams'
-      path: '/exams'
-      fullPath: '/learn/exams'
-      preLoaderRoute: typeof LearnExamsRouteImport
-      parentRoute: typeof LearnRoute
-    }
     '/learn/homework': {
       id: '/learn/homework'
       path: '/homework'
@@ -1400,6 +1405,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FamilyChildrenLearnerIdRouteImport
       parentRoute: typeof FamilyRoute
     }
+    '/learn/exams/': {
+      id: '/learn/exams/'
+      path: '/exams'
+      fullPath: '/learn/exams/'
+      preLoaderRoute: typeof LearnExamsIndexRouteImport
+      parentRoute: typeof LearnRoute
+    }
+    '/learn/exams/$sittingId': {
+      id: '/learn/exams/$sittingId'
+      path: '/exams/$sittingId'
+      fullPath: '/learn/exams/$sittingId'
+      preLoaderRoute: typeof LearnExamsSittingIdRouteImport
+      parentRoute: typeof LearnRoute
+    }
     '/school/classes/': {
       id: '/school/classes/'
       path: '/classes'
@@ -1494,7 +1513,6 @@ const FamilyRouteWithChildren =
   FamilyRoute._addFileChildren(FamilyRouteChildren)
 
 interface LearnRouteChildren {
-  LearnExamsRoute: typeof LearnExamsRoute
   LearnHomeworkRoute: typeof LearnHomeworkRoute
   LearnMessagesRoute: typeof LearnMessagesRoute
   LearnOfflineRoute: typeof LearnOfflineRoute
@@ -1502,10 +1520,11 @@ interface LearnRouteChildren {
   LearnResourcesRoute: typeof LearnResourcesRoute
   LearnTimetableRoute: typeof LearnTimetableRoute
   LearnIndexRoute: typeof LearnIndexRoute
+  LearnExamsSittingIdRoute: typeof LearnExamsSittingIdRoute
+  LearnExamsIndexRoute: typeof LearnExamsIndexRoute
 }
 
 const LearnRouteChildren: LearnRouteChildren = {
-  LearnExamsRoute: LearnExamsRoute,
   LearnHomeworkRoute: LearnHomeworkRoute,
   LearnMessagesRoute: LearnMessagesRoute,
   LearnOfflineRoute: LearnOfflineRoute,
@@ -1513,6 +1532,8 @@ const LearnRouteChildren: LearnRouteChildren = {
   LearnResourcesRoute: LearnResourcesRoute,
   LearnTimetableRoute: LearnTimetableRoute,
   LearnIndexRoute: LearnIndexRoute,
+  LearnExamsSittingIdRoute: LearnExamsSittingIdRoute,
+  LearnExamsIndexRoute: LearnExamsIndexRoute,
 }
 
 const LearnRouteWithChildren = LearnRoute._addFileChildren(LearnRouteChildren)

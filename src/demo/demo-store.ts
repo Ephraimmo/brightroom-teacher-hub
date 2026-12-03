@@ -78,6 +78,7 @@ import type { AssignmentProgress, HomeworkItem } from "@/lib/homework";
 import type { Question, QuestionFilter } from "@/lib/questions";
 import type { Assessment } from "@/lib/assessments";
 import type { MySitting, Sitting } from "@/lib/sittings";
+import type { ExamAnswer, ExamPaper, PaperQuestion } from "@/domain/exams";
 import { sittingAccess } from "@/domain/sittings";
 import { validateAssessment, type AssessmentForm } from "@/domain/assessments";
 import {
@@ -215,7 +216,7 @@ function state(): DemoState {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.version === 28) return (cache = parsed);
+      if (parsed.version === 29) return (cache = parsed);
     } catch {
       // Unreadable: start again from the sample data.
     }
@@ -8400,6 +8401,149 @@ export const listMySittings = async (): Promise<MySitting[]> =>
           closesAt: st.closesAt,
           lateEntryMinutes: st.lateEntryMinutes,
           access: sittingAccess(st, true),
+          ...attemptFields(s, st.id, l.id),
         };
       });
+  });
+
+// ---------------------------------------------------------------------------
+// Sitting a test (P8-04)
+
+function attemptFields(s: DemoState, sittingId: string, learnerId: string) {
+  const t = s.attempts.find((x) => x.sittingId === sittingId && x.learnerId === learnerId);
+  return {
+    attemptId: t?.id ?? null,
+    deadlineAt: t?.deadlineAt ?? null,
+    submittedAt: t?.submittedAt ?? null,
+  };
+}
+
+/** A small stable hash, for per-attempt shuffles. */
+const shuffleKey = (text: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(16).padStart(8, "0");
+};
+
+function myAttempt(s: DemoState, attemptId: string) {
+  const l = myLearnerRow(s);
+  const t = s.attempts.find((x) => x.id === attemptId);
+  if (!l || !t || t.learnerId !== l.id) return notFound();
+  return t;
+}
+
+const GRACE_MS = 30_000;
+
+export const startAttempt = async (sittingId: string): Promise<string> =>
+  change((s) => {
+    const l = myLearnerRow(s);
+    if (!l) return notFound();
+    const existing = s.attempts.find((x) => x.sittingId === sittingId && x.learnerId === l.id);
+    if (existing) return existing.id;
+    const st = s.sittings.find((x) => x.id === sittingId);
+    const access = st ? sittingAccess(st, sittingEligible(s, st, l.id)) : "not_eligible";
+    if (access !== "open") fail("LBRE1", "Can't start now", access);
+    const now = Date.now();
+    const deadline = Math.min(
+      now + sittingMinutes(s, st!, l.id) * 60_000,
+      Date.parse(st!.closesAt),
+    );
+    const t = {
+      id: newId(s, "attempt"),
+      sittingId,
+      learnerId: l.id,
+      startedAt: new Date(now).toISOString(),
+      deadlineAt: new Date(deadline).toISOString(),
+      submittedAt: null,
+      submitReason: null,
+      answers: {},
+    };
+    s.attempts.push(t);
+    return t.id;
+  });
+
+export const attemptPaper = async (attemptId: string): Promise<ExamPaper> =>
+  read((s) => {
+    const t = myAttempt(s, attemptId);
+    const st = s.sittings.find((x) => x.id === t.sittingId)!;
+    const { content } = sittingAssessment(s, st);
+    const rules = (content["rules"] ?? {}) as Record<string, unknown>;
+    const raw = (content["questions"] ?? []) as {
+      id: string;
+      type: PaperQuestion["type"];
+      prompt: string;
+      marks: number;
+      body: { options?: { text: string }[] };
+    }[];
+    const questions: PaperQuestion[] = raw.map((q) => ({
+      id: q.id,
+      type: q.type,
+      prompt: q.prompt,
+      marks: q.marks,
+      options:
+        q.type === "multiple_choice" || q.type === "multiple_select"
+          ? (q.body.options ?? [])
+              .map((o, index) => ({ index, text: o.text }))
+              .sort((a, b) =>
+                rules["shuffle_options"] === true
+                  ? shuffleKey(`${t.id}${q.id}${a.index + 1}`).localeCompare(
+                      shuffleKey(`${t.id}${q.id}${b.index + 1}`),
+                    )
+                  : a.index - b.index,
+              )
+          : null,
+    }));
+    if (rules["shuffle_questions"] === true) {
+      questions.sort((a, b) => shuffleKey(t.id + a.id).localeCompare(shuffleKey(t.id + b.id)));
+    }
+    return {
+      attempt: {
+        id: t.id,
+        sittingId: t.sittingId,
+        startedAt: t.startedAt,
+        deadlineAt: t.deadlineAt,
+        submittedAt: t.submittedAt,
+        serverNow: new Date().toISOString(),
+        title: String(content["title"] ?? ""),
+        instructions: String(content["instructions"] ?? ""),
+        totalMarks: Number(content["total_marks"] ?? 0),
+        allowBack: rules["allow_back"] !== false,
+      },
+      questions,
+      answers: Object.fromEntries(
+        Object.entries(t.answers).map(([id, a]) => [id, a.answer as unknown as ExamAnswer]),
+      ),
+    };
+  });
+
+export const saveAnswers = async (
+  attemptId: string,
+  answers: Record<string, ExamAnswer>,
+): Promise<string> =>
+  change((s) => {
+    const t = myAttempt(s, attemptId);
+    if (t.submittedAt || Date.now() > Date.parse(t.deadlineAt) + GRACE_MS) {
+      fail("LBRE2", "No more changes");
+    }
+    const st = s.sittings.find((x) => x.id === t.sittingId)!;
+    const known = new Set(
+      ((sittingAssessment(s, st).content["questions"] ?? []) as { id: string }[]).map((q) => q.id),
+    );
+    const at = new Date().toISOString();
+    for (const [id, answer] of Object.entries(answers)) {
+      if (!known.has(id)) fail("LBRE3", "Bad answer", id);
+      t.answers[id] = { answer: answer as unknown as Record<string, unknown>, savedAt: at };
+    }
+    return at;
+  });
+
+export const submitAttempt = async (attemptId: string): Promise<string> =>
+  change((s) => {
+    const t = myAttempt(s, attemptId);
+    if (t.submittedAt) return t.submittedAt;
+    const now = Date.now();
+    const deadline = Date.parse(t.deadlineAt);
+    t.submittedAt = new Date(Math.min(now, deadline + GRACE_MS)).toISOString();
+    t.submitReason = now > deadline ? "time_up" : "learner";
+    return t.submittedAt;
   });

@@ -4812,3 +4812,132 @@ html[data-contrast="high"] textarea {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* ------------------------------------------------------------------------ */
+/* Sitting a test (P8-04)                                                    */
+
+.exam {
+  display: grid;
+  gap: 12px;
+}
+
+.exam-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+}
+
+.exam-clock {
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.exam-clock--low {
+  color: var(--destructive);
+}
+
+.exam-progress {
+  width: 100%;
+  height: 6px;
+}
+
+.exam-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.exam-number {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  font-weight: 600;
+}
+
+.exam-number--done {
+  background: var(--muted);
+}
+
+.exam-number--current {
+  outline: 3px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.exam-number:disabled {
+  opacity: 0.45;
+}
+
+.exam-question {
+  display: grid;
+  gap: 14px;
+}
+
+.exam-prompt {
+  margin-bottom: 10px;
+  font-size: 1.05rem;
+  white-space: pre-wrap;
+}
+
+.exam-options {
+  display: grid;
+  gap: 8px;
+}
+
+.exam-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.exam-option input {
+  width: 20px;
+  height: 20px;
+}
+
+.exam-confirm {
+  border-color: var(--ring);
+}
+
+.exam-instructions {
+  white-space: pre-wrap;
+}
+
+.exam-facts {
+  margin: 8px 0 16px 18px;
+  list-style: disc;
+}
+
+.text-link {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.button-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+  white-space: nowrap;
+}

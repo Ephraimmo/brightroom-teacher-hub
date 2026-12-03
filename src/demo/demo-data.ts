@@ -460,8 +460,19 @@ export interface DemoSitting {
   }[];
 }
 
+export interface DemoAttempt {
+  id: string;
+  sittingId: string;
+  learnerId: string;
+  startedAt: string;
+  deadlineAt: string;
+  submittedAt: string | null;
+  submitReason: "learner" | "time_up" | null;
+  answers: Record<string, { answer: Record<string, unknown>; savedAt: string }>;
+}
+
 export interface DemoState {
-  version: 28;
+  version: 29;
   users: DemoUser[];
   schools: DemoSchool[];
   memberships: DemoMembership[];
@@ -530,6 +541,8 @@ export interface DemoState {
   assessments: DemoAssessment[];
   /** P8-03: when each class sits an assessment. */
   sittings: DemoSitting[];
+  /** P8-04: learners' attempts and answers. */
+  attempts: DemoAttempt[];
   /** P9-02: each learner's own subscriptions and their billing history. */
   subscriptions: DemoSubscription[];
   subscriptionEvents: DemoSubscriptionEvent[];
@@ -695,7 +708,7 @@ const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).t
 export function createDemoSeed(): DemoState {
   auditId = 0;
   return {
-    version: 28,
+    version: 29,
     users: [
       user(PLATFORM, "Thandi Nkosi", "thandi.nkosi", ["platform_admin"], { mfaFactors: 1 }),
       user(HEAD, "Lerato Mokoena", "lerato.mokoena", [], {
@@ -990,6 +1003,7 @@ export function createDemoSeed(): DemoState {
     ...demoMeetings(),
     ...demoPlans(),
     assessments: demoAssessments(),
+    attempts: [],
     sittings: [
       {
         id: "demo-sitting-1",

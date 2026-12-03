@@ -48,6 +48,10 @@ export interface MySitting {
   closesAt: string;
   lateEntryMinutes: number | null;
   access: SittingAccess;
+  /** P8-04: the learner's attempt, once started. */
+  attemptId: string | null;
+  deadlineAt: string | null;
+  submittedAt: string | null;
 }
 
 export const sittingsKey = (assessmentId: string) => ["sittings", assessmentId] as const;
@@ -162,5 +166,8 @@ export async function listMySittings(): Promise<MySitting[]> {
     closesAt: String(r["closes_at"]),
     lateEntryMinutes: num(r["late_entry_minutes"]),
     access: r["access"] as SittingAccess,
+    attemptId: (r["attempt_id"] as string | null) ?? null,
+    deadlineAt: (r["deadline_at"] as string | null) ?? null,
+    submittedAt: (r["submitted_at"] as string | null) ?? null,
   }));
 }

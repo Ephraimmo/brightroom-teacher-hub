@@ -42,6 +42,7 @@ Lovable owns the database schema (`drizzle/` and `supabase/migrations/`; see `AG
 | `P8-01-question-bank.sql`         | P8-01  | Waiting to be applied, **after P7-04** (screen: Question bank for teachers and school admins). Not yet tested                                                 |
 | `P8-02-assessments.sql`           | P8-02  | Waiting to be applied, **after P8-01** (screen: Tests & exams for teachers and school admins). Not yet tested                                                 |
 | `P8-03-assessment-scheduling.sql` | P8-03  | Waiting to be applied, **after P8-02** (screens: Schedule in Tests & exams; learner Tests & exams). Not yet tested                                            |
+| `P8-04-exam-attempts.sql`         | P8-04  | Waiting to be applied, **after P8-03** (screen: learner sits a test at /learn/exams/...). Not yet tested                                                      |
 | `P10-07-offline-progress.sql`     | P10-07 | Waiting to be applied, **last so far** (screens: My learning → Resources (Keep offline, Mark as done), My learning → Offline)                                 |
 | `P9-01-plans.sql`                 | P9-01  | Waiting to be applied, **after P8-01** (screens: Admin → Plans; School → Plans; adds three starting plans)                                                    |
 | `P9-02-subscriptions.sql`         | P9-02  | Waiting to be applied, **after P9-01** (screen: My family → Subscriptions; payments arrive in P9-03/P9-04)                                                    |
