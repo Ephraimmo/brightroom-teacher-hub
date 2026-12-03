@@ -5295,3 +5295,16 @@ html[data-contrast="high"] textarea {
   color: var(--muted-foreground);
   font-size: 12px;
 }
+
+/* Raise hand (P6-07) */
+.hand-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.hand-control p {
+  margin: 0;
+}

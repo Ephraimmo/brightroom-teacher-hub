@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { activeSharer, deviceLabel, orderPeople, statusText } from "@/domain/classroom";
 import { leaveLesson } from "@/lib/join-lesson";
 
+import { HandControl } from "./hand-control";
 import { WaitingRoom } from "./join-panel";
 import { useClassroom, type ClassroomTile } from "./use-classroom";
 
@@ -148,7 +149,11 @@ function Classroom({ lessonId, audience }: { lessonId: string; audience: Audienc
             </p>
           ) : null}
 
-          {audience === "teacher" ? <WaitingRoom lessonId={lessonId} /> : null}
+          {audience === "teacher" ? (
+            <WaitingRoom lessonId={lessonId} refreshKey={room.pings} onChanged={room.notifyHands} />
+          ) : (
+            <HandControl lessonId={lessonId} refreshKey={room.pings} onChanged={room.notifyHands} />
+          )}
           {!room.simulated ? (
             <div className="classroom-devices">
               <label>

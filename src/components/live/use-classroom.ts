@@ -67,6 +67,7 @@ export function useClassroom(lessonId: string) {
   const [problems, setProblems] = useState<Partial<Record<DeviceKind, string>>>({});
   const [canPublish, setCanPublish] = useState(false);
   const [screenProblem, setScreenProblem] = useState<string | null>(null);
+  const [pings, setPings] = useState(0);
   const [attempt, setAttempt] = useState(0);
 
   const refresh = useCallback(() => {
@@ -154,6 +155,8 @@ export function useClassroom(lessonId: string) {
         // These events all mean "redraw the people"; LiveKit types each one differently.
         const listen = room as unknown as { on: (event: string, handler: () => void) => void };
         for (const e of events) listen.on(e, refresh);
+        // A small message from anyone in the room: the hands or people changed, so re-read them.
+        room.on(RoomEvent.DataReceived, () => setPings((n) => n + 1));
         room.on(RoomEvent.Reconnecting, () => setStatus("reconnecting"));
         room.on(RoomEvent.Reconnected, () => {
           setStatus("connected");
@@ -247,6 +250,16 @@ export function useClassroom(lessonId: string) {
     refresh();
   }, [simulated, refresh]);
 
+  /** Tells everyone in the room that hands or people changed, so their screens refresh at once. */
+  const notifyHands = useCallback(() => {
+    setPings((n) => n + 1);
+    const room = roomRef.current;
+    if (!room) return;
+    void room.localParticipant
+      .publishData(new TextEncoder().encode("hands"), { reliable: true })
+      .catch(() => undefined);
+  }, []);
+
   /** Uses a different microphone or camera. */
   const chooseDevice = useCallback(async (kind: DeviceKind, deviceId: string) => {
     const room = roomRef.current;
@@ -275,6 +288,8 @@ export function useClassroom(lessonId: string) {
     devices,
     problems,
     screenProblem,
+    pings,
+    notifyHands,
     canPublish,
     toggle,
     toggleScreen,

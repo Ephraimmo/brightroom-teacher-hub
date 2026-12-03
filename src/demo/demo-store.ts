@@ -134,6 +134,7 @@ import {
   joinWindow,
   LATE_AFTER_MINUTES,
   learnerJoinDenial,
+  type HandState,
   type JoinState,
   type RosterEntry,
 } from "@/domain/join-lesson";
@@ -8981,6 +8982,14 @@ export const liveLessonRoster = async (lessonId: string): Promise<RosterEntry[]>
           new Date(lesson.startsAt).getTime() + LATE_AFTER_MINUTES * 60_000,
         canSpeak: p.role === "host" || p.canSpeak === true,
         muted: Boolean(p.mutedAt),
+        handRaisedAt: p.handRaisedAt ?? null,
+        queuePosition: null as number | null,
+      }))
+      .map((e, _i, all) => ({
+        ...e,
+        queuePosition: e.handRaisedAt
+          ? all.filter((x) => x.handRaisedAt && x.handRaisedAt <= e.handRaisedAt!).length
+          : null,
       }))
       .sort(
         (a, b) =>
@@ -9586,11 +9595,15 @@ export const moderateLiveLesson = async (
       if (action === "allow_speaking") {
         p!.canSpeak = true;
         p!.mutedAt = null;
+        p!.handRaisedAt = null;
       } else if (action === "revoke_speaking") {
         p!.canSpeak = false;
         p!.mutedAt = now;
       } else if (action === "mute") p!.mutedAt = now;
-      else p!.status = "removed";
+      else {
+        p!.status = "removed";
+        p!.handRaisedAt = null;
+      }
       targets = [p!];
     }
     log(
@@ -9608,4 +9621,74 @@ export const moderateLiveLesson = async (
       },
     );
     return { people: targets.length, applied: false };
+  });
+
+// ---------------------------------------------------------------------------
+// Raise hand and the speaking queue (P6-07)
+
+export const raiseLiveHand = async (lessonId: string): Promise<void> =>
+  change((s) => {
+    const u = me(s);
+    const lesson = liveLessonById(s, lessonId);
+    const p = participantOf(s, lessonId, u.id);
+    if (
+      !p ||
+      p.role !== "learner" ||
+      p.status !== "admitted" ||
+      p.canSpeak ||
+      (lesson.status !== "scheduled" && lesson.status !== "live")
+    ) {
+      fail("LBRJ4", "You can't raise your hand now");
+    }
+    p!.handRaisedAt ??= new Date().toISOString();
+  });
+
+export const lowerLiveHand = async (lessonId: string): Promise<void> =>
+  change((s) => {
+    const p = participantOf(s, lessonId, me(s).id);
+    if (p) p.handRaisedAt = null;
+  });
+
+export const declineLiveHand = async (lessonId: string, userId: string): Promise<void> =>
+  change((s) => {
+    const { u, lesson } = requireHost(s, lessonId);
+    const p = s.liveParticipants.find(
+      (x) =>
+        x.lessonId === lessonId && x.userId === userId && x.role === "learner" && x.handRaisedAt,
+    );
+    if (!p) fail("LBRJ4", "That hand isn't raised");
+    p!.handRaisedAt = null;
+    log(
+      s,
+      { u, actorRole: "teacher" },
+      {
+        action: "live_lesson.decline_hand",
+        entityType: "live_lesson",
+        entityId: lessonId,
+        targetEmail: null,
+        before: null,
+        after: { user_id: userId },
+        reason: null,
+        institutionId: lesson.institutionId,
+      },
+    );
+  });
+
+export const myLiveHand = async (lessonId: string): Promise<HandState> =>
+  read((s) => {
+    const p = participantOf(s, lessonId, me(s).id);
+    const raised = Boolean(p?.handRaisedAt);
+    const ahead = s.liveParticipants.filter(
+      (x) =>
+        x.lessonId === lessonId &&
+        x.status === "admitted" &&
+        x.handRaisedAt &&
+        p?.handRaisedAt &&
+        x.handRaisedAt <= p.handRaisedAt,
+    ).length;
+    return {
+      raised,
+      queuePosition: raised ? ahead : null,
+      canSpeak: p?.role === "host" || p?.canSpeak === true,
+    };
   });

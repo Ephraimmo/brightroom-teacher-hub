@@ -54,6 +54,7 @@ The data is in `src/demo/demo-data.ts`:
 - **Live lessons** (`src/demo/demo-live-lessons-data.ts`): two upcoming online lessons for Amina's 9A Mathematics and one that has ended, so the teacher can schedule, move or cancel one and the learner and parent see it. Nobody can join yet (joining is the next task).
 - **Joining a live lesson:** "Today: factorising practice" is open right now (it started four minutes ago). As the learner (Ayanda, active subscription) press Join and wait; as the teacher open the classroom, let the learner in from the waiting room, or remove them. Lwazi's and Thando's accounts show why they can't join (no active plan).
 - **Classroom:** in demo mode "Enter the room" opens a simulated classroom (no real video). The teacher's People panel works for real in the demo: allow or stop a learner speaking, mute one or all, remove with a reason.
+- **Raise hand:** in the demo classroom the learner can raise and lower a hand and see their place in the queue; the teacher sees the queue, allows speaking (which lowers the hand) or declines.
 - **Audit history:** a short one.
 
 The emails end in `@demo.learnbridge.test`, which can't receive mail. Every name, EMIS number and phone number is made up. The dataset is meant to be replaced or extended: as new features arrive (classes, subjects, homework), add their sample records and demo store functions in the same way.

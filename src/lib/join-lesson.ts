@@ -7,8 +7,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import type { JoinRole, JoinState, JoinStatus, RosterEntry } from "@/domain/join-lesson";
+import type { HandState, JoinRole, JoinState, JoinStatus, RosterEntry } from "@/domain/join-lesson";
 import { supabase } from "@/integrations/supabase/client";
+import { rpcOrThrow } from "@/lib/rpc";
 
 // Not in the generated types until Lovable applies the SQL.
 // TODO(P6-03): use `supabase` directly once the types include these.
@@ -69,6 +70,11 @@ export async function getRoster(lessonId: string): Promise<RosterEntry[]> {
     late: Boolean(r["late"]),
     canSpeak: Boolean(r["can_speak"]),
     muted: Boolean(r["muted"]),
+    handRaisedAt: r["hand_raised_at"] ? String(r["hand_raised_at"]) : null,
+    queuePosition:
+      r["queue_position"] === null || r["queue_position"] === undefined
+        ? null
+        : Number(r["queue_position"]),
   }));
 }
 
@@ -132,4 +138,38 @@ export async function moderateParticipant(
   if (isDemo()) return demo.moderateLiveLesson(lessonId, userId, action, reason);
   const { moderateLessonParticipant } = await import("@/lib/video.functions");
   return moderateLessonParticipant({ data: { lessonId, userId, action, reason } });
+}
+
+// ---------------------------------------------------------------------------
+// Raise hand and the speaking queue (P6-07)
+
+export async function raiseHand(lessonId: string): Promise<void> {
+  if (isDemo()) return demo.raiseLiveHand(lessonId);
+  await rpcOrThrow("raise_hand", { p_lesson_id: lessonId });
+}
+
+export async function lowerHand(lessonId: string): Promise<void> {
+  if (isDemo()) return demo.lowerLiveHand(lessonId);
+  await rpcOrThrow("lower_hand", { p_lesson_id: lessonId });
+}
+
+/** Host only: take a raised hand down without letting the learner speak. */
+export async function declineHand(lessonId: string, userId: string): Promise<void> {
+  if (isDemo()) return demo.declineLiveHand(lessonId, userId);
+  await rpcOrThrow("decline_hand", { p_lesson_id: lessonId, p_user_id: userId });
+}
+
+/** My own hand: raised or not, my place in the queue, and whether I may speak. */
+export async function getMyHand(lessonId: string): Promise<HandState> {
+  if (isDemo()) return demo.myLiveHand(lessonId);
+  const data = await rpcOrThrow<Record<string, unknown>[]>("my_hand", { p_lesson_id: lessonId });
+  const r = (data ?? [])[0];
+  return {
+    raised: Boolean(r?.["raised"]),
+    queuePosition:
+      r?.["queue_position"] === null || r?.["queue_position"] === undefined
+        ? null
+        : Number(r["queue_position"]),
+    canSpeak: Boolean(r?.["can_speak"]),
+  };
 }

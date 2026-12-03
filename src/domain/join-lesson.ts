@@ -31,6 +31,33 @@ export interface RosterEntry {
   canSpeak: boolean;
   /** The teacher muted them. */
   muted: boolean;
+  /** When they raised their hand, or null. */
+  handRaisedAt: string | null;
+  /** 1 is next in the speaking queue; null when the hand is down. */
+  queuePosition: number | null;
+}
+
+/** A learner's own hand. */
+export interface HandState {
+  raised: boolean;
+  queuePosition: number | null;
+  canSpeak: boolean;
+}
+
+/** What a learner sees about their hand. */
+export function handText(h: HandState): string {
+  if (h.canSpeak) return "You may speak.";
+  if (!h.raised) return "";
+  return h.queuePosition === 1
+    ? "Your hand is up. You're next."
+    : `Your hand is up. You're number ${h.queuePosition ?? "?"} in the queue.`;
+}
+
+/** People with a raised hand, in the order they raised it. */
+export function handQueue<T extends { handRaisedAt: string | null }>(people: readonly T[]): T[] {
+  return people
+    .filter((p) => p.handRaisedAt)
+    .sort((a, b) => String(a.handRaisedAt).localeCompare(String(b.handRaisedAt)));
 }
 
 export type JoinWindow = "early" | "open" | "closed" | "cancelled";

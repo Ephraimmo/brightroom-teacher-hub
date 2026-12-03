@@ -14,6 +14,7 @@ import {
 } from "@/domain/join-lesson";
 import {
   admitToLesson,
+  declineHand,
   endLesson,
   getJoinStatus,
   getRoster,
@@ -133,16 +134,29 @@ function OpenLesson({ lesson, teacher }: { lesson: LiveLesson; teacher: boolean 
 }
 
 /** Who is waiting and who is in, with the teacher's controls (P6-03 admit and remove, P6-06 speaking and muting). */
-export function WaitingRoom({ lessonId }: { lessonId: string }) {
+export function WaitingRoom({
+  lessonId,
+  refreshKey = 0,
+  onChanged,
+}: {
+  lessonId: string;
+  /** Changes whenever someone in the room says hands or people changed. */
+  refreshKey?: number;
+  /** Called after the teacher changes something, so the room can tell everyone. */
+  onChanged?: () => void;
+}) {
   const queryClient = useQueryClient();
-  const key = ["roster", lessonId];
+  const key = ["roster", lessonId, refreshKey];
   const roster = useQuery({
     queryKey: key,
     retry: false,
     refetchInterval: 4_000,
     queryFn: () => getRoster(lessonId),
   });
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: key });
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ["roster", lessonId] });
+    onChanged?.();
+  };
   const admit = useMutation({
     mutationFn: (userId: string | null) => admitToLesson(lessonId, userId),
     onSuccess: refresh,
@@ -152,13 +166,17 @@ export function WaitingRoom({ lessonId }: { lessonId: string }) {
       moderateParticipant(lessonId, v.userId, v.action, v.reason ?? ""),
     onSuccess: refresh,
   });
+  const decline = useMutation({
+    mutationFn: (userId: string) => declineHand(lessonId, userId),
+    onSuccess: refresh,
+  });
   const end = useMutation({
     mutationFn: () => endLesson(lessonId),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["live-lessons"] }),
   });
   const waiting = (roster.data ?? []).filter((p) => p.status === "waiting");
   const inside = (roster.data ?? []).filter((p) => p.status === "admitted");
-  const failure = admit.error ?? moderate.error ?? end.error;
+  const failure = admit.error ?? moderate.error ?? decline.error ?? end.error;
   return (
     <div className="waiting-room" role="region" aria-label="Waiting room and people">
       <div className="sent-notice-head">
@@ -182,6 +200,7 @@ export function WaitingRoom({ lessonId }: { lessonId: string }) {
             key={p.userId}
             entry={p}
             onAdmit={() => admit.mutate(p.userId)}
+            onDecline={null}
             onModerate={(action, reason) =>
               moderate.mutate({ userId: p.userId, action, ...(reason ? { reason } : {}) })
             }
@@ -209,6 +228,7 @@ export function WaitingRoom({ lessonId }: { lessonId: string }) {
             key={p.userId}
             entry={p}
             onAdmit={null}
+            onDecline={() => decline.mutate(p.userId)}
             onModerate={(action, reason) =>
               moderate.mutate({ userId: p.userId, action, ...(reason ? { reason } : {}) })
             }
@@ -238,10 +258,13 @@ function RosterRow({
   entry: p,
   onAdmit,
   onModerate,
+  onDecline,
   busy,
 }: {
   entry: RosterEntry;
   onAdmit: (() => void) | null;
+  /** Take a raised hand down without letting them speak. */
+  onDecline: (() => void) | null;
   onModerate: (action: ModerationAction, reason?: string) => void;
   busy: boolean;
 }) {
@@ -259,6 +282,9 @@ function RosterRow({
         </small>
       </div>
       {p.late ? <StatusPill tone="warning">Late</StatusPill> : null}
+      {p.handRaisedAt ? (
+        <StatusPill tone="info">Hand up, no. {p.queuePosition ?? "?"}</StatusPill>
+      ) : null}
       {learner && !removing ? (
         <div className="timetable-slot-actions">
           {onAdmit ? (
@@ -268,6 +294,18 @@ function RosterRow({
           ) : null}
           {p.status === "admitted" ? (
             <>
+              {p.handRaisedAt && onDecline ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={onDecline}
+                  aria-label={`Decline ${p.name}'s raised hand`}
+                >
+                  Decline
+                </Button>
+              ) : null}
               <Button
                 type="button"
                 size="sm"

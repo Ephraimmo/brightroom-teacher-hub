@@ -38,6 +38,8 @@ export interface DemoLiveParticipant {
   /** P6-06: allowed to publish audio and video (learners start without it). */
   canSpeak?: boolean;
   mutedAt?: string | null;
+  /** P6-07: when the hand was raised. */
+  handRaisedAt?: string | null;
 }
 
 export function demoLiveLessons(): { liveLessons: DemoLiveLesson[] } {
