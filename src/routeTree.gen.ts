@@ -27,6 +27,7 @@ import { Route as ResourcesRouteImport } from './routes/resources'
 import { Route as SchoolRouteImport } from './routes/school'
 import { Route as TeachRouteImport } from './routes/teach'
 import { Route as TimetableRouteImport } from './routes/timetable'
+import { Route as AccountDisplayRouteImport } from './routes/account_.display'
 import { Route as AccountSecurityRouteImport } from './routes/account_.security'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAuditRouteImport } from './routes/admin.audit'
@@ -38,6 +39,7 @@ import { Route as AuthMfaRouteImport } from './routes/auth_.mfa'
 import { Route as FamilyIndexRouteImport } from './routes/family.index'
 import { Route as FamilyMeetingsRouteImport } from './routes/family.meetings'
 import { Route as FamilyMessagesRouteImport } from './routes/family.messages'
+import { Route as FamilySubscriptionsRouteImport } from './routes/family.subscriptions'
 import { Route as FamilyTimetableRouteImport } from './routes/family.timetable'
 import { Route as LearnIndexRouteImport } from './routes/learn.index'
 import { Route as LearnHomeworkRouteImport } from './routes/learn.homework'
@@ -171,6 +173,11 @@ const TimetableRoute = TimetableRouteImport.update({
   path: '/timetable',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AccountDisplayRoute = AccountDisplayRouteImport.update({
+  id: '/account_/display',
+  path: '/account/display',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AccountSecurityRoute = AccountSecurityRouteImport.update({
   id: '/account_/security',
   path: '/account/security',
@@ -224,6 +231,11 @@ const FamilyMeetingsRoute = FamilyMeetingsRouteImport.update({
 const FamilyMessagesRoute = FamilyMessagesRouteImport.update({
   id: '/messages',
   path: '/messages',
+  getParentRoute: () => FamilyRoute,
+} as any)
+const FamilySubscriptionsRoute = FamilySubscriptionsRouteImport.update({
+  id: '/subscriptions',
+  path: '/subscriptions',
   getParentRoute: () => FamilyRoute,
 } as any)
 const FamilyTimetableRoute = FamilyTimetableRouteImport.update({
@@ -456,6 +468,7 @@ export interface FileRoutesByFullPath {
   '/school': typeof SchoolRouteWithChildren
   '/teach': typeof TeachRouteWithChildren
   '/timetable': typeof TimetableRoute
+  '/account/display': typeof AccountDisplayRoute
   '/account/security': typeof AccountSecurityRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/institutions': typeof AdminInstitutionsRoute
@@ -465,6 +478,7 @@ export interface FileRoutesByFullPath {
   '/auth/mfa': typeof AuthMfaRoute
   '/family/meetings': typeof FamilyMeetingsRoute
   '/family/messages': typeof FamilyMessagesRoute
+  '/family/subscriptions': typeof FamilySubscriptionsRoute
   '/family/timetable': typeof FamilyTimetableRoute
   '/learn/homework': typeof LearnHomeworkRoute
   '/learn/messages': typeof LearnMessagesRoute
@@ -524,6 +538,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/resources': typeof ResourcesRoute
   '/timetable': typeof TimetableRoute
+  '/account/display': typeof AccountDisplayRoute
   '/account/security': typeof AccountSecurityRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/institutions': typeof AdminInstitutionsRoute
@@ -533,6 +548,7 @@ export interface FileRoutesByTo {
   '/auth/mfa': typeof AuthMfaRoute
   '/family/meetings': typeof FamilyMeetingsRoute
   '/family/messages': typeof FamilyMessagesRoute
+  '/family/subscriptions': typeof FamilySubscriptionsRoute
   '/family/timetable': typeof FamilyTimetableRoute
   '/learn/homework': typeof LearnHomeworkRoute
   '/learn/messages': typeof LearnMessagesRoute
@@ -598,6 +614,7 @@ export interface FileRoutesById {
   '/school': typeof SchoolRouteWithChildren
   '/teach': typeof TeachRouteWithChildren
   '/timetable': typeof TimetableRoute
+  '/account_/display': typeof AccountDisplayRoute
   '/account_/security': typeof AccountSecurityRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/institutions': typeof AdminInstitutionsRoute
@@ -607,6 +624,7 @@ export interface FileRoutesById {
   '/auth_/mfa': typeof AuthMfaRoute
   '/family/meetings': typeof FamilyMeetingsRoute
   '/family/messages': typeof FamilyMessagesRoute
+  '/family/subscriptions': typeof FamilySubscriptionsRoute
   '/family/timetable': typeof FamilyTimetableRoute
   '/learn/homework': typeof LearnHomeworkRoute
   '/learn/messages': typeof LearnMessagesRoute
@@ -673,6 +691,7 @@ export interface FileRouteTypes {
     | '/school'
     | '/teach'
     | '/timetable'
+    | '/account/display'
     | '/account/security'
     | '/admin/audit'
     | '/admin/institutions'
@@ -682,6 +701,7 @@ export interface FileRouteTypes {
     | '/auth/mfa'
     | '/family/meetings'
     | '/family/messages'
+    | '/family/subscriptions'
     | '/family/timetable'
     | '/learn/homework'
     | '/learn/messages'
@@ -741,6 +761,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/resources'
     | '/timetable'
+    | '/account/display'
     | '/account/security'
     | '/admin/audit'
     | '/admin/institutions'
@@ -750,6 +771,7 @@ export interface FileRouteTypes {
     | '/auth/mfa'
     | '/family/meetings'
     | '/family/messages'
+    | '/family/subscriptions'
     | '/family/timetable'
     | '/learn/homework'
     | '/learn/messages'
@@ -814,6 +836,7 @@ export interface FileRouteTypes {
     | '/school'
     | '/teach'
     | '/timetable'
+    | '/account_/display'
     | '/account_/security'
     | '/admin/audit'
     | '/admin/institutions'
@@ -823,6 +846,7 @@ export interface FileRouteTypes {
     | '/auth_/mfa'
     | '/family/meetings'
     | '/family/messages'
+    | '/family/subscriptions'
     | '/family/timetable'
     | '/learn/homework'
     | '/learn/messages'
@@ -888,6 +912,7 @@ export interface RootRouteChildren {
   SchoolRoute: typeof SchoolRouteWithChildren
   TeachRoute: typeof TeachRouteWithChildren
   TimetableRoute: typeof TimetableRoute
+  AccountDisplayRoute: typeof AccountDisplayRoute
   AccountSecurityRoute: typeof AccountSecurityRoute
   AuthMfaRoute: typeof AuthMfaRoute
 }
@@ -1020,6 +1045,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TimetableRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/account_/display': {
+      id: '/account_/display'
+      path: '/account/display'
+      fullPath: '/account/display'
+      preLoaderRoute: typeof AccountDisplayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/account_/security': {
       id: '/account_/security'
       path: '/account/security'
@@ -1095,6 +1127,13 @@ declare module '@tanstack/react-router' {
       path: '/messages'
       fullPath: '/family/messages'
       preLoaderRoute: typeof FamilyMessagesRouteImport
+      parentRoute: typeof FamilyRoute
+    }
+    '/family/subscriptions': {
+      id: '/family/subscriptions'
+      path: '/subscriptions'
+      fullPath: '/family/subscriptions'
+      preLoaderRoute: typeof FamilySubscriptionsRouteImport
       parentRoute: typeof FamilyRoute
     }
     '/family/timetable': {
@@ -1417,6 +1456,7 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 interface FamilyRouteChildren {
   FamilyMeetingsRoute: typeof FamilyMeetingsRoute
   FamilyMessagesRoute: typeof FamilyMessagesRoute
+  FamilySubscriptionsRoute: typeof FamilySubscriptionsRoute
   FamilyTimetableRoute: typeof FamilyTimetableRoute
   FamilyIndexRoute: typeof FamilyIndexRoute
   FamilyChildrenLearnerIdRoute: typeof FamilyChildrenLearnerIdRoute
@@ -1425,6 +1465,7 @@ interface FamilyRouteChildren {
 const FamilyRouteChildren: FamilyRouteChildren = {
   FamilyMeetingsRoute: FamilyMeetingsRoute,
   FamilyMessagesRoute: FamilyMessagesRoute,
+  FamilySubscriptionsRoute: FamilySubscriptionsRoute,
   FamilyTimetableRoute: FamilyTimetableRoute,
   FamilyIndexRoute: FamilyIndexRoute,
   FamilyChildrenLearnerIdRoute: FamilyChildrenLearnerIdRoute,
@@ -1557,6 +1598,7 @@ const rootRouteChildren: RootRouteChildren = {
   SchoolRoute: SchoolRouteWithChildren,
   TeachRoute: TeachRouteWithChildren,
   TimetableRoute: TimetableRoute,
+  AccountDisplayRoute: AccountDisplayRoute,
   AccountSecurityRoute: AccountSecurityRoute,
   AuthMfaRoute: AuthMfaRoute,
 }

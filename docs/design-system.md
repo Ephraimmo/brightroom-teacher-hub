@@ -111,6 +111,17 @@ Target: WCAG 2.2 AA.
 
 ## Known gaps
 
-- **Some existing text is smaller than 12px.** Eyebrows (9–10px), status pills (9px) and a few labels in the teacher workspace and sign-in pages predate this rule. They were left unchanged so this task doesn't alter working screens. They should be raised when those screens are rebuilt on real data, or in the accessibility task (P10-08).
+- **Text under 12px was raised to 12px** in P10-08.
 - **No dark-mode switch in the app yet.** The tokens are ready.
 - **Pages use hand-written CSS classes** (`auth-*`, `workspace-*`, …). New screens should use the components above instead; old ones move over as they are rebuilt.
+
+## Display, language and accessibility (P10-08)
+
+- **My profile → Display and language** (`/account/display`): interface language, text size
+  (normal, large, larger), high contrast, reduce movement and underlined links. Saved on the
+  device and applied to `<html>` (`lang` and `data-*` attributes styled in `styles.css`).
+- **Translations** live in `src/i18n/messages.ts`. English is complete; Afrikaans and isiZulu
+  are first drafts for the app frame and menus, falling back to English. They must be checked
+  by a fluent speaker. Add a language by adding it to `INTERFACE_LANGUAGES` and a message map.
+  Use `useT()` for new interface text.
+- Every page has a **skip link** to the main content, and focus is always visible.

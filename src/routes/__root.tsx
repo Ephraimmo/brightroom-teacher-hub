@@ -6,6 +6,7 @@ import appCss from "../styles.css?url";
 import { ErrorScreen, NotFoundScreen } from "@/components/app-shell/error-screens";
 import { ServiceWorkerRegistration } from "@/components/app-shell/service-worker";
 import { AuthProvider } from "@/components/auth/auth-provider";
+import { DisplayPreferencesProvider } from "@/i18n/preferences";
 import { DemoBanner } from "@/demo/demo-banner";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -52,7 +53,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en-ZA">
       <head>
         <HeadContent />
       </head>
@@ -70,10 +71,12 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <DemoBanner />
-        <ServiceWorkerRegistration />
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
+        <DisplayPreferencesProvider>
+          <DemoBanner />
+          <ServiceWorkerRegistration />
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+        </DisplayPreferencesProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

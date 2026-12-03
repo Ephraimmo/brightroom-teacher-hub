@@ -248,7 +248,7 @@
 .workspace-brand-copy small {
   margin-top: 3px;
   color: oklch(0.82 0.018 160);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .school-switcher {
@@ -278,7 +278,7 @@
 
 .school-details strong {
   overflow: hidden;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -287,13 +287,13 @@
 .school-details small {
   margin-top: 3px;
   color: oklch(0.8 0.02 160);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .sidebar-label {
   margin: 30px 10px 9px;
   color: oklch(0.74 0.025 160);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -342,7 +342,7 @@
   border-radius: 6px;
   color: var(--sidebar-foreground);
   background: oklch(0.38 0.045 165);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .sidebar-bottom {
@@ -374,7 +374,7 @@
 
 .sidebar-bottom span {
   color: oklch(0.78 0.02 160);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .workspace-main {
@@ -405,7 +405,7 @@
   align-items: center;
   gap: 7px;
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .sample-status-dot,
@@ -461,7 +461,7 @@
 
 .popover-heading span {
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .notification-row {
@@ -486,7 +486,7 @@
 
 .notification-row small {
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .notification-symbol {
@@ -535,7 +535,7 @@
   overflow: hidden;
   max-width: 156px;
   color: var(--foreground);
-  font-size: 11px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -564,7 +564,7 @@
 
 .auth-checking {
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .workspace-content {
@@ -585,7 +585,7 @@
 .section-eyebrow {
   margin: 0 0 7px;
   color: var(--muted-foreground);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -621,7 +621,7 @@
   border-radius: 0 6px 6px 0;
   color: var(--muted-foreground);
   background: var(--warning-soft);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -679,7 +679,7 @@
 .metric-label {
   margin: 10px 0 4px;
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .metric-value-row {
@@ -698,7 +698,7 @@
 .metric-value-row span {
   overflow: hidden;
   color: var(--muted-foreground);
-  font-size: 9px;
+  font-size: 12px;
   text-align: right;
   text-overflow: ellipsis;
 }
@@ -731,7 +731,7 @@
 
 .section-eyebrow {
   margin-bottom: 5px;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .count-badge,
@@ -745,7 +745,7 @@
   border-radius: 7px;
   color: var(--warning);
   background: var(--warning-soft);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -758,7 +758,7 @@
 .panel-intro {
   margin: -3px 0 8px;
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -826,7 +826,7 @@
 }
 .lesson-time span {
   color: var(--muted-foreground);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .lesson-marker {
@@ -866,13 +866,13 @@
 .assignment-main p {
   margin: 4px 0 2px;
   color: var(--muted-foreground);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.4;
 }
 
 .lesson-room {
   color: var(--muted-foreground);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .lesson-state {
@@ -881,7 +881,7 @@
   border-radius: 5px;
   color: var(--info);
   background: var(--info-soft);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .lesson-state.is-complete {
@@ -940,7 +940,7 @@
   border-radius: 5px;
   color: var(--muted-foreground);
   background: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .status-pill--warning {
@@ -961,7 +961,7 @@
 }
 .assignment-progress span {
   color: var(--muted-foreground);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .panel-footer-action {
@@ -974,7 +974,7 @@
   align-items: center;
   gap: 3px;
   color: var(--success);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -995,7 +995,7 @@
 }
 .attendance-summary span {
   color: var(--muted-foreground);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .attendance-chart {
@@ -1049,11 +1049,11 @@
 }
 .attendance-value {
   color: var(--muted-foreground);
-  font-size: 9px;
+  font-size: 12px;
 }
 .attendance-day-label {
   color: var(--muted-foreground);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .compact-class-list {
@@ -1114,18 +1114,18 @@
 .compact-class-copy strong {
   overflow: hidden;
   color: var(--foreground);
-  font-size: 10px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .compact-class-copy small {
   color: var(--muted-foreground);
-  font-size: 9px;
+  font-size: 12px;
 }
 .compact-attendance {
   color: var(--success);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -1152,7 +1152,7 @@
   padding: 9px 10px;
   color: var(--muted-foreground);
   background: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -1160,7 +1160,7 @@
   min-height: 62px;
   padding: 9px 10px;
   border-bottom: 1px solid var(--border);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .class-table-name {
@@ -1176,11 +1176,11 @@
 }
 .class-table-name strong {
   color: var(--foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 .class-table-name small {
   color: var(--muted-foreground);
-  font-size: 10px;
+  font-size: 12px;
 }
 .class-table-learners,
 .class-table-room {
@@ -1256,20 +1256,20 @@
 .resource-copy span,
 .resource-updated {
   color: var(--muted-foreground);
-  font-size: 10px;
+  font-size: 12px;
 }
 .resource-kind {
   padding: 4px 7px;
   border-radius: 5px;
   color: var(--secondary-foreground);
   background: var(--secondary);
-  font-size: 9px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .resource-note {
   margin: 14px 0 0;
   color: var(--muted-foreground);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .homework-tools {
@@ -1292,7 +1292,7 @@
   border-radius: 7px;
   color: var(--muted-foreground);
   background: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.45;
 }
 .homework-summary svg {
@@ -1419,7 +1419,7 @@
 }
 .field-hint {
   color: var(--muted-foreground);
-  font-size: 10px;
+  font-size: 12px;
 }
 .auth-submit {
   width: 100%;
@@ -1430,7 +1430,7 @@
   width: max-content;
   margin: 7px 0 0 auto;
   padding: 4px 0;
-  font-size: 11px;
+  font-size: 12px;
 }
 .auth-divider {
   display: flex;
@@ -1438,7 +1438,7 @@
   gap: 10px;
   margin: 17px 0 12px;
   color: var(--muted-foreground);
-  font-size: 10px;
+  font-size: 12px;
 }
 .auth-divider::before,
 .auth-divider::after {
@@ -1473,7 +1473,7 @@
   border-radius: 6px;
   color: var(--muted-foreground);
   background: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .form-message--error {
@@ -1487,7 +1487,7 @@
 .auth-footnote {
   margin: 14px 0 0;
   color: var(--muted-foreground);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .auth-page--compact {
@@ -1544,13 +1544,13 @@
   grid-column: 2;
   margin: 0;
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .account-email-note {
   margin: 16px 0 0;
   color: var(--muted-foreground);
-  font-size: 10px;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 .account-email-note strong {
@@ -1630,7 +1630,7 @@
   }
   .sample-status {
     margin-left: auto;
-    font-size: 10px;
+    font-size: 12px;
   }
   .topbar-actions {
     gap: 2px;
@@ -1701,7 +1701,7 @@
     gap: 3px;
     border-radius: 6px;
     color: var(--muted-foreground);
-    font-size: 9px;
+    font-size: 12px;
     line-height: 1.1;
     text-align: center;
     text-decoration: none;
@@ -1780,7 +1780,7 @@
   .auth-topline > .button {
     padding-right: 5px;
     padding-left: 5px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .reset-panel {
     margin-top: 70px;
@@ -3815,7 +3815,7 @@ form.workspace-panel.resource-search {
   border-radius: 999px;
   color: #fff;
   background: var(--coral);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 13px;
   text-align: center;
@@ -3905,7 +3905,7 @@ form.workspace-panel.resource-search {
 
 .notification-item-text small {
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .notification-item.is-compact .notification-item-title {
@@ -3983,7 +3983,7 @@ form.workspace-panel.resource-search {
 .notification-settings-table thead th {
   border-top: 0;
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -4002,7 +4002,7 @@ form.workspace-panel.resource-search {
 .notification-settings-table th[scope="row"] small,
 .notification-settings-table td small {
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
 }
 
@@ -4062,7 +4062,7 @@ form.workspace-panel.resource-search {
 .sent-notice-head small,
 .sent-notice-meta span {
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .sent-notice-list p {
@@ -4183,7 +4183,7 @@ form.workspace-panel.resource-search {
 
 .lesson-body small {
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .lesson-card.is-cancelled .lesson-time,
@@ -4257,7 +4257,7 @@ form.workspace-panel.resource-search {
 
 .timetable-slot small {
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .timetable-slot-actions {
@@ -4324,7 +4324,7 @@ form.workspace-panel.resource-search {
 
 .calendar-list small {
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -4489,7 +4489,7 @@ form.workspace-panel.resource-search {
 
 .conversation-list small {
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .notification-badge-inline {
@@ -4498,7 +4498,7 @@ form.workspace-panel.resource-search {
   border-radius: 999px;
   color: #fff;
   background: var(--coral);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .thread {
@@ -4546,7 +4546,7 @@ form.workspace-panel.resource-search {
 
 .bubble small {
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .thread-compose {
@@ -4578,7 +4578,7 @@ form.workspace-panel.resource-search {
 
 .report-card small {
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -4638,7 +4638,7 @@ form.workspace-panel.resource-search {
 
 .plan-price small {
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
 }
 
@@ -4648,4 +4648,131 @@ form.workspace-panel.resource-search {
   margin: 0;
   padding-left: 16px;
   font-size: 12px;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Accessibility and display preferences (P10-08)                            */
+
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+#main-content:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+html[data-text-size="large"] {
+  font-size: 112.5%;
+  zoom: 1.125;
+}
+
+html[data-text-size="larger"] {
+  font-size: 125%;
+  zoom: 1.25;
+}
+
+html[data-links="underline"] a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-contrast="high"] {
+  --foreground: #000;
+  --muted-foreground: #1f2937;
+  --border: #111827;
+  --input: #111827;
+  --primary: #064e3b;
+  --ring: #1d4ed8;
+}
+
+html[data-contrast="high"] .workspace-panel,
+html[data-contrast="high"] .metric-card,
+html[data-contrast="high"] button,
+html[data-contrast="high"] input,
+html[data-contrast="high"] select,
+html[data-contrast="high"] textarea {
+  border-width: 2px;
+}
+
+.display-settings {
+  display: grid;
+  max-width: 620px;
+  gap: 18px;
+}
+
+.display-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.display-choice legend {
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.display-size,
+.display-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.display-size--large {
+  font-size: 16px;
+}
+
+.display-size--larger {
+  font-size: 18px;
+}
+
+.display-size input,
+.display-toggle input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--primary);
+}
+
+.display-toggle > span {
+  display: grid;
+  gap: 2px;
+}
+
+.plan-heading {
+  margin: 16px 0 6px;
+  font-size: 14px;
 }

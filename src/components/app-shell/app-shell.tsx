@@ -3,6 +3,7 @@ import {
   BookOpen,
   CalendarDays,
   CheckCheck,
+  CreditCard,
   ClipboardList,
   GraduationCap,
   HeartHandshake,
@@ -23,6 +24,7 @@ import { useState, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { Button } from "@/components/ui/button";
+import { useDisplayPreferences } from "@/i18n/preferences";
 import {
   activeNavId,
   areaRoleForPath,
@@ -51,6 +53,7 @@ const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   family: HeartHandshake,
   notices: Megaphone,
   messages: MessageSquare,
+  plans: CreditCard,
 };
 
 export interface AppShellProps {
@@ -91,6 +94,7 @@ export function AppShell({
   const pathname = useLocation({ select: (l) => l.pathname });
   const [accountOpen, setAccountOpen] = useState(false);
 
+  const { t, nav } = useDisplayPreferences();
   const area = role ? ROLE_AREAS[role] : null;
   const items = role ? navigationFor(role) : [];
   const phoneItems = role ? phoneNavigationFor(role) : [];
@@ -102,8 +106,11 @@ export function AppShell({
 
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#main-content">
+        {t("shell.skip")}
+      </a>
       <aside className="workspace-sidebar" aria-label={area?.workspaceName ?? "LearnBridge"}>
-        <Link to={homeHref} className="workspace-brand" aria-label="LearnBridge home">
+        <Link to={homeHref} className="workspace-brand" aria-label={t("shell.home")}>
           <span className="workspace-brand-mark">
             <GraduationCap aria-hidden="true" />
           </span>
@@ -117,8 +124,8 @@ export function AppShell({
 
         {items.length > 0 ? (
           <>
-            <p className="sidebar-label">MENU</p>
-            <nav className="workspace-nav" aria-label="Main navigation">
+            <p className="sidebar-label">{t("shell.menu").toUpperCase()}</p>
+            <nav className="workspace-nav" aria-label={t("shell.mainNav")}>
               {items.map((item) => {
                 const Icon = NAV_ICONS[item.icon];
                 const active = item.id === activeId;
@@ -130,7 +137,7 @@ export function AppShell({
                     aria-current={active ? "page" : undefined}
                   >
                     <Icon aria-hidden="true" />
-                    <span>{item.label}</span>
+                    <span>{nav(item.id, item.label)}</span>
                   </Link>
                 );
               })}
@@ -142,14 +149,14 @@ export function AppShell({
           <div className="sidebar-help-mark">
             <CheckCheck aria-hidden="true" />
           </div>
-          <p>Learning, connected.</p>
+          <p>{t("shell.tagline")}</p>
           {sampleNotice ? <span>Sample workspace · 2026</span> : null}
         </div>
       </aside>
 
       <div className="workspace-main">
         <header className="workspace-topbar">
-          <Link to={homeHref} className="mobile-brand" aria-label="LearnBridge home">
+          <Link to={homeHref} className="mobile-brand" aria-label={t("shell.home")}>
             <span className="workspace-brand-mark">
               <GraduationCap aria-hidden="true" />
             </span>
@@ -164,7 +171,7 @@ export function AppShell({
           <div className="topbar-actions">
             {myRoles.length > 1 ? (
               <label className="role-switcher">
-                <span className="sr-only">Switch role</span>
+                <span className="sr-only">{t("shell.switchRole")}</span>
                 <select
                   value={switcherValue}
                   onChange={(e) => {
@@ -188,7 +195,7 @@ export function AppShell({
                   variant="ghost"
                   className="account-trigger"
                   type="button"
-                  aria-label="Account menu"
+                  aria-label={t("shell.accountMenu")}
                   aria-expanded={accountOpen}
                   onClick={() => setAccountOpen((open) => !open)}
                 >
@@ -199,16 +206,23 @@ export function AppShell({
                   <div
                     className="topbar-popover account-popover"
                     role="menu"
-                    aria-label="Account options"
+                    aria-label={t("shell.accountOptions")}
                   >
                     <Link to="/account" role="menuitem" onClick={() => setAccountOpen(false)}>
-                      My profile
+                      {t("shell.myProfile")}
+                    </Link>
+                    <Link
+                      to="/account/display"
+                      role="menuitem"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      {t("shell.display")}
                     </Link>
                     <Link to="/notifications" role="menuitem" onClick={() => setAccountOpen(false)}>
-                      Notifications
+                      {t("shell.notifications")}
                     </Link>
                     <Button variant="ghost" type="button" role="menuitem" onClick={signOut}>
-                      <LogOut aria-hidden="true" /> Sign out
+                      <LogOut aria-hidden="true" /> {t("shell.signOut")}
                     </Button>
                   </div>
                 ) : null}
@@ -219,13 +233,13 @@ export function AppShell({
               </span>
             ) : (
               <Button variant="outline" size="sm" asChild>
-                <Link to="/auth">Sign in</Link>
+                <Link to="/auth">{t("shell.signIn")}</Link>
               </Button>
             )}
           </div>
         </header>
 
-        <main className="workspace-content">
+        <main className="workspace-content" id="main-content" tabIndex={-1}>
           <div className="page-heading">
             <div>
               {eyebrow ? <p className="page-eyebrow">{eyebrow}</p> : null}
@@ -247,7 +261,7 @@ export function AppShell({
       {phoneItems.length > 1 ? (
         <nav
           className="mobile-nav"
-          aria-label="Main navigation"
+          aria-label={t("shell.mainNav")}
           style={{ gridTemplateColumns: `repeat(${phoneItems.length}, minmax(0, 1fr))` }}
         >
           {phoneItems.map((item) => {
@@ -261,7 +275,7 @@ export function AppShell({
                 aria-current={active ? "page" : undefined}
               >
                 <Icon aria-hidden="true" />
-                <span>{item.label}</span>
+                <span>{nav(item.id, item.label)}</span>
               </Link>
             );
           })}
