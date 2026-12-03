@@ -34,6 +34,7 @@ Lovable owns the database schema (`drizzle/` and `supabase/migrations/`; see `AG
 | `P5-08-whiteboards.sql`          | P5-08 | Waiting to be applied, **after P5-07** (screen: Teaching → Whiteboard)                                                                                        |
 | `P5-11-library-catalogue.sql`    | P5-11 | Waiting to be applied, **after P5-08** (screens: Teaching → Library, School → Library)                                                                        |
 | `P7-05-messaging.sql`            | P7-05 | Waiting to be applied, **after P5-02** (screens: Messages for teachers, learners and parents; School → Safeguarding)                                          |
+| `P7-06-meetings.sql`             | P7-06 | Waiting to be applied, **after P7-05** (screens: Teaching → Parent meetings; My family → Meetings)                                                            |
 | `P7-01-assignments.sql`          | P7-01 | Waiting to be applied, **after P5-04** (screen: Teaching → Homework & tests). Not yet tested                                                                  |
 | `P7-02-submissions.sql`          | P7-02 | Waiting to be applied, **after P7-01** (screen: My learning → Homework). Not yet tested                                                                       |
 | `P7-03-marking.sql`              | P7-03 | Waiting to be applied, **after P7-02** (screens: Homework & tests → Mark work; learners see released feedback). Not yet tested                                |
