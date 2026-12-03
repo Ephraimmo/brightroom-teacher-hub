@@ -34,6 +34,7 @@ import type { MyResource, ResourceFilter, ResourceFolder, SchoolResource } from 
 import type { ClassPublication, PublicationSummary } from "@/lib/publishing";
 import type { QuestionPaper } from "@/lib/question-papers";
 import type { AnnotationLayer, PageRef } from "@/lib/annotations";
+import type { Whiteboard, WhiteboardPage } from "@/lib/whiteboards";
 import { parseItems, type DrawItem } from "@/domain/drawing";
 import { paperFilesProblem, validatePaper, type PaperForm } from "@/domain/question-papers";
 import { normalizeSaMobile, validateProfile, type ProfileForm } from "@/domain/profile";
@@ -71,6 +72,13 @@ import type { LearnerAssignment, TeacherAssignment } from "@/lib/assignments";
 import type { MySubmission } from "@/lib/submissions";
 import type { Marking, Result } from "@/lib/marking";
 import type { AssignmentProgress, HomeworkItem } from "@/lib/homework";
+import type { Question, QuestionFilter } from "@/lib/questions";
+import {
+  bodyFromForm,
+  validateQuestion,
+  type QuestionBody,
+  type QuestionForm,
+} from "@/domain/questions";
 import { homeworkState } from "@/domain/homework";
 import { rubricProblem, rubricTotal, type RubricRow } from "@/domain/marking";
 import { submissionOpen } from "@/domain/submissions";
@@ -169,7 +177,7 @@ function state(): DemoState {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.version === 20) return (cache = parsed);
+      if (parsed.version === 22) return (cache = parsed);
     } catch {
       // Unreadable: start again from the sample data.
     }
@@ -6783,4 +6791,225 @@ export const saveAnnotations = async (
     }
     s.paperAnnotations.push({ ...ref, userId: u.id, items, shared, version: 1 });
     return 1;
+  });
+
+// ---------------------------------------------------------------------------
+// Question bank (P8-01)
+
+const canEditQuestion = (s: DemoState, u: DemoUser, q: DemoState["questions"][number]) => {
+  const role = schoolRoleOf(s, u, q.institutionId);
+  return role === "school_admin" || (Boolean(role) && q.ownerUserId === u.id);
+};
+
+export const listQuestions = async (
+  institutionId: string,
+  filter: QuestionFilter,
+): Promise<Question[]> =>
+  read((s) => {
+    const { u } = requireStaff(s, institutionId);
+    const words = filter.query.trim().toLowerCase();
+    return s.questions
+      .filter(
+        (q) =>
+          q.institutionId === institutionId &&
+          canAddResource(s, institutionId, q.gradeCode, q.subjectCode) &&
+          q.archived === filter.archived &&
+          (!filter.gradeCode || q.gradeCode === filter.gradeCode) &&
+          (!filter.subjectCode || q.subjectCode === filter.subjectCode) &&
+          (!filter.difficulty || q.difficulty === filter.difficulty) &&
+          (!filter.type || q.type === filter.type) &&
+          (!words || `${q.prompt} ${q.topic}`.toLowerCase().includes(words)),
+      )
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .map((q) => ({
+        id: q.id,
+        gradeCode: q.gradeCode,
+        gradeLabel: DEMO_GRADE_LEVELS.find((g) => g.code === q.gradeCode)?.label ?? q.gradeCode,
+        subjectCode: q.subjectCode,
+        subjectName: subjectNameAt(s, institutionId, q.subjectCode),
+        topic: q.topic,
+        difficulty: q.difficulty,
+        type: q.type,
+        prompt: q.prompt,
+        marks: q.marks,
+        body: q.body as unknown as QuestionBody,
+        archived: q.archived,
+        canEdit: canEditQuestion(s, u, q),
+        mine: q.ownerUserId === u.id,
+        author: s.users.find((x) => x.id === q.ownerUserId)?.fullName ?? "",
+      }));
+  });
+
+export const saveQuestion = async (
+  institutionId: string,
+  id: string | null,
+  form: QuestionForm,
+): Promise<string> =>
+  change((s) => {
+    const actor = requireStaff(s, institutionId);
+    const old = id ? s.questions.find((q) => q.id === id) : undefined;
+    if (id && (!old || old.institutionId !== institutionId || !canEditQuestion(s, actor.u, old))) {
+      notFound();
+    }
+    if (!canAddResource(s, institutionId, form.gradeCode, form.subjectCode)) {
+      fail("LBRQ2", "Not your grade and subject");
+    }
+    const problem = Object.keys(validateQuestion(form))[0];
+    if (problem) fail("LBRQ1", "Invalid question", problem);
+    const record: DemoState["questions"][number] = {
+      id: old?.id ?? newId(s, "question"),
+      institutionId,
+      gradeCode: form.gradeCode,
+      subjectCode: form.subjectCode,
+      topic: form.topic.trim(),
+      difficulty: form.difficulty,
+      type: form.type,
+      prompt: form.prompt.trim(),
+      marks: Number(form.marks),
+      body: bodyFromForm(form) as unknown as Record<string, unknown>,
+      ownerUserId: old?.ownerUserId ?? actor.u.id,
+      archived: old?.archived ?? false,
+      updatedAt: new Date().toISOString(),
+    };
+    if (old) Object.assign(old, record);
+    else s.questions.push(record);
+    return record.id;
+  });
+
+export const setQuestionArchived = async (id: string, archived: boolean): Promise<boolean> =>
+  change((s) => {
+    const u = me(s);
+    const q = s.questions.find((x) => x.id === id);
+    if (!q || !canEditQuestion(s, u, q)) return notFound();
+    if (q.archived === archived) return false;
+    q.archived = archived;
+    q.updatedAt = new Date().toISOString();
+    return true;
+  });
+
+// ---------------------------------------------------------------------------
+// Whiteboards (P5-08)
+
+function ownBoard(s: DemoState, boardId: string) {
+  const b = s.whiteboards.find((x) => x.id === boardId);
+  const u = me(s);
+  if (!b || b.ownerUserId !== u.id || !schoolRoleOf(s, u, b.institutionId)) return notFound();
+  return b;
+}
+
+const boardTitle = (title: string) => {
+  const clean = title.trim();
+  if (!clean || clean.length > 100) fail("LBRW1", "Invalid title");
+  return clean;
+};
+
+export const listWhiteboards = async (
+  institutionId: string,
+  archived: boolean,
+): Promise<Whiteboard[]> =>
+  read((s) => {
+    const { u } = requireStaff(s, institutionId);
+    return s.whiteboards
+      .filter(
+        (b) =>
+          b.institutionId === institutionId &&
+          b.archived === archived &&
+          (b.ownerUserId === u.id || (b.shared && !archived)),
+      )
+      .map((b) => ({
+        id: b.id,
+        title: b.title,
+        shared: b.shared,
+        archived: b.archived,
+        ownerName: resourceOwnerName(s, b.ownerUserId, "A colleague"),
+        isMine: b.ownerUserId === u.id,
+        pageCount: b.pages.length,
+        updatedAt: b.updatedAt,
+      }))
+      .sort(
+        (a, b) => Number(b.isMine) - Number(a.isMine) || b.updatedAt.localeCompare(a.updatedAt),
+      );
+  });
+
+export const createWhiteboard = async (institutionId: string, title: string): Promise<string> =>
+  change((s) => {
+    const { u } = requireStaff(s, institutionId);
+    const id = newId(s, "board");
+    s.whiteboards.push({
+      id,
+      institutionId,
+      ownerUserId: u.id,
+      title: boardTitle(title),
+      shared: false,
+      archived: false,
+      updatedAt: new Date().toISOString(),
+      pages: [{ id: newId(s, "board-page"), items: [], version: 1 }],
+    });
+    return id;
+  });
+
+export const updateWhiteboard = async (
+  boardId: string,
+  title: string,
+  shared: boolean,
+  archived: boolean,
+): Promise<void> =>
+  change((s) => {
+    const b = ownBoard(s, boardId);
+    Object.assign(b, {
+      title: boardTitle(title),
+      shared,
+      archived,
+      updatedAt: new Date().toISOString(),
+    });
+  });
+
+export const listWhiteboardPages = async (boardId: string): Promise<WhiteboardPage[]> =>
+  read((s) => {
+    const b = s.whiteboards.find((x) => x.id === boardId) ?? notFound();
+    const u = me(s);
+    if (!schoolRoleOf(s, u, b.institutionId) || !(b.ownerUserId === u.id || b.shared)) notFound();
+    return b.pages.map((p, i) => ({
+      id: p.id,
+      position: i + 1,
+      items: parseItems(p.items),
+      version: p.version,
+    }));
+  });
+
+export const addWhiteboardPage = async (boardId: string, after: number): Promise<string> =>
+  change((s) => {
+    const b = ownBoard(s, boardId);
+    if (b.pages.length >= 50) fail("LBRW1", "Too many pages");
+    const id = newId(s, "board-page");
+    b.pages.splice(Math.min(Math.max(after, 0), b.pages.length), 0, { id, items: [], version: 1 });
+    b.updatedAt = new Date().toISOString();
+    return id;
+  });
+
+const boardOfPage = (s: DemoState, pageId: string) =>
+  s.whiteboards.find((b) => b.pages.some((p) => p.id === pageId)) ?? notFound();
+
+export const deleteWhiteboardPage = async (pageId: string): Promise<void> =>
+  change((s) => {
+    const b = ownBoard(s, boardOfPage(s, pageId).id);
+    if (b.pages.length <= 1) fail("LBRW1", "Keep one page");
+    b.pages = b.pages.filter((p) => p.id !== pageId);
+    b.updatedAt = new Date().toISOString();
+  });
+
+export const saveWhiteboardPage = async (
+  pageId: string,
+  items: DrawItem[],
+  version: number,
+): Promise<number> =>
+  change((s) => {
+    const b = ownBoard(s, boardOfPage(s, pageId).id);
+    const page = b.pages.find((p) => p.id === pageId) ?? notFound();
+    if (items.length > 2000) fail("LBRW1", "Too much drawing");
+    if (page.version !== version) fail("LBRW2", "Changed somewhere else");
+    page.items = items;
+    page.version = version + 1;
+    b.updatedAt = new Date().toISOString();
+    return page.version;
   });

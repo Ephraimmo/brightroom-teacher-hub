@@ -3297,6 +3297,60 @@ form.workspace-panel.resource-search {
   color: var(--destructive, #b42318);
 }
 
+/* Whiteboard (P5-08) and tablets (P5-09) */
+.whiteboard {
+  display: grid;
+  gap: 10px;
+}
+
+.whiteboard:fullscreen {
+  align-content: start;
+  overflow: auto;
+  padding: 12px;
+  background: var(--background);
+}
+
+.whiteboard-head,
+.whiteboard-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.whiteboard-head .resource-actions {
+  margin-bottom: 0;
+}
+
+.whiteboard-pages {
+  justify-content: flex-start;
+  font-size: 14px;
+}
+
+.whiteboard-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 1400px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.whiteboard:fullscreen .whiteboard-sheet {
+  width: min(100%, calc((100vh - 190px) * 1.6));
+  margin: 0 auto;
+}
+
+@media (pointer: coarse) {
+  .drawing-toolbar button,
+  .whiteboard-pages button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 /* Drawing and annotations (P5-07) */
 .document-page {
   position: relative;
@@ -3327,6 +3381,8 @@ form.workspace-panel.resource-search {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .drawing-surface:not(.is-drawing) {
@@ -4319,4 +4375,193 @@ form.workspace-panel.resource-search {
   flex-wrap: wrap;
   gap: 6px;
   margin: 6px 0;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Question bank (P8-01)                                                     */
+
+.question-prompt {
+  white-space: pre-wrap;
+}
+
+.question-option {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Messages and announcements (P7-05) */
+.message-announcements {
+  display: grid;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.message-announcements li {
+  display: grid;
+  gap: 6px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.message-announcements li:first-child {
+  border-top: 0;
+}
+
+.message-announcements p,
+.bubble p {
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.new-conversation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+
+.new-conversation select {
+  min-height: 36px;
+  min-width: 220px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+}
+
+.message-layout {
+  display: grid;
+  grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+  gap: 16px;
+}
+
+@media (max-width: 760px) {
+  .message-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.conversation-list {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conversation-list button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  text-align: left;
+  cursor: pointer;
+}
+
+.conversation-list button.is-open {
+  border-color: var(--primary);
+}
+
+.conversation-list small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.notification-badge-inline {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--coral);
+  font-size: 10px;
+}
+
+.thread {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.thread h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.thread h3 small {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+
+.thread-messages {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bubble {
+  display: grid;
+  gap: 4px;
+  max-width: 85%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--muted);
+}
+
+.bubble.is-mine {
+  justify-self: end;
+  background: var(--info-soft);
+}
+
+.bubble.is-hidden p {
+  color: var(--muted-foreground);
+  font-style: italic;
+}
+
+.bubble small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.thread-compose {
+  display: grid;
+  gap: 8px;
+}
+
+.thread-compose button {
+  justify-self: start;
+}
+
+.report-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report-card {
+  display: grid;
+  gap: 8px;
+}
+
+.report-card p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.report-card small {
+  color: var(--muted-foreground);
+  font-size: 11px;
 }

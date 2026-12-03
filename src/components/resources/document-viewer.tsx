@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, Download, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { ErrorState, LoadingState } from "@/components/design/states";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { clampPage, nextZoom, viewerKind, ZOOM_MAX, ZOOM_MIN } from "@/domain/document-viewer";
+import { PAGE_UNITS } from "@/domain/drawing";
 import { fileTypeLabel, formatBytes } from "@/domain/files";
 import { learningFileLink } from "@/lib/files";
 import type { ResourceFile } from "@/lib/resources";
@@ -51,8 +52,19 @@ export function DocumentViewer({
   );
 }
 
+/** Something drawn over the page being shown (P5-07). `height` is in page units. */
+export type PageOverlay = (page: { page: number; height: number }) => ReactNode;
+
 /** The viewer itself, for use inside a page (P5-05) or the dialog above. */
-export function DocumentPane({ file, title }: { file: ResourceFile; title: string }) {
+export function DocumentPane({
+  file,
+  title,
+  overlay,
+}: {
+  file: ResourceFile;
+  title: string;
+  overlay?: PageOverlay | undefined;
+}) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [page, setPage] = useState(1);
@@ -110,9 +122,16 @@ export function DocumentPane({ file, title }: { file: ResourceFile; title: strin
       ) : !url ? (
         <LoadingState label="Opening the file…" rows={3} />
       ) : kind === "pdf" ? (
-        <PdfView url={url} page={page} setPage={setPage} relink={relink} onRetry={load} />
+        <PdfView
+          url={url}
+          page={page}
+          setPage={setPage}
+          relink={relink}
+          onRetry={load}
+          overlay={overlay}
+        />
       ) : kind === "image" ? (
-        <ImageView url={url} alt={title} />
+        <ImageView url={url} alt={title} overlay={overlay} />
       ) : (
         <p className="document-download">
           {fileTypeLabel(file.type)} files can't be shown in the browser. Download it to open it on
@@ -173,15 +192,34 @@ function ZoomControls({
   );
 }
 
-function ImageView({ url, alt }: { url: string; alt: string }) {
+function ImageView({
+  url,
+  alt,
+  overlay,
+}: {
+  url: string;
+  alt: string;
+  overlay?: PageOverlay | undefined;
+}) {
   const [zoom, setZoom] = useState(1);
+  const [height, setHeight] = useState(0);
   return (
     <>
       <div className="document-toolbar">
         <ZoomControls zoom={zoom} setZoom={setZoom} onFit={() => setZoom(1)} />
       </div>
       <div className="document-stage">
-        <img src={url} alt={alt} style={{ width: `${zoom * 100}%` }} />
+        <div className="document-page" style={{ width: `${zoom * 100}%` }}>
+          <img
+            src={url}
+            alt={alt}
+            onLoad={(e) => {
+              const img = e.currentTarget;
+              setHeight((img.naturalHeight / (img.naturalWidth || 1)) * PAGE_UNITS);
+            }}
+          />
+          {overlay && height ? overlay({ page: 1, height }) : null}
+        </div>
       </div>
     </>
   );
@@ -201,13 +239,17 @@ function PdfView({
   setPage,
   relink,
   onRetry,
+  overlay,
 }: {
   url: string;
   page: number;
   setPage: (page: number) => void;
   relink: () => boolean;
   onRetry: () => void;
+  overlay?: PageOverlay | undefined;
 }) {
+  // The shape of the page on screen, once drawn.
+  const [drawn, setDrawn] = useState<{ page: number; height: number } | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [stage, setStage] = useState<HTMLDivElement | null>(null);
   const [stageWidth, setStageWidth] = useState(0);
@@ -274,6 +316,10 @@ function PdfView({
         canvas.height = Math.floor(viewport.height);
         canvas.style.width = `${Math.floor(viewport.width / ratio)}px`;
         canvas.style.height = `${Math.floor(viewport.height / ratio)}px`;
+        setDrawn({
+          page: clampPage(page, doc.numPages),
+          height: (base.height / base.width) * PAGE_UNITS,
+        });
         task = current.render({ canvas, viewport });
         await task.promise;
       } catch (e) {
@@ -352,11 +398,15 @@ function PdfView({
         aria-busy={rendering}
         tabIndex={0}
         onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return;
           if (e.key === "ArrowRight") go(page + 1);
           if (e.key === "ArrowLeft") go(page - 1);
         }}
       >
-        <canvas ref={canvasRef} aria-label={`Page ${page} of ${doc.numPages}`} role="img" />
+        <div className="document-page">
+          <canvas ref={canvasRef} aria-label={`Page ${page} of ${doc.numPages}`} role="img" />
+          {overlay && drawn?.page === page ? overlay(drawn) : null}
+        </div>
       </div>
     </>
   );

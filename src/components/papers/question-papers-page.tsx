@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, FileStack, Plus } from "lucide-react";
+import { ArrowLeft, FileStack, PencilLine, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { AppShell } from "@/components/app-shell/app-shell";
@@ -8,6 +8,7 @@ import { FormField } from "@/components/design/form-field";
 import { SectionHeader } from "@/components/design/page-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/design/states";
 import { StatusPill } from "@/components/design/status-pill";
+import { DEFAULT_SETTINGS, DrawingToolbar } from "@/components/drawing/drawing-toolbar";
 import { DocumentPane } from "@/components/resources/document-viewer";
 import { SchoolSwitcher } from "@/components/school/school-switcher";
 import { useCurrentSchool } from "@/components/school/use-current-school";
@@ -37,6 +38,8 @@ import {
   type QuestionPaper,
 } from "@/lib/question-papers";
 import { listResourceTargets } from "@/lib/resources";
+
+import { AnnotationOverlay, type PageActions } from "./annotation-layer";
 
 type Area = "teacher" | "school_admin";
 
@@ -260,6 +263,10 @@ function Workspace({
   const queryClient = useQueryClient();
   const [fileIndex, setFileIndex] = useState(0);
   const [editing, setEditing] = useState(false);
+  const [annotating, setAnnotating] = useState(false);
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [showOthers, setShowOthers] = useState(true);
+  const [actions, setActions] = useState<PageActions | null>(null);
   const paper = useQuery({
     queryKey: ["question-papers", institutionId, "open", paperId],
     queryFn: async () => {
@@ -361,10 +368,67 @@ function Workspace({
             <p className="resource-meta">
               Original file: {file.name} ({formatBytes(file.size)})
             </p>
+            <div className="resource-actions">
+              <Button
+                size="sm"
+                variant={annotating ? "secondary" : "outline"}
+                aria-pressed={annotating}
+                onClick={() => setAnnotating((v) => !v)}
+              >
+                <PencilLine aria-hidden="true" />
+                {annotating ? "Stop annotating" : "Annotate"}
+              </Button>
+              {annotating ? (
+                <>
+                  <label className="resource-archived-toggle">
+                    <input
+                      type="checkbox"
+                      checked={actions?.shared ?? false}
+                      disabled={!actions}
+                      onChange={(e) => actions?.setShared(e.currentTarget.checked)}
+                    />
+                    Share this page's notes with staff
+                  </label>
+                  <label className="resource-archived-toggle">
+                    <input
+                      type="checkbox"
+                      checked={showOthers}
+                      onChange={(e) => setShowOthers(e.currentTarget.checked)}
+                    />
+                    Show colleagues' shared notes
+                  </label>
+                </>
+              ) : null}
+            </div>
+            {annotating ? (
+              <DrawingToolbar
+                settings={settings}
+                onChange={setSettings}
+                canUndo={actions?.canUndo ?? false}
+                canRedo={actions?.canRedo ?? false}
+                onUndo={() => actions?.undo()}
+                onRedo={() => actions?.redo()}
+                onClear={() => actions?.clear()}
+              />
+            ) : null}
             <DocumentPane
               key={file.path}
               file={file}
               title={p.files.length > 1 ? `${p.title}, page ${index + 1}` : p.title}
+              overlay={
+                annotating
+                  ? ({ page, height }) => (
+                      <AnnotationOverlay
+                        key={`${file.path}-${page}`}
+                        pageRef={{ paperId: p.id, filePosition: index + 1, page }}
+                        height={height}
+                        settings={settings}
+                        showOthers={showOthers}
+                        onActions={setActions}
+                      />
+                    )
+                  : undefined
+              }
             />
           </>
         ) : (

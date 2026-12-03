@@ -229,6 +229,17 @@ export interface DemoClassMembership {
   endedReason: string | null;
 }
 
+export interface DemoWhiteboard {
+  id: string;
+  institutionId: string;
+  ownerUserId: string;
+  title: string;
+  shared: boolean;
+  archived: boolean;
+  updatedAt: string;
+  pages: { id: string; items: DrawItem[]; version: number }[];
+}
+
 export interface DemoAnnotation {
   paperId: string;
   filePosition: number;
@@ -360,8 +371,30 @@ export interface DemoMark {
   releasedAt: string | null;
 }
 
+export interface DemoQuestion {
+  id: string;
+  institutionId: string;
+  gradeCode: string;
+  subjectCode: string;
+  topic: string;
+  difficulty: "easy" | "medium" | "hard";
+  type:
+    | "multiple_choice"
+    | "multiple_select"
+    | "true_false"
+    | "short_answer"
+    | "numeric"
+    | "long_answer";
+  prompt: string;
+  marks: number;
+  body: Record<string, unknown>;
+  ownerUserId: string;
+  archived: boolean;
+  updatedAt: string;
+}
+
 export interface DemoState {
-  version: 20;
+  version: 22;
   users: DemoUser[];
   schools: DemoSchool[];
   memberships: DemoMembership[];
@@ -417,6 +450,10 @@ export interface DemoState {
   rubrics: { assignmentId: string; rows: { criterion: string; marks: number }[] }[];
   /** P5-07: staff drawings over question papers. */
   paperAnnotations: DemoAnnotation[];
+  /** P8-01: the school question bank. */
+  questions: DemoQuestion[];
+  /** P5-08: whiteboards and their pages. */
+  whiteboards: DemoWhiteboard[];
   nextId: number;
 }
 
@@ -577,7 +614,7 @@ const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).t
 export function createDemoSeed(): DemoState {
   auditId = 0;
   return {
-    version: 20,
+    version: 22,
     users: [
       user(PLATFORM, "Thandi Nkosi", "thandi.nkosi", ["platform_admin"], { mfaFactors: 1 }),
       user(HEAD, "Lerato Mokoena", "lerato.mokoena", [], {
@@ -867,6 +904,8 @@ export function createDemoSeed(): DemoState {
     marks: [],
     rubrics: [],
     paperAnnotations: [],
+    questions: demoQuestions(),
+    whiteboards: demoWhiteboards(),
     nextId: 100,
   };
 }
@@ -1102,6 +1141,85 @@ function demoSubmissions(): DemoSubmission[] {
       late: false,
       versions: [{ version: 1, submittedAt, late: false, text, files: [] }],
     },
+  ];
+}
+
+/** Sample Grade 9 Mathematics questions (P8-01). */
+function demoQuestions(): DemoQuestion[] {
+  const q = (
+    n: number,
+    type: DemoQuestion["type"],
+    difficulty: DemoQuestion["difficulty"],
+    topic: string,
+    prompt: string,
+    marks: number,
+    body: Record<string, unknown>,
+  ): DemoQuestion => ({
+    id: `demo-question-${n}`,
+    institutionId: GREENRIDGE,
+    gradeCode: "G09",
+    subjectCode: "MATH",
+    topic,
+    difficulty,
+    type,
+    prompt,
+    marks,
+    body,
+    ownerUserId: TEACHER,
+    archived: false,
+    updatedAt: daysFromNow(-n),
+  });
+  return [
+    q(1, "multiple_choice", "easy", "Algebra", "Solve 2x + 3 = 11.", 2, {
+      options: [
+        { text: "x = 4", correct: true },
+        { text: "x = 7", correct: false },
+        { text: "x = 8", correct: false },
+      ],
+    }),
+    q(
+      2,
+      "numeric",
+      "medium",
+      "Geometry",
+      "A square has sides of 3.5 cm. What is its area in cm²?",
+      2,
+      {
+        value: 12.25,
+        tolerance: 0.01,
+      },
+    ),
+    q(3, "true_false", "easy", "Number", "Every prime number is odd.", 1, { answer: false }),
+    q(
+      4,
+      "short_answer",
+      "medium",
+      "Geometry",
+      "What do we call a triangle with all sides equal?",
+      1,
+      {
+        accepted: ["equilateral", "equilateral triangle"],
+      },
+    ),
+    q(5, "multiple_select", "medium", "Number", "Which of these are factors of 24?", 3, {
+      options: [
+        { text: "3", correct: true },
+        { text: "5", correct: false },
+        { text: "8", correct: true },
+        { text: "12", correct: true },
+      ],
+    }),
+    q(
+      6,
+      "long_answer",
+      "hard",
+      "Algebra",
+      "Explain why the sum of two odd numbers is always even.",
+      4,
+      {
+        guide: "Write the numbers as 2a+1 and 2b+1; the sum is 2(a+b+1).",
+      },
+    ),
   ];
 }
 
@@ -1425,6 +1543,49 @@ function demoQuestionPapers(): DemoQuestionPaper[] {
           name: "G9 Maths June 2026.pdf",
           type: "application/pdf",
           size: 91_204,
+        },
+      ],
+    },
+  ];
+}
+
+/** Amina's sample board (P5-08). */
+function demoWhiteboards(): DemoWhiteboard[] {
+  return [
+    {
+      id: "demo-board-1",
+      institutionId: GREENRIDGE,
+      ownerUserId: TEACHER,
+      title: "Grade 9 algebra: expanding brackets",
+      shared: false,
+      archived: false,
+      updatedAt: "2026-11-27T10:30:00Z",
+      pages: [
+        {
+          id: "demo-board-page-1",
+          version: 1,
+          items: [
+            {
+              id: "t1",
+              type: "text",
+              color: "#111827",
+              size: 8,
+              x: 80,
+              y: 120,
+              text: "3(x + 2) = ?",
+            },
+            {
+              id: "a1",
+              type: "arrow",
+              color: "#1d4ed8",
+              size: 4,
+              x1: 150,
+              y1: 150,
+              x2: 320,
+              y2: 250,
+            },
+            { id: "t2", type: "text", color: "#15803d", size: 8, x: 340, y: 280, text: "3x + 6" },
+          ],
         },
       ],
     },
