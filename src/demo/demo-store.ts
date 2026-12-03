@@ -140,6 +140,7 @@ import {
 } from "@/domain/join-lesson";
 import type { LessonRoomAccess } from "@/lib/join-lesson";
 import type { ModerationAction } from "@/lib/video.functions";
+import { summarizeAttendance, type AttendanceRow } from "@/domain/attendance";
 import {
   ANSWER_MAX,
   CHAT_MAX,
@@ -8964,7 +8965,10 @@ export const leaveLiveLesson = async (lessonId: string): Promise<void> =>
   change((s) => {
     const u = me(s);
     const p = participantOf(s, lessonId, u.id);
-    if (p && (p.status === "admitted" || p.status === "waiting")) p.status = "left";
+    if (p && (p.status === "admitted" || p.status === "waiting")) {
+      p.status = "left";
+      p.leftAt = new Date().toISOString();
+    }
   });
 
 function requireHost(s: DemoState, lessonId: string) {
@@ -9039,6 +9043,7 @@ export const removeFromLiveLesson = async (
     );
     if (!p) notFound();
     p!.status = "removed";
+    p!.leftAt = new Date().toISOString();
     log(
       s,
       { u, actorRole: "teacher" },
@@ -9060,8 +9065,10 @@ export const endLiveLesson = async (lessonId: string): Promise<void> =>
     const { lesson } = requireHost(s, lessonId);
     if (lesson.status === "scheduled" || lesson.status === "live") lesson.status = "ended";
     for (const p of s.liveParticipants) {
-      if (p.lessonId === lessonId && (p.status === "admitted" || p.status === "waiting"))
+      if (p.lessonId === lessonId && (p.status === "admitted" || p.status === "waiting")) {
         p.status = "left";
+        p.leftAt = new Date().toISOString();
+      }
     }
   });
 
@@ -9611,6 +9618,7 @@ export const moderateLiveLesson = async (
       else {
         p!.status = "removed";
         p!.handRaisedAt = null;
+        p!.leftAt = new Date().toISOString();
       }
       targets = [p!];
     }
@@ -9839,4 +9847,46 @@ export const setLiveChatEnabled = async (lessonId: string, enabled: boolean): Pr
         institutionId: lesson.institutionId,
       },
     );
+  });
+
+// ---------------------------------------------------------------------------
+// Attendance (P6-09), worked out with the same rules as the database
+
+export const liveLessonAttendance = async (lessonId: string): Promise<AttendanceRow[]> =>
+  read((s) => {
+    const u = me(s);
+    const lesson = liveLessonById(s, lessonId);
+    const allowed =
+      isPlatformAdmin(u) ||
+      schoolRoleOf(s, u, lesson.institutionId) === "school_admin" ||
+      hostsLesson(s, u.id, lesson);
+    if (!isActive(u) || !allowed) notFound();
+    const learners = s.classMemberships
+      .filter((cm) => cm.classId === lesson.classId && cm.endedOn === null)
+      .map((cm) => s.learners.find((l) => l.id === cm.learnerId))
+      .filter((l): l is NonNullable<typeof l> => Boolean(l));
+    return learners
+      .map((l) => {
+        const p = l.userId ? participantOf(s, lessonId, l.userId) : undefined;
+        const intervals =
+          p?.admittedAt && p.role === "learner"
+            ? [
+                {
+                  joinedAt: p.admittedAt,
+                  leftAt: p.status === "admitted" ? null : (p.leftAt ?? null),
+                },
+              ]
+            : [];
+        const summary = summarizeAttendance(lesson, intervals);
+        const mine = s.liveChat.filter((m) => m.lessonId === lessonId && m.userId === l.userId);
+        return {
+          ...summary,
+          reconnects: Math.max(summary.reconnects, p && p.joinCount > 1 ? p.joinCount - 1 : 0),
+          learnerId: l.id,
+          name: `${l.preferredName ?? l.firstName} ${l.lastName}`,
+          messages: mine.filter((m) => m.kind === "chat").length,
+          questions: mine.filter((m) => m.kind === "question").length,
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
   });

@@ -12,6 +12,7 @@ import { TeacherWorkspace } from "@/components/teacher/teacher-workspace";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { AttendancePanel } from "./attendance-panel";
 import { JoinPanel } from "./join-panel";
 import {
   canChange,
@@ -143,6 +144,7 @@ function LessonRow({
 }) {
   const [mode, setMode] = useState<"edit" | "cancel" | null>(null);
   const [reason, setReason] = useState("");
+  const [attendance, setAttendance] = useState(false);
   const cancel = useMutation({
     mutationFn: () => cancelLiveLesson(l.id, reason),
     onSuccess: () => {
@@ -165,6 +167,22 @@ function LessonRow({
       </div>
       <StatusPill tone={tone(l.status)}>{STATUS_TEXT[l.status]}</StatusPill>
       <JoinPanel lesson={l} audience={audience} />
+      {audience === "teacher" &&
+      l.relation === "teaching" &&
+      (l.status === "live" || l.status === "ended") ? (
+        <div className="timetable-slot-actions">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setAttendance((v) => !v)}
+            aria-expanded={attendance}
+          >
+            {attendance ? "Hide attendance" : "Attendance"}
+          </Button>
+        </div>
+      ) : null}
+      {attendance ? <AttendancePanel lessonId={l.id} timezone={l.timezone} /> : null}
       {manage && mode === null ? (
         <div className="timetable-slot-actions">
           <Button

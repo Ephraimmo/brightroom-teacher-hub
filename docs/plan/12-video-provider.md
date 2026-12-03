@@ -29,3 +29,7 @@ Agora stays the fallback: the plan says to compare both on real South African co
 | P6-04 to P6-08 | The `livekit-client` browser SDK and the data channel                                        |
 | P6-09          | LiveKit webhooks (join and leave) for attendance                                             |
 | P6-13          | LiveKit egress for recordings                                                                |
+
+## Attendance webhook (P6-09)
+
+Attendance is recorded from LiveKit's own join and leave reports. In the LiveKit Cloud dashboard add a webhook (Project settings, Webhooks) pointing at `https://<your site>/api/webhooks/livekit`, signed with the same API key and secret as above. Without it the classroom still works but attendance stays empty. The endpoint only accepts calls signed with the project's API secret.

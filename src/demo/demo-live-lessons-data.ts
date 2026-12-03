@@ -56,6 +56,8 @@ export interface DemoLiveParticipant {
   mutedAt?: string | null;
   /** P6-07: when the hand was raised. */
   handRaisedAt?: string | null;
+  /** P6-09: when they left the room (null while still in it). */
+  leftAt?: string | null;
 }
 
 export function demoLiveLessons(): { liveLessons: DemoLiveLesson[] } {
@@ -115,4 +117,25 @@ export function demoLiveLessons(): { liveLessons: DemoLiveLesson[] } {
       ),
     ],
   };
+}
+
+/** Ayanda was at the ended lesson, arriving 7 minutes late and staying to the end. */
+export function demoLiveParticipants(): DemoLiveParticipant[] {
+  const lesson = demoLiveLessons().liveLessons.find((l) => l.id === "demo-live-lesson-3");
+  if (!lesson) return [];
+  const joined = new Date(new Date(lesson.startsAt).getTime() + 7 * 60_000).toISOString();
+  return [
+    {
+      lessonId: lesson.id,
+      userId: "demo-user-learner",
+      learnerId: "demo-learner-1",
+      role: "learner",
+      status: "left",
+      requestedAt: joined,
+      admittedAt: joined,
+      joinCount: 2,
+      canSpeak: false,
+      leftAt: lesson.endsAt,
+    },
+  ];
 }

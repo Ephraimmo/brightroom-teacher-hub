@@ -42,6 +42,7 @@ import {
 import { demoMeetings, type DemoMeetingBooking, type DemoMeetingSlot } from "./demo-meetings-data";
 import { demoPlans } from "./demo-plans-data";
 import {
+  demoLiveParticipants,
   demoLiveLessons,
   type DemoLiveLesson,
   type DemoLiveParticipant,
@@ -1068,7 +1069,7 @@ export function createDemoSeed(): DemoState {
     ...demoSubscriptions(),
     learnerSuspensions: [],
     ...demoLiveLessons(),
-    liveParticipants: [],
+    liveParticipants: demoLiveParticipants(),
     liveChat: [],
     nextId: 100,
   };

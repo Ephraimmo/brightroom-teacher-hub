@@ -86,6 +86,7 @@ import { Route as TeachWhiteboardRouteImport } from './routes/teach.whiteboard'
 import { Route as ApiCronBillingRouteImport } from './routes/api.cron.billing'
 import { Route as ApiCronNotificationsRouteImport } from './routes/api.cron.notifications'
 import { Route as ApiPaymentsPayfastRouteImport } from './routes/api.payments.payfast'
+import { Route as ApiWebhooksLivekitRouteImport } from './routes/api.webhooks.livekit'
 import { Route as ApiWebhooksResendRouteImport } from './routes/api.webhooks.resend'
 import { Route as FamilyChildrenLearnerIdRouteImport } from './routes/family.children.$learnerId'
 import { Route as LearnClassroomLessonIdRouteImport } from './routes/learn.classroom.$lessonId'
@@ -485,6 +486,11 @@ const ApiPaymentsPayfastRoute = ApiPaymentsPayfastRouteImport.update({
   path: '/api/payments/payfast',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWebhooksLivekitRoute = ApiWebhooksLivekitRouteImport.update({
+  id: '/api/webhooks/livekit',
+  path: '/api/webhooks/livekit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiWebhooksResendRoute = ApiWebhooksResendRouteImport.update({
   id: '/api/webhooks/resend',
   path: '/api/webhooks/resend',
@@ -629,6 +635,7 @@ export interface FileRoutesByFullPath {
   '/api/cron/billing': typeof ApiCronBillingRoute
   '/api/cron/notifications': typeof ApiCronNotificationsRoute
   '/api/payments/payfast': typeof ApiPaymentsPayfastRoute
+  '/api/webhooks/livekit': typeof ApiWebhooksLivekitRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/family/children/$learnerId': typeof FamilyChildrenLearnerIdRoute
   '/learn/classroom/$lessonId': typeof LearnClassroomLessonIdRoute
@@ -716,6 +723,7 @@ export interface FileRoutesByTo {
   '/api/cron/billing': typeof ApiCronBillingRoute
   '/api/cron/notifications': typeof ApiCronNotificationsRoute
   '/api/payments/payfast': typeof ApiPaymentsPayfastRoute
+  '/api/webhooks/livekit': typeof ApiWebhooksLivekitRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/family/children/$learnerId': typeof FamilyChildrenLearnerIdRoute
   '/learn/classroom/$lessonId': typeof LearnClassroomLessonIdRoute
@@ -809,6 +817,7 @@ export interface FileRoutesById {
   '/api/cron/billing': typeof ApiCronBillingRoute
   '/api/cron/notifications': typeof ApiCronNotificationsRoute
   '/api/payments/payfast': typeof ApiPaymentsPayfastRoute
+  '/api/webhooks/livekit': typeof ApiWebhooksLivekitRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/family/children/$learnerId': typeof FamilyChildrenLearnerIdRoute
   '/learn/classroom/$lessonId': typeof LearnClassroomLessonIdRoute
@@ -903,6 +912,7 @@ export interface FileRouteTypes {
     | '/api/cron/billing'
     | '/api/cron/notifications'
     | '/api/payments/payfast'
+    | '/api/webhooks/livekit'
     | '/api/webhooks/resend'
     | '/family/children/$learnerId'
     | '/learn/classroom/$lessonId'
@@ -990,6 +1000,7 @@ export interface FileRouteTypes {
     | '/api/cron/billing'
     | '/api/cron/notifications'
     | '/api/payments/payfast'
+    | '/api/webhooks/livekit'
     | '/api/webhooks/resend'
     | '/family/children/$learnerId'
     | '/learn/classroom/$lessonId'
@@ -1082,6 +1093,7 @@ export interface FileRouteTypes {
     | '/api/cron/billing'
     | '/api/cron/notifications'
     | '/api/payments/payfast'
+    | '/api/webhooks/livekit'
     | '/api/webhooks/resend'
     | '/family/children/$learnerId'
     | '/learn/classroom/$lessonId'
@@ -1122,6 +1134,7 @@ export interface RootRouteChildren {
   ApiCronBillingRoute: typeof ApiCronBillingRoute
   ApiCronNotificationsRoute: typeof ApiCronNotificationsRoute
   ApiPaymentsPayfastRoute: typeof ApiPaymentsPayfastRoute
+  ApiWebhooksLivekitRoute: typeof ApiWebhooksLivekitRoute
   ApiWebhooksResendRoute: typeof ApiWebhooksResendRoute
 }
 
@@ -1666,6 +1679,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPaymentsPayfastRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/webhooks/livekit': {
+      id: '/api/webhooks/livekit'
+      path: '/api/webhooks/livekit'
+      fullPath: '/api/webhooks/livekit'
+      preLoaderRoute: typeof ApiWebhooksLivekitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/webhooks/resend': {
       id: '/api/webhooks/resend'
       path: '/api/webhooks/resend'
@@ -1957,6 +1977,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCronBillingRoute: ApiCronBillingRoute,
   ApiCronNotificationsRoute: ApiCronNotificationsRoute,
   ApiPaymentsPayfastRoute: ApiPaymentsPayfastRoute,
+  ApiWebhooksLivekitRoute: ApiWebhooksLivekitRoute,
   ApiWebhooksResendRoute: ApiWebhooksResendRoute,
 }
 export const routeTree = rootRouteImport
