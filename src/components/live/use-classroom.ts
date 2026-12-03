@@ -1,0 +1,244 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Room, RemoteTrack, LocalTrack, Participant } from "livekit-client";
+
+import {
+  classifyMediaError,
+  classroomError,
+  mediaProblemText,
+  type ClassroomPerson,
+  type ClassroomStatus,
+  type DeviceKind,
+} from "@/domain/classroom";
+import { getLessonRoomAccess } from "@/lib/join-lesson";
+
+type Track = RemoteTrack | LocalTrack;
+
+export interface ClassroomTile extends ClassroomPerson {
+  video: Track | null;
+  audio: Track | null;
+}
+
+export interface ClassroomDevices {
+  microphones: MediaDeviceInfo[];
+  cameras: MediaDeviceInfo[];
+}
+
+const SOURCE = { mic: "microphone", camera: "camera" } as const;
+
+function tileOf(p: Participant, isLocal: boolean): ClassroomTile {
+  const cam = p.getTrackPublication("camera" as never);
+  const mic = p.getTrackPublication("microphone" as never);
+  return {
+    identity: p.identity,
+    name: p.name || p.identity,
+    isLocal,
+    isSpeaking: p.isSpeaking,
+    micOn: p.isMicrophoneEnabled,
+    camOn: p.isCameraEnabled,
+    quality: String(p.connectionQuality ?? "unknown"),
+    video: (cam?.track as Track | undefined) ?? null,
+    // Your own microphone is never played back to you.
+    audio: isLocal ? null : ((mic?.track as Track | undefined) ?? null),
+  };
+}
+
+/**
+ * Connects the browser to a lesson's LiveKit room (P6-04): asks the server for a
+ * token (only issued to someone admitted), connects, and keeps the people and
+ * the connection state up to date. In demo mode nothing real is created and a
+ * simulated room is shown instead.
+ */
+export function useClassroom(lessonId: string) {
+  const roomRef = useRef<Room | null>(null);
+  const [status, setStatus] = useState<ClassroomStatus>("getting-access");
+  const [error, setError] = useState<string | null>(null);
+  const [simulated, setSimulated] = useState(false);
+  const [tiles, setTiles] = useState<ClassroomTile[]>([]);
+  const [devices, setDevices] = useState<ClassroomDevices>({ microphones: [], cameras: [] });
+  const [problems, setProblems] = useState<Partial<Record<DeviceKind, string>>>({});
+  const [canPublish, setCanPublish] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  const refresh = useCallback(() => {
+    const room = roomRef.current;
+    if (!room) return;
+    setTiles([
+      tileOf(room.localParticipant, true),
+      ...[...room.remoteParticipants.values()].map((p) => tileOf(p, false)),
+    ]);
+    setCanPublish(room.localParticipant.permissions?.canPublish ?? false);
+  }, []);
+
+  const loadDevices = useCallback(async () => {
+    const { Room: LiveRoom } = await import("livekit-client");
+    try {
+      const [microphones, cameras] = await Promise.all([
+        LiveRoom.getLocalDevices("audioinput", false),
+        LiveRoom.getLocalDevices("videoinput", false),
+      ]);
+      setDevices({ microphones, cameras });
+    } catch {
+      setDevices({ microphones: [], cameras: [] });
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    setStatus("getting-access");
+    setError(null);
+    (async () => {
+      try {
+        const access = await getLessonRoomAccess(lessonId);
+        if (cancelled) return;
+        if (access.simulated) {
+          setSimulated(true);
+          setStatus("connected");
+          setCanPublish(true);
+          setTiles([
+            {
+              identity: "me",
+              name: "You",
+              isLocal: true,
+              isSpeaking: false,
+              micOn: false,
+              camOn: false,
+              quality: "excellent",
+              video: null,
+              audio: null,
+            },
+            {
+              identity: "t",
+              name: "Ms Dlamini (demo)",
+              isLocal: false,
+              isSpeaking: true,
+              micOn: true,
+              camOn: false,
+              quality: "good",
+              video: null,
+              audio: null,
+            },
+          ]);
+          return;
+        }
+        setStatus("connecting");
+        const { Room: LiveRoom, RoomEvent } = await import("livekit-client");
+        const room = new LiveRoom({ adaptiveStream: true, dynacast: true });
+        roomRef.current = room;
+        const events = [
+          RoomEvent.ParticipantConnected,
+          RoomEvent.ParticipantDisconnected,
+          RoomEvent.TrackSubscribed,
+          RoomEvent.TrackUnsubscribed,
+          RoomEvent.TrackMuted,
+          RoomEvent.TrackUnmuted,
+          RoomEvent.LocalTrackPublished,
+          RoomEvent.LocalTrackUnpublished,
+          RoomEvent.ActiveSpeakersChanged,
+          RoomEvent.ConnectionQualityChanged,
+          RoomEvent.ParticipantPermissionsChanged,
+        ];
+        // These events all mean "redraw the people"; LiveKit types each one differently.
+        const listen = room as unknown as { on: (event: string, handler: () => void) => void };
+        for (const e of events) listen.on(e, refresh);
+        room.on(RoomEvent.Reconnecting, () => setStatus("reconnecting"));
+        room.on(RoomEvent.Reconnected, () => {
+          setStatus("connected");
+          refresh();
+        });
+        room.on(RoomEvent.Disconnected, () => setStatus("disconnected"));
+        room.on(RoomEvent.MediaDevicesChanged, () => void loadDevices());
+        await room.connect(access.url, access.token);
+        if (cancelled) {
+          void room.disconnect();
+          return;
+        }
+        setStatus("connected");
+        refresh();
+        void loadDevices();
+      } catch (e) {
+        if (cancelled) return;
+        setError(classroomError(e));
+        setStatus("failed");
+      }
+    })();
+    return () => {
+      cancelled = true;
+      const room = roomRef.current;
+      roomRef.current = null;
+      if (room) void room.disconnect();
+    };
+  }, [lessonId, attempt, refresh, loadDevices]);
+
+  /** Turns the microphone or camera on or off, explaining it when the browser or the teacher says no. */
+  const toggle = useCallback(
+    async (kind: DeviceKind) => {
+      setProblems((p) => ({ ...p, [kind]: undefined }));
+      const room = roomRef.current;
+      if (simulated) {
+        setTiles((t) =>
+          t.map((x) =>
+            x.isLocal
+              ? {
+                  ...x,
+                  [kind === "microphone" ? "micOn" : "camOn"]: !(kind === "microphone"
+                    ? x.micOn
+                    : x.camOn),
+                }
+              : x,
+          ),
+        );
+        return;
+      }
+      if (!room) return;
+      const lp = room.localParticipant;
+      const on = kind === "microphone" ? lp.isMicrophoneEnabled : lp.isCameraEnabled;
+      try {
+        if (!on && lp.permissions?.canPublish === false)
+          throw Object.assign(new Error("not allowed"), { name: "NotAllowed" });
+        if (kind === "microphone") await lp.setMicrophoneEnabled(!on);
+        else await lp.setCameraEnabled(!on);
+        void loadDevices();
+      } catch (e) {
+        const problem = classifyMediaError(e, lp.permissions?.canPublish !== false);
+        setProblems((p) => ({ ...p, [kind]: mediaProblemText(problem, kind) }));
+      }
+      refresh();
+    },
+    [simulated, refresh, loadDevices],
+  );
+
+  /** Uses a different microphone or camera. */
+  const chooseDevice = useCallback(async (kind: DeviceKind, deviceId: string) => {
+    const room = roomRef.current;
+    if (!room) return;
+    try {
+      await room.switchActiveDevice(kind === "microphone" ? "audioinput" : "videoinput", deviceId);
+    } catch (e) {
+      setProblems((p) => ({ ...p, [kind]: mediaProblemText(classifyMediaError(e, true), kind) }));
+    }
+  }, []);
+
+  const leave = useCallback(async () => {
+    const room = roomRef.current;
+    roomRef.current = null;
+    if (room) await room.disconnect();
+    setStatus("disconnected");
+  }, []);
+
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+
+  return {
+    status,
+    error,
+    simulated,
+    tiles,
+    devices,
+    problems,
+    canPublish,
+    toggle,
+    chooseDevice,
+    leave,
+    retry,
+    SOURCE,
+  };
+}

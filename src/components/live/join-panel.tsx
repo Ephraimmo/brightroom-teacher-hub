@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { StatusPill } from "@/components/design/status-pill";
@@ -15,7 +16,6 @@ import {
   admitToLesson,
   endLesson,
   getJoinStatus,
-  getLessonRoomAccess,
   getRoster,
   joinLesson,
   leaveLesson,
@@ -71,10 +71,9 @@ function OpenLesson({ lesson, teacher }: { lesson: LiveLesson; teacher: boolean 
     mutationFn: () => leaveLesson(lesson.id),
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   });
-  const room = useMutation({ mutationFn: () => getLessonRoomAccess(lesson.id) });
   const state = status.data ?? null;
   const inLesson = state?.status === "admitted";
-  const failure = join.error ?? leave.error ?? room.error;
+  const failure = join.error ?? leave.error;
 
   return (
     <div className="join-panel" role="group" aria-label={`Join ${lesson.title}`}>
@@ -88,8 +87,16 @@ function OpenLesson({ lesson, teacher }: { lesson: LiveLesson; teacher: boolean 
         ) : null}
         {inLesson ? (
           <>
-            <Button type="button" size="sm" disabled={room.isPending} onClick={() => room.mutate()}>
-              Enter the room
+            <Button size="sm" asChild>
+              {teacher ? (
+                <Link to="/teach/classroom/$lessonId" params={{ lessonId: lesson.id }}>
+                  Enter the room
+                </Link>
+              ) : (
+                <Link to="/learn/classroom/$lessonId" params={{ lessonId: lesson.id }}>
+                  Enter the room
+                </Link>
+              )}
             </Button>
             <Button
               type="button"
@@ -117,13 +124,6 @@ function OpenLesson({ lesson, teacher }: { lesson: LiveLesson; teacher: boolean 
       {failure ? (
         <p className="form-error" role="alert">
           {joinError(failure)}
-        </p>
-      ) : null}
-      {room.data ? (
-        <p className="form-message form-message--success" role="status">
-          Your place in the room <strong>{room.data.room}</strong> is ready
-          {room.data.simulated ? " (demo mode: nothing real was created)" : ""}. The live video
-          screen arrives with the next task.
         </p>
       ) : null}
       {teacher && inLesson ? <WaitingRoom lesson={lesson} /> : null}
