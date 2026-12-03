@@ -33,6 +33,7 @@ Lovable owns the database schema (`drizzle/` and `supabase/migrations/`; see `AG
 | `P5-07-paper-annotations.sql`     | P5-07  | Waiting to be applied, **after P5-05** (screen: a question paper → Annotate)                                                                                  |
 | `P5-08-whiteboards.sql`           | P5-08  | Waiting to be applied, **after P5-07** (screen: Teaching → Whiteboard)                                                                                        |
 | `P5-11-library-catalogue.sql`     | P5-11  | Waiting to be applied, **after P5-08** (screens: Teaching → Library, School → Library)                                                                        |
+| `P4-08-notification-delivery.sql` | P4-08  | Waiting to be applied, **after P5-11** (email/SMS/WhatsApp sending; set the Resend and Clickatell secrets and a cron job, see docs/notifications.md)          |
 | `P7-05-messaging.sql`             | P7-05  | Waiting to be applied, **after P5-02** (screens: Messages for teachers, learners and parents; School → Safeguarding)                                          |
 | `P7-06-meetings.sql`              | P7-06  | Waiting to be applied, **after P7-05** (screens: Teaching → Parent meetings; My family → Meetings)                                                            |
 | `P7-01-assignments.sql`           | P7-01  | Waiting to be applied, **after P5-04** (screen: Teaching → Homework & tests). Not yet tested                                                                  |
@@ -43,6 +44,7 @@ Lovable owns the database schema (`drizzle/` and `supabase/migrations/`; see `AG
 | `P8-02-assessments.sql`           | P8-02  | Waiting to be applied, **after P8-01** (screen: Tests & exams for teachers and school admins). Not yet tested                                                 |
 | `P8-03-assessment-scheduling.sql` | P8-03  | Waiting to be applied, **after P8-02** (screens: Schedule in Tests & exams; learner Tests & exams). Not yet tested                                            |
 | `P8-04-exam-attempts.sql`         | P8-04  | Waiting to be applied, **after P8-03** (screen: learner sits a test at /learn/exams/...). Not yet tested                                                      |
+| `P8-05-exam-autosave.sql`         | P8-05  | Waiting to be applied, **after P8-04**. Optional: schedule `close_overdue_attempts()` every minute. Not yet tested                                            |
 | `P10-07-offline-progress.sql`     | P10-07 | Waiting to be applied, **last so far** (screens: My learning → Resources (Keep offline, Mark as done), My learning → Offline)                                 |
 | `P9-01-plans.sql`                 | P9-01  | Waiting to be applied, **after P8-01** (screens: Admin → Plans; School → Plans; adds three starting plans)                                                    |
 | `P9-02-subscriptions.sql`         | P9-02  | Waiting to be applied, **after P9-01** (screen: My family → Subscriptions; payments arrive in P9-03/P9-04)                                                    |

@@ -75,6 +75,8 @@ import { Route as TeachQuestionsRouteImport } from './routes/teach.questions'
 import { Route as TeachResourcesRouteImport } from './routes/teach.resources'
 import { Route as TeachTimetableRouteImport } from './routes/teach.timetable'
 import { Route as TeachWhiteboardRouteImport } from './routes/teach.whiteboard'
+import { Route as ApiCronNotificationsRouteImport } from './routes/api.cron.notifications'
+import { Route as ApiWebhooksResendRouteImport } from './routes/api.webhooks.resend'
 import { Route as FamilyChildrenLearnerIdRouteImport } from './routes/family.children.$learnerId'
 import { Route as LearnExamsIndexRouteImport } from './routes/learn.exams.index'
 import { Route as LearnExamsSittingIdRouteImport } from './routes/learn.exams.$sittingId'
@@ -416,6 +418,16 @@ const TeachWhiteboardRoute = TeachWhiteboardRouteImport.update({
   path: '/whiteboard',
   getParentRoute: () => TeachRoute,
 } as any)
+const ApiCronNotificationsRoute = ApiCronNotificationsRouteImport.update({
+  id: '/api/cron/notifications',
+  path: '/api/cron/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWebhooksResendRoute = ApiWebhooksResendRouteImport.update({
+  id: '/api/webhooks/resend',
+  path: '/api/webhooks/resend',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FamilyChildrenLearnerIdRoute = FamilyChildrenLearnerIdRouteImport.update({
   id: '/children/$learnerId',
   path: '/children/$learnerId',
@@ -534,6 +546,8 @@ export interface FileRoutesByFullPath {
   '/learn/': typeof LearnIndexRoute
   '/school/': typeof SchoolIndexRoute
   '/teach/': typeof TeachIndexRoute
+  '/api/cron/notifications': typeof ApiCronNotificationsRoute
+  '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/family/children/$learnerId': typeof FamilyChildrenLearnerIdRoute
   '/learn/exams/$sittingId': typeof LearnExamsSittingIdRoute
   '/school/classes/$classId': typeof SchoolClassesClassIdRoute
@@ -607,6 +621,8 @@ export interface FileRoutesByTo {
   '/learn': typeof LearnIndexRoute
   '/school': typeof SchoolIndexRoute
   '/teach': typeof TeachIndexRoute
+  '/api/cron/notifications': typeof ApiCronNotificationsRoute
+  '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/family/children/$learnerId': typeof FamilyChildrenLearnerIdRoute
   '/learn/exams/$sittingId': typeof LearnExamsSittingIdRoute
   '/school/classes/$classId': typeof SchoolClassesClassIdRoute
@@ -686,6 +702,8 @@ export interface FileRoutesById {
   '/learn/': typeof LearnIndexRoute
   '/school/': typeof SchoolIndexRoute
   '/teach/': typeof TeachIndexRoute
+  '/api/cron/notifications': typeof ApiCronNotificationsRoute
+  '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/family/children/$learnerId': typeof FamilyChildrenLearnerIdRoute
   '/learn/exams/$sittingId': typeof LearnExamsSittingIdRoute
   '/school/classes/$classId': typeof SchoolClassesClassIdRoute
@@ -766,6 +784,8 @@ export interface FileRouteTypes {
     | '/learn/'
     | '/school/'
     | '/teach/'
+    | '/api/cron/notifications'
+    | '/api/webhooks/resend'
     | '/family/children/$learnerId'
     | '/learn/exams/$sittingId'
     | '/school/classes/$classId'
@@ -839,6 +859,8 @@ export interface FileRouteTypes {
     | '/learn'
     | '/school'
     | '/teach'
+    | '/api/cron/notifications'
+    | '/api/webhooks/resend'
     | '/family/children/$learnerId'
     | '/learn/exams/$sittingId'
     | '/school/classes/$classId'
@@ -917,6 +939,8 @@ export interface FileRouteTypes {
     | '/learn/'
     | '/school/'
     | '/teach/'
+    | '/api/cron/notifications'
+    | '/api/webhooks/resend'
     | '/family/children/$learnerId'
     | '/learn/exams/$sittingId'
     | '/school/classes/$classId'
@@ -951,6 +975,8 @@ export interface RootRouteChildren {
   AccountDisplayRoute: typeof AccountDisplayRoute
   AccountSecurityRoute: typeof AccountSecurityRoute
   AuthMfaRoute: typeof AuthMfaRoute
+  ApiCronNotificationsRoute: typeof ApiCronNotificationsRoute
+  ApiWebhooksResendRoute: typeof ApiWebhooksResendRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1417,6 +1443,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeachWhiteboardRouteImport
       parentRoute: typeof TeachRoute
     }
+    '/api/cron/notifications': {
+      id: '/api/cron/notifications'
+      path: '/api/cron/notifications'
+      fullPath: '/api/cron/notifications'
+      preLoaderRoute: typeof ApiCronNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/webhooks/resend': {
+      id: '/api/webhooks/resend'
+      path: '/api/webhooks/resend'
+      fullPath: '/api/webhooks/resend'
+      preLoaderRoute: typeof ApiWebhooksResendRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/family/children/$learnerId': {
       id: '/family/children/$learnerId'
       path: '/children/$learnerId'
@@ -1664,6 +1704,8 @@ const rootRouteChildren: RootRouteChildren = {
   AccountDisplayRoute: AccountDisplayRoute,
   AccountSecurityRoute: AccountSecurityRoute,
   AuthMfaRoute: AuthMfaRoute,
+  ApiCronNotificationsRoute: ApiCronNotificationsRoute,
+  ApiWebhooksResendRoute: ApiWebhooksResendRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
