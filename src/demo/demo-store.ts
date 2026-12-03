@@ -141,6 +141,14 @@ import {
 import type { LessonRoomAccess } from "@/lib/join-lesson";
 import type { ModerationAction } from "@/lib/video.functions";
 import {
+  ANSWER_MAX,
+  CHAT_MAX,
+  CHAT_PER_MINUTE,
+  type ChatKind,
+  type ChatMessage,
+  type ChatState,
+} from "@/domain/live-chat";
+import {
   lessonStart,
   overlaps,
   validateLiveLesson,
@@ -243,7 +251,7 @@ function state(): DemoState {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.version === 31) return (cache = parsed);
+      if (parsed.version === 32) return (cache = parsed);
     } catch {
       // Unreadable: start again from the sample data.
     }
@@ -9691,4 +9699,144 @@ export const myLiveHand = async (lessonId: string): Promise<HandState> =>
       queuePosition: raised ? ahead : null,
       canSpeak: p?.role === "host" || p?.canSpeak === true,
     };
+  });
+
+// ---------------------------------------------------------------------------
+// Chat, questions and answers in live lessons (P6-08)
+
+/** in_live_lesson(): a host, or an admitted learner. */
+function requireInLesson(s: DemoState, lessonId: string) {
+  const u = me(s);
+  const lesson = liveLessonById(s, lessonId);
+  const p = participantOf(s, lessonId, u.id);
+  const host = hostsLesson(s, u.id, lesson);
+  if (!isActive(u) || p?.status !== "admitted" || (p.role === "host" && !host))
+    fail("LBRJ2", "You're not in this lesson");
+  return { u, lesson, host };
+}
+
+export const getLiveChat = async (lessonId: string, afterId: number): Promise<ChatState> =>
+  read((s) => {
+    const { lesson, host } = requireInLesson(s, lessonId);
+    const u = me(s);
+    const messages: ChatMessage[] = s.liveChat
+      .filter((m) => m.lessonId === lessonId && m.id > afterId)
+      .sort((a, b) => a.id - b.id)
+      .map((m) => {
+        const p = participantOf(s, lessonId, m.userId);
+        const hidden = m.hiddenAt !== null;
+        return {
+          id: m.id,
+          senderName: p?.learnerId ? learnerFullName(s, p.learnerId) : nameOf(s, m.userId),
+          senderIsHost: p?.role === "host",
+          mine: m.userId === u.id,
+          kind: m.kind,
+          body: hidden && !host ? null : m.body,
+          createdAt: m.createdAt,
+          hidden,
+          answer: hidden ? null : m.answer,
+          answeredByName: m.answeredBy ? nameOf(s, m.answeredBy) : null,
+          answeredAt: m.answeredAt,
+        };
+      });
+    return { messages, chatEnabled: lesson.chatEnabled !== false };
+  });
+
+export const sendLiveChat = async (lessonId: string, kind: ChatKind, body: string): Promise<void> =>
+  change((s) => {
+    const { u, lesson, host } = requireInLesson(s, lessonId);
+    if (lesson.status !== "scheduled" && lesson.status !== "live")
+      fail("LBRJ2", "This lesson is over");
+    const text = body.trim();
+    if (text.length < 1 || text.length > CHAT_MAX) fail("LBRC1", "Invalid message");
+    let k = kind;
+    if (!host) {
+      if (k === "chat" && lesson.chatEnabled === false) fail("LBRC2", "Chat is off");
+      if (hasContactDetails(text)) fail("LBRC4", "No contact details or links");
+      const since = new Date(Date.now() - 60_000).toISOString();
+      if (
+        s.liveChat.filter((m) => m.userId === u.id && m.createdAt > since).length >= CHAT_PER_MINUTE
+      ) {
+        fail("LBRC3", "Too many messages");
+      }
+    } else if (k === "question") k = "chat";
+    s.liveChat.push({
+      id: s.liveChat.reduce((max, m) => Math.max(max, m.id), 0) + 1,
+      lessonId,
+      userId: u.id,
+      kind: k,
+      body: text,
+      createdAt: new Date().toISOString(),
+      hiddenAt: null,
+      hiddenReason: null,
+      answer: null,
+      answeredBy: null,
+      answeredAt: null,
+    });
+  });
+
+export const answerLiveQuestion = async (
+  lessonId: string,
+  messageId: number,
+  answer: string,
+): Promise<void> =>
+  change((s) => {
+    const { u } = requireHost(s, lessonId);
+    const text = answer.trim();
+    if (text.length < 1 || text.length > ANSWER_MAX) fail("LBRC1", "Invalid answer");
+    const m = s.liveChat.find(
+      (x) => x.id === messageId && x.lessonId === lessonId && x.kind === "question" && !x.hiddenAt,
+    );
+    if (!m) notFound();
+    m!.answer = text;
+    m!.answeredBy = u.id;
+    m!.answeredAt = new Date().toISOString();
+  });
+
+export const hideLiveChat = async (
+  lessonId: string,
+  messageId: number,
+  reason: string,
+): Promise<void> =>
+  change((s) => {
+    const { u, lesson } = requireHost(s, lessonId);
+    needReason(reason);
+    const m = s.liveChat.find((x) => x.id === messageId && x.lessonId === lessonId && !x.hiddenAt);
+    if (!m) notFound();
+    m!.hiddenAt = new Date().toISOString();
+    m!.hiddenReason = reason.trim();
+    log(
+      s,
+      { u, actorRole: "teacher" },
+      {
+        action: "live_lesson.hide_chat",
+        entityType: "live_lesson",
+        entityId: lessonId,
+        targetEmail: null,
+        before: null,
+        after: { message_id: messageId },
+        reason: reason.trim(),
+        institutionId: lesson.institutionId,
+      },
+    );
+  });
+
+export const setLiveChatEnabled = async (lessonId: string, enabled: boolean): Promise<void> =>
+  change((s) => {
+    const { u, lesson } = requireHost(s, lessonId);
+    lesson.chatEnabled = enabled;
+    log(
+      s,
+      { u, actorRole: "teacher" },
+      {
+        action: `live_lesson.chat_${enabled ? "on" : "off"}`,
+        entityType: "live_lesson",
+        entityId: lessonId,
+        targetEmail: null,
+        before: null,
+        after: { enabled },
+        reason: null,
+        institutionId: lesson.institutionId,
+      },
+    );
   });

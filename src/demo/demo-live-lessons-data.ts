@@ -18,12 +18,28 @@ export interface DemoLiveLesson {
   mode: LiveLessonMode;
   status: LiveLessonStatus;
   cancelledReason: string | null;
+  /** P6-08: learners may chat (questions are always open). */
+  chatEnabled?: boolean;
 }
 
 /** 14:00 South African time, `days` days from today (the school runs on UTC+2). */
 function at(days: number, hour: number, minute = 0): Date {
   const d = new Date(Date.now() + days * 86_400_000);
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), hour - 2, minute));
+}
+
+export interface DemoLiveChatMessage {
+  id: number;
+  lessonId: string;
+  userId: string;
+  kind: "chat" | "question";
+  body: string;
+  createdAt: string;
+  hiddenAt: string | null;
+  hiddenReason: string | null;
+  answer: string | null;
+  answeredBy: string | null;
+  answeredAt: string | null;
 }
 
 export interface DemoLiveParticipant {
