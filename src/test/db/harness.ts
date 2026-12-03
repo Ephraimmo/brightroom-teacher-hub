@@ -120,6 +120,7 @@ export const PENDING_IN_ORDER = [
   "db/pending/P8-05-exam-autosave.sql",
   "db/pending/P8-06-auto-marking.sql",
   "db/pending/P8-07-exam-marking.sql",
+  "db/pending/P8-08-exam-results.sql",
   "db/pending/P9-01-plans.sql",
   "db/pending/P9-02-subscriptions.sql",
   "db/pending/P9-07-learner-suspension.sql",

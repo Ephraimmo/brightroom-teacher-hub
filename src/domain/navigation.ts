@@ -226,6 +226,13 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
       icon: "homework",
       phone: false,
     },
+    {
+      id: "results",
+      label: "My results",
+      to: "/learn/results",
+      icon: "homework",
+      phone: false,
+    },
     { id: "messages", label: "Messages", to: "/learn/messages", icon: "messages", phone: false },
     { id: "live", label: "Live lessons", to: "/learn/live", icon: "timetable", phone: false },
     { id: "offline", label: "Offline", to: "/learn/offline", icon: "resources", phone: false },
@@ -233,6 +240,13 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
   parent: [
     { id: "home", label: "Home", to: "/family", icon: "home" },
     { id: "timetable", label: "Timetable", to: "/family/timetable", icon: "timetable" },
+    {
+      id: "results",
+      label: "Test results",
+      to: "/family/results",
+      icon: "homework",
+      phone: false,
+    },
     { id: "messages", label: "Messages", to: "/family/messages", icon: "messages", phone: false },
     { id: "meetings", label: "Meetings", to: "/family/meetings", icon: "timetable", phone: false },
     { id: "live", label: "Live lessons", to: "/family/live", icon: "timetable", phone: false },

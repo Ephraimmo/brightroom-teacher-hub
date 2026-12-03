@@ -82,6 +82,8 @@ import type { ExamAnswer, ExamPaper, PaperQuestion } from "@/domain/exams";
 import { autoMark } from "@/domain/auto-marking";
 import type { SittingResult } from "@/lib/exam-results";
 import type { AttemptMarking } from "@/lib/exam-marking";
+import type { ExamResults } from "@/lib/exam-reports";
+import { achievementLevel, percentOf } from "@/domain/results";
 import { sittingAccess } from "@/domain/sittings";
 import { validateAssessment, type AssessmentForm } from "@/domain/assessments";
 import {
@@ -9269,4 +9271,79 @@ export const setSittingRelease = async (sittingId: string, release: boolean): Pr
     }
     st.resultsReleasedAt = release ? new Date().toISOString() : null;
     return true;
+  });
+
+// ---------------------------------------------------------------------------
+// Results and reports (P8-08)
+
+function attemptResultVisible(s: DemoState, t: DemoAttemptRow) {
+  if (!t.submittedAt) return false;
+  const st = s.sittings.find((x) => x.id === t.sittingId);
+  if (!st) return false;
+  if (st.resultsReleasedAt) return true;
+  const rules = (sittingAssessment(s, st).content["rules"] ?? {}) as Record<string, unknown>;
+  return rules["release"] === "on_submit" && Boolean(t.marks) && attemptToReview(t) === 0;
+}
+
+function isLinkedParentOf(s: DemoState, u: DemoUser, learnerId: string) {
+  return (
+    isActive(u) &&
+    s.guardians.some(
+      (g) =>
+        g.userId === u.id &&
+        g.status === "active" &&
+        s.learnerGuardians.some((lg) => lg.guardianId === g.id && lg.learnerId === learnerId),
+    )
+  );
+}
+
+export const learnerExamResults = async (learnerId: string | null): Promise<ExamResults> =>
+  change((s) => {
+    const u = me(s);
+    const own = myLearnerRow(s);
+    const id = learnerId ?? own?.id ?? null;
+    if (!id || !(id === own?.id || isLinkedParentOf(s, u, id))) return notFound();
+    const l = s.learners.find((x) => x.id === id)!;
+    const results = s.attempts
+      .filter((t) => t.learnerId === id && t.submittedAt)
+      .map((t) => {
+        if (!t.marks) autoMarkAttempt(s, t);
+        const st = s.sittings.find((x) => x.id === t.sittingId)!;
+        const { a, content } = sittingAssessment(s, st);
+        const total = Number(content["total_marks"] ?? 0);
+        const visible = attemptResultVisible(s, t);
+        const score = visible ? attemptScore(t) : null;
+        const percent = visible ? percentOf(score, total) : null;
+        return {
+          attemptId: t.id,
+          title: String(content["title"] ?? a.title),
+          kind: (content["kind"] as ExamResults["results"][number]["kind"]) ?? a.kind,
+          subjectName: subjectNameAt(s, a.institutionId, a.subjectCode),
+          submittedAt: t.submittedAt!,
+          totalMarks: total,
+          visible,
+          releasedAt: visible ? (st.resultsReleasedAt ?? t.submittedAt) : null,
+          score,
+          percent,
+          level: visible ? achievementLevel(percent) : null,
+          feedback: visible ? (t.feedback ?? null) : null,
+          questions: visible
+            ? attemptQuestions(s, t).map((q, i) => {
+                const m = t.marks?.[q.id];
+                return {
+                  number: i + 1,
+                  type: q.type,
+                  prompt: q.prompt,
+                  marks: q.marks,
+                  body: q.body,
+                  answer: (t.answers[q.id]?.answer as unknown as ExamAnswer | undefined) ?? null,
+                  awarded: m ? (m.manualMarks ?? m.autoMarks) : null,
+                  feedback: m?.feedback ?? null,
+                };
+              })
+            : null,
+        };
+      })
+      .sort((x, y) => y.submittedAt.localeCompare(x.submittedAt));
+    return { learnerName: `${l.preferredName || l.firstName} ${l.lastName}`, results };
   });

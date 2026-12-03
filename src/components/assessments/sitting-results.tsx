@@ -3,7 +3,9 @@ import type { ReactNode } from "react";
 
 import { ErrorState, LoadingState } from "@/components/design/states";
 import { StatusPill } from "@/components/design/status-pill";
+import { Button } from "@/components/ui/button";
 import { whenText } from "@/domain/assignments";
+import { achievementLevel, downloadText, fileSlug, toCsv } from "@/domain/results";
 import { sittingResults, sittingResultsKey, type SittingResult } from "@/lib/exam-results";
 
 const pct = (score: number, total: number) => (total > 0 ? Math.round((score / total) * 100) : 0);
@@ -11,10 +13,13 @@ const pct = (score: number, total: number) => (total > 0 ? Math.round((score / t
 /** A sitting's hand-ins and marks (P8-06). `action` adds per-learner buttons (P8-07). */
 export function SittingResults({
   sittingId,
+  title,
   action,
 }: {
   sittingId: string;
   action?: ((row: SittingResult) => ReactNode) | undefined;
+  /** Used for the CSV file name. */
+  title?: string | undefined;
 }) {
   const results = useQuery({
     queryKey: sittingResultsKey(sittingId),
@@ -38,6 +43,41 @@ export function SittingResults({
         {handedIn.length} of {rows.length} handed in · {marked.length} fully marked
         {average !== null ? ` · average ${average}%` : ""}
       </p>
+      <Button
+        size="sm"
+        variant="outline"
+        className="sitting-results-toggle"
+        disabled={rows.length === 0}
+        onClick={() =>
+          downloadText(
+            `${fileSlug(title ?? "results")}.csv`,
+            toCsv([
+              ["Learner", "Status", "Handed in", "Mark", "Out of", "Percent", "Level", "To review"],
+              ...rows.map((r) => {
+                const p = r.score === null ? null : pct(r.score, r.totalMarks);
+                return [
+                  r.name,
+                  r.submittedAt
+                    ? r.submitReason === "time_up"
+                      ? "Time ran out"
+                      : "Handed in"
+                    : r.startedAt
+                      ? "Writing"
+                      : "Not started",
+                  r.submittedAt ?? "",
+                  r.score,
+                  r.totalMarks,
+                  p,
+                  achievementLevel(p),
+                  r.toReview,
+                ];
+              }),
+            ]),
+          )
+        }
+      >
+        Download CSV
+      </Button>
       <div className="table-scroll">
         <table className="data-table">
           <thead>

@@ -5038,3 +5038,41 @@ html[data-contrast="high"] textarea {
     grid-template-columns: 1fr;
   }
 }
+
+/* ------------------------------------------------------------------------ */
+/* Results and reports (P8-08)                                               */
+
+.exam-report {
+  display: grid;
+  gap: 12px;
+}
+
+.exam-report-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.exam-report-item {
+  display: grid;
+  gap: 8px;
+}
+
+.exam-report-feedback {
+  white-space: pre-wrap;
+}
+
+@media print {
+  .no-print,
+  nav,
+  aside,
+  header {
+    display: none !important;
+  }
+
+  .exam-report-item {
+    break-inside: avoid;
+  }
+}

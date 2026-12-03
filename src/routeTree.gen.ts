@@ -41,6 +41,7 @@ import { Route as FamilyIndexRouteImport } from './routes/family.index'
 import { Route as FamilyLiveRouteImport } from './routes/family.live'
 import { Route as FamilyMeetingsRouteImport } from './routes/family.meetings'
 import { Route as FamilyMessagesRouteImport } from './routes/family.messages'
+import { Route as FamilyResultsRouteImport } from './routes/family.results'
 import { Route as FamilySubscriptionsRouteImport } from './routes/family.subscriptions'
 import { Route as FamilyTimetableRouteImport } from './routes/family.timetable'
 import { Route as LearnIndexRouteImport } from './routes/learn.index'
@@ -50,6 +51,7 @@ import { Route as LearnMessagesRouteImport } from './routes/learn.messages'
 import { Route as LearnOfflineRouteImport } from './routes/learn.offline'
 import { Route as LearnProfileRouteImport } from './routes/learn.profile'
 import { Route as LearnResourcesRouteImport } from './routes/learn.resources'
+import { Route as LearnResultsRouteImport } from './routes/learn.results'
 import { Route as LearnTimetableRouteImport } from './routes/learn.timetable'
 import { Route as SchoolIndexRouteImport } from './routes/school.index'
 import { Route as SchoolAssessmentsRouteImport } from './routes/school.assessments'
@@ -79,6 +81,7 @@ import { Route as TeachResourcesRouteImport } from './routes/teach.resources'
 import { Route as TeachTimetableRouteImport } from './routes/teach.timetable'
 import { Route as TeachWhiteboardRouteImport } from './routes/teach.whiteboard'
 import { Route as ApiCronNotificationsRouteImport } from './routes/api.cron.notifications'
+import { Route as ApiPaymentsPayfastRouteImport } from './routes/api.payments.payfast'
 import { Route as ApiWebhooksResendRouteImport } from './routes/api.webhooks.resend'
 import { Route as FamilyChildrenLearnerIdRouteImport } from './routes/family.children.$learnerId'
 import { Route as LearnExamsIndexRouteImport } from './routes/learn.exams.index'
@@ -251,6 +254,11 @@ const FamilyMessagesRoute = FamilyMessagesRouteImport.update({
   path: '/messages',
   getParentRoute: () => FamilyRoute,
 } as any)
+const FamilyResultsRoute = FamilyResultsRouteImport.update({
+  id: '/results',
+  path: '/results',
+  getParentRoute: () => FamilyRoute,
+} as any)
 const FamilySubscriptionsRoute = FamilySubscriptionsRouteImport.update({
   id: '/subscriptions',
   path: '/subscriptions',
@@ -294,6 +302,11 @@ const LearnProfileRoute = LearnProfileRouteImport.update({
 const LearnResourcesRoute = LearnResourcesRouteImport.update({
   id: '/resources',
   path: '/resources',
+  getParentRoute: () => LearnRoute,
+} as any)
+const LearnResultsRoute = LearnResultsRouteImport.update({
+  id: '/results',
+  path: '/results',
   getParentRoute: () => LearnRoute,
 } as any)
 const LearnTimetableRoute = LearnTimetableRouteImport.update({
@@ -441,6 +454,11 @@ const ApiCronNotificationsRoute = ApiCronNotificationsRouteImport.update({
   path: '/api/cron/notifications',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPaymentsPayfastRoute = ApiPaymentsPayfastRouteImport.update({
+  id: '/api/payments/payfast',
+  path: '/api/payments/payfast',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiWebhooksResendRoute = ApiWebhooksResendRouteImport.update({
   id: '/api/webhooks/resend',
   path: '/api/webhooks/resend',
@@ -528,6 +546,7 @@ export interface FileRoutesByFullPath {
   '/family/live': typeof FamilyLiveRoute
   '/family/meetings': typeof FamilyMeetingsRoute
   '/family/messages': typeof FamilyMessagesRoute
+  '/family/results': typeof FamilyResultsRoute
   '/family/subscriptions': typeof FamilySubscriptionsRoute
   '/family/timetable': typeof FamilyTimetableRoute
   '/learn/homework': typeof LearnHomeworkRoute
@@ -536,6 +555,7 @@ export interface FileRoutesByFullPath {
   '/learn/offline': typeof LearnOfflineRoute
   '/learn/profile': typeof LearnProfileRoute
   '/learn/resources': typeof LearnResourcesRoute
+  '/learn/results': typeof LearnResultsRoute
   '/learn/timetable': typeof LearnTimetableRoute
   '/school/assessments': typeof SchoolAssessmentsRoute
   '/school/library': typeof SchoolLibraryRoute
@@ -568,6 +588,7 @@ export interface FileRoutesByFullPath {
   '/school/': typeof SchoolIndexRoute
   '/teach/': typeof TeachIndexRoute
   '/api/cron/notifications': typeof ApiCronNotificationsRoute
+  '/api/payments/payfast': typeof ApiPaymentsPayfastRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/family/children/$learnerId': typeof FamilyChildrenLearnerIdRoute
   '/learn/exams/$sittingId': typeof LearnExamsSittingIdRoute
@@ -606,6 +627,7 @@ export interface FileRoutesByTo {
   '/family/live': typeof FamilyLiveRoute
   '/family/meetings': typeof FamilyMeetingsRoute
   '/family/messages': typeof FamilyMessagesRoute
+  '/family/results': typeof FamilyResultsRoute
   '/family/subscriptions': typeof FamilySubscriptionsRoute
   '/family/timetable': typeof FamilyTimetableRoute
   '/learn/homework': typeof LearnHomeworkRoute
@@ -614,6 +636,7 @@ export interface FileRoutesByTo {
   '/learn/offline': typeof LearnOfflineRoute
   '/learn/profile': typeof LearnProfileRoute
   '/learn/resources': typeof LearnResourcesRoute
+  '/learn/results': typeof LearnResultsRoute
   '/learn/timetable': typeof LearnTimetableRoute
   '/school/assessments': typeof SchoolAssessmentsRoute
   '/school/library': typeof SchoolLibraryRoute
@@ -646,6 +669,7 @@ export interface FileRoutesByTo {
   '/school': typeof SchoolIndexRoute
   '/teach': typeof TeachIndexRoute
   '/api/cron/notifications': typeof ApiCronNotificationsRoute
+  '/api/payments/payfast': typeof ApiPaymentsPayfastRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/family/children/$learnerId': typeof FamilyChildrenLearnerIdRoute
   '/learn/exams/$sittingId': typeof LearnExamsSittingIdRoute
@@ -690,6 +714,7 @@ export interface FileRoutesById {
   '/family/live': typeof FamilyLiveRoute
   '/family/meetings': typeof FamilyMeetingsRoute
   '/family/messages': typeof FamilyMessagesRoute
+  '/family/results': typeof FamilyResultsRoute
   '/family/subscriptions': typeof FamilySubscriptionsRoute
   '/family/timetable': typeof FamilyTimetableRoute
   '/learn/homework': typeof LearnHomeworkRoute
@@ -698,6 +723,7 @@ export interface FileRoutesById {
   '/learn/offline': typeof LearnOfflineRoute
   '/learn/profile': typeof LearnProfileRoute
   '/learn/resources': typeof LearnResourcesRoute
+  '/learn/results': typeof LearnResultsRoute
   '/learn/timetable': typeof LearnTimetableRoute
   '/school/assessments': typeof SchoolAssessmentsRoute
   '/school/library': typeof SchoolLibraryRoute
@@ -730,6 +756,7 @@ export interface FileRoutesById {
   '/school/': typeof SchoolIndexRoute
   '/teach/': typeof TeachIndexRoute
   '/api/cron/notifications': typeof ApiCronNotificationsRoute
+  '/api/payments/payfast': typeof ApiPaymentsPayfastRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/family/children/$learnerId': typeof FamilyChildrenLearnerIdRoute
   '/learn/exams/$sittingId': typeof LearnExamsSittingIdRoute
@@ -775,6 +802,7 @@ export interface FileRouteTypes {
     | '/family/live'
     | '/family/meetings'
     | '/family/messages'
+    | '/family/results'
     | '/family/subscriptions'
     | '/family/timetable'
     | '/learn/homework'
@@ -783,6 +811,7 @@ export interface FileRouteTypes {
     | '/learn/offline'
     | '/learn/profile'
     | '/learn/resources'
+    | '/learn/results'
     | '/learn/timetable'
     | '/school/assessments'
     | '/school/library'
@@ -815,6 +844,7 @@ export interface FileRouteTypes {
     | '/school/'
     | '/teach/'
     | '/api/cron/notifications'
+    | '/api/payments/payfast'
     | '/api/webhooks/resend'
     | '/family/children/$learnerId'
     | '/learn/exams/$sittingId'
@@ -853,6 +883,7 @@ export interface FileRouteTypes {
     | '/family/live'
     | '/family/meetings'
     | '/family/messages'
+    | '/family/results'
     | '/family/subscriptions'
     | '/family/timetable'
     | '/learn/homework'
@@ -861,6 +892,7 @@ export interface FileRouteTypes {
     | '/learn/offline'
     | '/learn/profile'
     | '/learn/resources'
+    | '/learn/results'
     | '/learn/timetable'
     | '/school/assessments'
     | '/school/library'
@@ -893,6 +925,7 @@ export interface FileRouteTypes {
     | '/school'
     | '/teach'
     | '/api/cron/notifications'
+    | '/api/payments/payfast'
     | '/api/webhooks/resend'
     | '/family/children/$learnerId'
     | '/learn/exams/$sittingId'
@@ -936,6 +969,7 @@ export interface FileRouteTypes {
     | '/family/live'
     | '/family/meetings'
     | '/family/messages'
+    | '/family/results'
     | '/family/subscriptions'
     | '/family/timetable'
     | '/learn/homework'
@@ -944,6 +978,7 @@ export interface FileRouteTypes {
     | '/learn/offline'
     | '/learn/profile'
     | '/learn/resources'
+    | '/learn/results'
     | '/learn/timetable'
     | '/school/assessments'
     | '/school/library'
@@ -976,6 +1011,7 @@ export interface FileRouteTypes {
     | '/school/'
     | '/teach/'
     | '/api/cron/notifications'
+    | '/api/payments/payfast'
     | '/api/webhooks/resend'
     | '/family/children/$learnerId'
     | '/learn/exams/$sittingId'
@@ -1012,6 +1048,7 @@ export interface RootRouteChildren {
   AccountSecurityRoute: typeof AccountSecurityRoute
   AuthMfaRoute: typeof AuthMfaRoute
   ApiCronNotificationsRoute: typeof ApiCronNotificationsRoute
+  ApiPaymentsPayfastRoute: typeof ApiPaymentsPayfastRoute
   ApiWebhooksResendRoute: typeof ApiWebhooksResendRoute
 }
 
@@ -1241,6 +1278,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FamilyMessagesRouteImport
       parentRoute: typeof FamilyRoute
     }
+    '/family/results': {
+      id: '/family/results'
+      path: '/results'
+      fullPath: '/family/results'
+      preLoaderRoute: typeof FamilyResultsRouteImport
+      parentRoute: typeof FamilyRoute
+    }
     '/family/subscriptions': {
       id: '/family/subscriptions'
       path: '/subscriptions'
@@ -1302,6 +1346,13 @@ declare module '@tanstack/react-router' {
       path: '/resources'
       fullPath: '/learn/resources'
       preLoaderRoute: typeof LearnResourcesRouteImport
+      parentRoute: typeof LearnRoute
+    }
+    '/learn/results': {
+      id: '/learn/results'
+      path: '/results'
+      fullPath: '/learn/results'
+      preLoaderRoute: typeof LearnResultsRouteImport
       parentRoute: typeof LearnRoute
     }
     '/learn/timetable': {
@@ -1507,6 +1558,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCronNotificationsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/payments/payfast': {
+      id: '/api/payments/payfast'
+      path: '/api/payments/payfast'
+      fullPath: '/api/payments/payfast'
+      preLoaderRoute: typeof ApiPaymentsPayfastRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/webhooks/resend': {
       id: '/api/webhooks/resend'
       path: '/api/webhooks/resend'
@@ -1613,6 +1671,7 @@ interface FamilyRouteChildren {
   FamilyLiveRoute: typeof FamilyLiveRoute
   FamilyMeetingsRoute: typeof FamilyMeetingsRoute
   FamilyMessagesRoute: typeof FamilyMessagesRoute
+  FamilyResultsRoute: typeof FamilyResultsRoute
   FamilySubscriptionsRoute: typeof FamilySubscriptionsRoute
   FamilyTimetableRoute: typeof FamilyTimetableRoute
   FamilyIndexRoute: typeof FamilyIndexRoute
@@ -1623,6 +1682,7 @@ const FamilyRouteChildren: FamilyRouteChildren = {
   FamilyLiveRoute: FamilyLiveRoute,
   FamilyMeetingsRoute: FamilyMeetingsRoute,
   FamilyMessagesRoute: FamilyMessagesRoute,
+  FamilyResultsRoute: FamilyResultsRoute,
   FamilySubscriptionsRoute: FamilySubscriptionsRoute,
   FamilyTimetableRoute: FamilyTimetableRoute,
   FamilyIndexRoute: FamilyIndexRoute,
@@ -1639,6 +1699,7 @@ interface LearnRouteChildren {
   LearnOfflineRoute: typeof LearnOfflineRoute
   LearnProfileRoute: typeof LearnProfileRoute
   LearnResourcesRoute: typeof LearnResourcesRoute
+  LearnResultsRoute: typeof LearnResultsRoute
   LearnTimetableRoute: typeof LearnTimetableRoute
   LearnIndexRoute: typeof LearnIndexRoute
   LearnExamsSittingIdRoute: typeof LearnExamsSittingIdRoute
@@ -1652,6 +1713,7 @@ const LearnRouteChildren: LearnRouteChildren = {
   LearnOfflineRoute: LearnOfflineRoute,
   LearnProfileRoute: LearnProfileRoute,
   LearnResourcesRoute: LearnResourcesRoute,
+  LearnResultsRoute: LearnResultsRoute,
   LearnTimetableRoute: LearnTimetableRoute,
   LearnIndexRoute: LearnIndexRoute,
   LearnExamsSittingIdRoute: LearnExamsSittingIdRoute,
@@ -1768,6 +1830,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccountSecurityRoute: AccountSecurityRoute,
   AuthMfaRoute: AuthMfaRoute,
   ApiCronNotificationsRoute: ApiCronNotificationsRoute,
+  ApiPaymentsPayfastRoute: ApiPaymentsPayfastRoute,
   ApiWebhooksResendRoute: ApiWebhooksResendRoute,
 }
 export const routeTree = rootRouteImport
