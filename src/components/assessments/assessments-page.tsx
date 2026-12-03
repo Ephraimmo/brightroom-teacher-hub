@@ -25,6 +25,7 @@ import {
   type AssessmentForm,
   type AssessmentKind,
 } from "@/domain/assessments";
+import { SittingsPanel } from "@/components/assessments/sittings-panel";
 import { questionTypeLabel } from "@/domain/questions";
 import type { ResourceTarget } from "@/domain/resources";
 import {
@@ -84,6 +85,7 @@ function Assessments({ institutionId }: { institutionId: string }) {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<{ id: string | null; form: AssessmentForm } | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [scheduleId, setScheduleId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const targets = useQuery({
@@ -118,6 +120,7 @@ function Assessments({ institutionId }: { institutionId: string }) {
 
   const all = (list.data ?? []).filter((a) => showArchived === (a.status === "archived"));
   const open = (list.data ?? []).find((a) => a.id === openId) ?? null;
+  const scheduled = (list.data ?? []).find((a) => a.id === scheduleId) ?? null;
 
   return (
     <>
@@ -170,6 +173,14 @@ function Assessments({ institutionId }: { institutionId: string }) {
           </label>
         </div>
       )}
+
+      {scheduled && !editing ? (
+        <SittingsPanel
+          key={scheduled.id}
+          assessment={scheduled}
+          onClose={() => setScheduleId(null)}
+        />
+      ) : null}
 
       {open && open.status === "draft" && open.canManage && !editing ? (
         <QuestionPicker
@@ -261,13 +272,26 @@ function Assessments({ institutionId }: { institutionId: string }) {
                           </Button>
                         </>
                       ) : (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => status.mutate({ a, to: "draft" })}
-                        >
-                          {a.status === "archived" ? "Restore as draft" : "Reopen as draft"}
-                        </Button>
+                        <>
+                          {a.status === "published" ? (
+                            <Button
+                              size="sm"
+                              onClick={() => {
+                                setNotice(null);
+                                setScheduleId(a.id);
+                              }}
+                            >
+                              Schedule
+                            </Button>
+                          ) : null}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => status.mutate({ a, to: "draft" })}
+                          >
+                            {a.status === "archived" ? "Restore as draft" : "Reopen as draft"}
+                          </Button>
+                        </>
                       )}
                       {a.status !== "archived" ? (
                         <Button

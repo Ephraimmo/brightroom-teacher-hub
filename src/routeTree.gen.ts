@@ -42,6 +42,7 @@ import { Route as FamilyMessagesRouteImport } from './routes/family.messages'
 import { Route as FamilySubscriptionsRouteImport } from './routes/family.subscriptions'
 import { Route as FamilyTimetableRouteImport } from './routes/family.timetable'
 import { Route as LearnIndexRouteImport } from './routes/learn.index'
+import { Route as LearnExamsRouteImport } from './routes/learn.exams'
 import { Route as LearnHomeworkRouteImport } from './routes/learn.homework'
 import { Route as LearnMessagesRouteImport } from './routes/learn.messages'
 import { Route as LearnOfflineRouteImport } from './routes/learn.offline'
@@ -246,6 +247,11 @@ const FamilyTimetableRoute = FamilyTimetableRouteImport.update({
 const LearnIndexRoute = LearnIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => LearnRoute,
+} as any)
+const LearnExamsRoute = LearnExamsRouteImport.update({
+  id: '/exams',
+  path: '/exams',
   getParentRoute: () => LearnRoute,
 } as any)
 const LearnHomeworkRoute = LearnHomeworkRouteImport.update({
@@ -480,6 +486,7 @@ export interface FileRoutesByFullPath {
   '/family/messages': typeof FamilyMessagesRoute
   '/family/subscriptions': typeof FamilySubscriptionsRoute
   '/family/timetable': typeof FamilyTimetableRoute
+  '/learn/exams': typeof LearnExamsRoute
   '/learn/homework': typeof LearnHomeworkRoute
   '/learn/messages': typeof LearnMessagesRoute
   '/learn/offline': typeof LearnOfflineRoute
@@ -550,6 +557,7 @@ export interface FileRoutesByTo {
   '/family/messages': typeof FamilyMessagesRoute
   '/family/subscriptions': typeof FamilySubscriptionsRoute
   '/family/timetable': typeof FamilyTimetableRoute
+  '/learn/exams': typeof LearnExamsRoute
   '/learn/homework': typeof LearnHomeworkRoute
   '/learn/messages': typeof LearnMessagesRoute
   '/learn/offline': typeof LearnOfflineRoute
@@ -626,6 +634,7 @@ export interface FileRoutesById {
   '/family/messages': typeof FamilyMessagesRoute
   '/family/subscriptions': typeof FamilySubscriptionsRoute
   '/family/timetable': typeof FamilyTimetableRoute
+  '/learn/exams': typeof LearnExamsRoute
   '/learn/homework': typeof LearnHomeworkRoute
   '/learn/messages': typeof LearnMessagesRoute
   '/learn/offline': typeof LearnOfflineRoute
@@ -703,6 +712,7 @@ export interface FileRouteTypes {
     | '/family/messages'
     | '/family/subscriptions'
     | '/family/timetable'
+    | '/learn/exams'
     | '/learn/homework'
     | '/learn/messages'
     | '/learn/offline'
@@ -773,6 +783,7 @@ export interface FileRouteTypes {
     | '/family/messages'
     | '/family/subscriptions'
     | '/family/timetable'
+    | '/learn/exams'
     | '/learn/homework'
     | '/learn/messages'
     | '/learn/offline'
@@ -848,6 +859,7 @@ export interface FileRouteTypes {
     | '/family/messages'
     | '/family/subscriptions'
     | '/family/timetable'
+    | '/learn/exams'
     | '/learn/homework'
     | '/learn/messages'
     | '/learn/offline'
@@ -1148,6 +1160,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/learn/'
       preLoaderRoute: typeof LearnIndexRouteImport
+      parentRoute: typeof LearnRoute
+    }
+    '/learn/exams': {
+      id: '/learn/exams'
+      path: '/exams'
+      fullPath: '/learn/exams'
+      preLoaderRoute: typeof LearnExamsRouteImport
       parentRoute: typeof LearnRoute
     }
     '/learn/homework': {
@@ -1475,6 +1494,7 @@ const FamilyRouteWithChildren =
   FamilyRoute._addFileChildren(FamilyRouteChildren)
 
 interface LearnRouteChildren {
+  LearnExamsRoute: typeof LearnExamsRoute
   LearnHomeworkRoute: typeof LearnHomeworkRoute
   LearnMessagesRoute: typeof LearnMessagesRoute
   LearnOfflineRoute: typeof LearnOfflineRoute
@@ -1485,6 +1505,7 @@ interface LearnRouteChildren {
 }
 
 const LearnRouteChildren: LearnRouteChildren = {
+  LearnExamsRoute: LearnExamsRoute,
   LearnHomeworkRoute: LearnHomeworkRoute,
   LearnMessagesRoute: LearnMessagesRoute,
   LearnOfflineRoute: LearnOfflineRoute,

@@ -4776,3 +4776,39 @@ html[data-contrast="high"] textarea {
   margin: 16px 0 6px;
   font-size: 14px;
 }
+
+/* ------------------------------------------------------------------------ */
+/* Exam scheduling (P8-03)                                                   */
+
+.sitting-row {
+  display: grid;
+  gap: 6px;
+}
+
+.sitting-learners {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 8px 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.sitting-learner {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) 140px auto minmax(120px, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.sitting-extra {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 720px) {
+  .sitting-learner {
+    grid-template-columns: 1fr 1fr;
+  }
+}

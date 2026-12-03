@@ -217,6 +217,13 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
     { id: "resources", label: "Resources", to: "/learn/resources", icon: "resources" },
     { id: "timetable", label: "Timetable", to: "/learn/timetable", icon: "timetable" },
     { id: "homework", label: "Homework", to: "/learn/homework", icon: "homework" },
+    {
+      id: "exams",
+      label: "Tests & exams",
+      to: "/learn/exams",
+      icon: "homework",
+      phone: false,
+    },
     { id: "messages", label: "Messages", to: "/learn/messages", icon: "messages", phone: false },
     { id: "offline", label: "Offline", to: "/learn/offline", icon: "resources", phone: false },
   ],
