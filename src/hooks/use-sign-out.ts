@@ -5,6 +5,7 @@ import { useState } from "react";
 import { endDemo, isDemo } from "@/demo/demo-session";
 import { clearDemoData } from "@/demo/demo-store";
 import { supabase } from "@/integrations/supabase/client";
+import { clearUser } from "@/lib/offline-store";
 
 /** Signs out, clears cached data from the previous user, and returns to sign-in. */
 export function useSignOut() {
@@ -16,6 +17,10 @@ export function useSignOut() {
     setError("");
     await queryClient.cancelQueries();
     queryClient.clear();
+    // P10-07: saved files and queued ticks belong to this person only.
+    const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+    const userId = data.session?.user.id ?? (isDemo() ? "demo" : null);
+    if (userId) await clearUser(userId).catch(() => undefined);
     if (isDemo()) {
       endDemo();
       clearDemoData();

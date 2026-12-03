@@ -35,6 +35,7 @@ import type { ClassPublication, PublicationSummary } from "@/lib/publishing";
 import type { QuestionPaper } from "@/lib/question-papers";
 import type { AnnotationLayer, PageRef } from "@/lib/annotations";
 import type { Whiteboard, WhiteboardPage } from "@/lib/whiteboards";
+import { mergeProgress, type ProgressTick } from "@/domain/offline";
 import type { ItemKind, LibraryFilter, LibraryItem } from "@/lib/library";
 import { licenceProblems, type LicenceForm } from "@/domain/library";
 import { parseItems, type DrawItem } from "@/domain/drawing";
@@ -75,6 +76,8 @@ import type { MySubmission } from "@/lib/submissions";
 import type { Marking, Result } from "@/lib/marking";
 import type { AssignmentProgress, HomeworkItem } from "@/lib/homework";
 import type { Question, QuestionFilter } from "@/lib/questions";
+import type { Assessment } from "@/lib/assessments";
+import { validateAssessment, type AssessmentForm } from "@/domain/assessments";
 import {
   bodyFromForm,
   validateQuestion,
@@ -115,6 +118,14 @@ import type { DemoNotification } from "./demo-notification-data";
 import type { DemoCalendarEvent, DemoSlot } from "./demo-timetable-data";
 import type { DemoConversation } from "./demo-messaging-data";
 import type { DemoMeetingSlot } from "./demo-meetings-data";
+import {
+  featuresOf,
+  parsePriceCents,
+  planCoversGrade,
+  validatePlan,
+  type Plan,
+  type PlanForm,
+} from "@/domain/plans";
 import {
   rangesOverlap,
   slotInstant,
@@ -187,7 +198,7 @@ function state(): DemoState {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.version === 23) return (cache = parsed);
+      if (parsed.version === 25) return (cache = parsed);
     } catch {
       // Unreadable: start again from the sample data.
     }
@@ -7432,4 +7443,348 @@ export const listMyMeetings = async (): Promise<MyMeeting[]> =>
       .sort(
         (a, b) => Number(a.cancelled) - Number(b.cancelled) || a.startsAt.localeCompare(b.startsAt),
       );
+  });
+
+// ---------------------------------------------------------------------------
+// Offline progress (P10-07): kept for this tab, by learner.
+
+const demoProgress = new Map<string, Map<string, ProgressTick>>();
+
+export const syncResourceProgress = async (ticks: ProgressTick[]): Promise<number> =>
+  read((s) => {
+    const u = me(s);
+    const learner = s.learners.find((l) => l.userId === u.id);
+    if (!isActive(u) || !learner) return notAllowed();
+    const mine = demoProgress.get(u.id) ?? new Map<string, ProgressTick>();
+    let accepted = 0;
+    for (const tick of ticks) {
+      const r = s.resources.find((x) => x.id === tick.resourceId);
+      if (!r || !learnerCanSeeResource(s, r, learner.id)) continue;
+      const capped = {
+        ...tick,
+        at: tick.at > new Date().toISOString() ? new Date().toISOString() : tick.at,
+      };
+      mine.set(tick.resourceId, mergeProgress(mine.get(tick.resourceId), capped));
+      accepted += 1;
+    }
+    demoProgress.set(u.id, mine);
+    return accepted;
+  });
+
+export const myResourceProgress = async (): Promise<ProgressTick[]> =>
+  read((s) => [...(demoProgress.get(me(s).id)?.values() ?? [])]);
+
+// ---------------------------------------------------------------------------
+// Subscription plans (P9-01)
+
+export const listPlans = async (institutionId: string | null): Promise<Plan[]> =>
+  read((s) => {
+    if (institutionId) requireSchoolAdmin(s, institutionId);
+    else requirePlatform(s);
+    return s.plans
+      .filter(
+        (p) =>
+          p.institutionId === institutionId ||
+          (institutionId !== null && p.institutionId === null && p.isActive),
+      )
+      .sort(
+        (a, b) =>
+          Number(b.institutionId === null) - Number(a.institutionId === null) ||
+          Number(!a.isActive) - Number(!b.isActive) ||
+          a.priceCents - b.priceCents ||
+          a.name.localeCompare(b.name),
+      );
+  });
+
+export const savePlan = async (
+  institutionId: string | null,
+  planId: string | null,
+  form: PlanForm,
+): Promise<string> =>
+  change((s) => {
+    const actor = institutionId
+      ? requireSchoolAdmin(s, institutionId)
+      : { u: requirePlatform(s), actorRole: "platform_admin" };
+    const before = planId
+      ? (s.plans.find((p) => p.id === planId && p.institutionId === institutionId) ?? notFound())
+      : null;
+    const errors = validatePlan(form);
+    const first = (
+      ["name", "description", "interval", "duration", "price", "features"] as const
+    ).find((f) => errors[f]);
+    if (first) fail("LBRB1", "Invalid plan", first);
+    const known = new Set(DEMO_GRADE_LEVELS.map((g) => g.code));
+    if (form.gradeCodes.some((g) => !known.has(g))) fail("LBRB1", "Unknown grade", "grades");
+    const name = form.name.trim();
+    if (
+      s.plans.some(
+        (p) =>
+          p.institutionId === institutionId &&
+          p.id !== planId &&
+          p.name.toLowerCase() === name.toLowerCase(),
+      )
+    ) {
+      fail("LBRB2", "A plan with this name exists", "name");
+    }
+    const fields = {
+      name,
+      description: form.description.trim() || null,
+      interval: form.interval,
+      durationDays: form.interval === "custom" ? Number(form.durationDays) : null,
+      priceCents: parsePriceCents(form.price)!,
+      gradeCodes: form.gradeCodes.length > 0 ? [...new Set(form.gradeCodes)].sort() : null,
+      features: featuresOf(form),
+      isActive: form.isActive,
+    };
+    let id: string;
+    if (before) {
+      Object.assign(before, fields);
+      id = before.id;
+    } else {
+      id = newId(s, "plan");
+      s.plans.push({ id, institutionId, ...fields });
+    }
+    log(s, actor, {
+      action: before ? "plan.update" : "plan.create",
+      entityType: "plan",
+      entityId: id,
+      targetEmail: null,
+      before: before ? { name: before.name } : null,
+      after: {
+        name,
+        price_cents: fields.priceCents,
+        interval: fields.interval,
+        is_active: fields.isActive,
+      },
+      reason: null,
+      institutionId,
+    });
+    return id;
+  });
+
+/** plans_for_learner(): active platform plans plus the learner's school packages that cover their grade. */
+export const plansForLearner = async (learnerId: string): Promise<Plan[]> =>
+  read((s) => {
+    const u = me(s);
+    const l = s.learners.find((x) => x.id === learnerId) ?? notFound();
+    const myChild = s.guardians.some(
+      (g) =>
+        g.userId === u.id &&
+        g.status === "active" &&
+        s.learnerGuardians.some((lg) => lg.learnerId === learnerId && lg.guardianId === g.id),
+    );
+    const enrolledAt = s.enrolments
+      .filter((e) => e.learnerId === l.id && e.status === "active")
+      .map((e) => e.institutionId);
+    const staff = enrolledAt.some(
+      (id) => isPlatformAdmin(u) || schoolRoleOf(s, u, id) === "school_admin",
+    );
+    if (!isActive(u) || !(myChild || staff)) notFound();
+    return s.plans
+      .filter(
+        (p) =>
+          p.isActive &&
+          planCoversGrade(p, l.gradeCode) &&
+          (p.institutionId === null || enrolledAt.includes(p.institutionId)),
+      )
+      .sort(
+        (a, b) =>
+          Number(b.institutionId === null) - Number(a.institutionId === null) ||
+          a.priceCents - b.priceCents,
+      );
+  });
+
+// ---------------------------------------------------------------------------
+// Tests and exams (P8-02)
+
+type DemoAssessmentRow = DemoState["assessments"][number];
+
+const canManageAssessment = (s: DemoState, u: DemoUser, a: DemoAssessmentRow) => {
+  const role = schoolRoleOf(s, u, a.institutionId);
+  return (
+    role === "school_admin" ||
+    (a.ownerUserId === u.id && canAddResource(s, a.institutionId, a.gradeCode, a.subjectCode))
+  );
+};
+
+function manageableAssessment(s: DemoState, id: string) {
+  const a = s.assessments.find((x) => x.id === id);
+  if (!a || !canManageAssessment(s, me(s), a)) return notFound();
+  return a;
+}
+
+export const listAssessments = async (institutionId: string): Promise<Assessment[]> =>
+  read((s) => {
+    const { u } = requireStaff(s, institutionId);
+    return s.assessments
+      .filter(
+        (a) =>
+          a.institutionId === institutionId &&
+          canAddResource(s, institutionId, a.gradeCode, a.subjectCode),
+      )
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .map((a) => ({
+        id: a.id,
+        gradeCode: a.gradeCode,
+        gradeLabel: DEMO_GRADE_LEVELS.find((g) => g.code === a.gradeCode)?.label ?? a.gradeCode,
+        subjectCode: a.subjectCode,
+        subjectName: subjectNameAt(s, institutionId, a.subjectCode),
+        kind: a.kind,
+        title: a.title,
+        instructions: a.instructions,
+        durationMinutes: a.durationMinutes,
+        rules: a.rules,
+        status: a.status,
+        version: a.version,
+        publishedAt: a.publishedAt,
+        canManage: canManageAssessment(s, u, a),
+        author: s.users.find((x) => x.id === a.ownerUserId)?.fullName ?? "",
+        questionCount: a.questions.length,
+        totalMarks: a.questions.reduce((n, q) => n + q.marks, 0),
+        questions: a.questions.map((q) => ({
+          id: q.id,
+          sourceQuestionId: q.sourceQuestionId,
+          type: q.type,
+          prompt: q.prompt,
+          marks: q.marks,
+          body: q.body as unknown as QuestionBody,
+        })),
+      }));
+  });
+
+export const saveAssessment = async (
+  institutionId: string,
+  id: string | null,
+  form: AssessmentForm,
+): Promise<string> =>
+  change((s) => {
+    const actor = requireStaff(s, institutionId);
+    const old = id ? s.assessments.find((a) => a.id === id) : undefined;
+    if (
+      id &&
+      (!old || old.institutionId !== institutionId || !canManageAssessment(s, actor.u, old))
+    ) {
+      notFound();
+    }
+    if (old && old.status !== "draft") fail("LBRT4", "Reopen it first");
+    if (
+      old &&
+      old.questions.length > 0 &&
+      (old.gradeCode !== form.gradeCode || old.subjectCode !== form.subjectCode)
+    ) {
+      fail("LBRT1", "Remove the questions first", "target");
+    }
+    if (!canAddResource(s, institutionId, form.gradeCode, form.subjectCode)) {
+      fail("LBRT2", "Not your grade and subject");
+    }
+    const problem = Object.keys(validateAssessment(form))[0];
+    if (problem) fail("LBRT1", "Invalid assessment", problem);
+    const now = new Date().toISOString();
+    if (old) {
+      Object.assign(old, {
+        gradeCode: form.gradeCode,
+        subjectCode: form.subjectCode,
+        kind: form.kind,
+        title: form.title.trim(),
+        instructions: form.instructions,
+        durationMinutes: Number(form.duration),
+        rules: { ...form.rules },
+        updatedAt: now,
+      });
+      return old.id;
+    }
+    const record: DemoAssessmentRow = {
+      id: newId(s, "assessment"),
+      institutionId,
+      gradeCode: form.gradeCode,
+      subjectCode: form.subjectCode,
+      kind: form.kind,
+      title: form.title.trim(),
+      instructions: form.instructions,
+      durationMinutes: Number(form.duration),
+      rules: { ...form.rules },
+      status: "draft",
+      version: 0,
+      publishedAt: null,
+      ownerUserId: actor.u.id,
+      questions: [],
+      versions: [],
+      updatedAt: now,
+    };
+    s.assessments.push(record);
+    return record.id;
+  });
+
+export const setAssessmentQuestions = async (id: string, questionIds: string[]): Promise<number> =>
+  change((s) => {
+    const a = manageableAssessment(s, id);
+    if (a.status !== "draft") fail("LBRT4", "Reopen it first");
+    if (questionIds.length > 200 || new Set(questionIds).size !== questionIds.length) {
+      fail("LBRT1", "Bad question list", "questions");
+    }
+    a.questions = questionIds.map((qid, i) => {
+      const kept = a.questions.find((q) => q.sourceQuestionId === qid);
+      if (kept) return kept;
+      const q = s.questions.find((x) => x.id === qid);
+      if (
+        !q ||
+        q.institutionId !== a.institutionId ||
+        q.archived ||
+        q.gradeCode !== a.gradeCode ||
+        q.subjectCode !== a.subjectCode
+      ) {
+        return fail("LBRT5", "Question can't be used");
+      }
+      return {
+        id: `${newId(s, "aq")}-${i}`,
+        sourceQuestionId: q.id,
+        type: q.type,
+        prompt: q.prompt,
+        marks: q.marks,
+        body: JSON.parse(JSON.stringify(q.body)) as Record<string, unknown>,
+      };
+    });
+    a.updatedAt = new Date().toISOString();
+    return a.questions.length;
+  });
+
+export const publishAssessment = async (id: string): Promise<number> =>
+  change((s) => {
+    const a = manageableAssessment(s, id);
+    if (a.status !== "draft") fail("LBRT4", "Already published");
+    if (a.questions.length === 0) fail("LBRT3", "No questions", "no_questions");
+    if (!a.instructions.trim()) fail("LBRT3", "No instructions", "no_instructions");
+    const now = new Date().toISOString();
+    a.version += 1;
+    a.status = "published";
+    a.publishedAt = now;
+    a.updatedAt = now;
+    a.versions.push({
+      version: a.version,
+      publishedAt: now,
+      content: JSON.parse(
+        JSON.stringify({
+          title: a.title,
+          kind: a.kind,
+          instructions: a.instructions,
+          duration_minutes: a.durationMinutes,
+          rules: a.rules,
+          total_marks: a.questions.reduce((n, q) => n + q.marks, 0),
+          questions: a.questions,
+        }),
+      ) as Record<string, unknown>,
+    });
+    return a.version;
+  });
+
+export const setAssessmentStatus = async (
+  id: string,
+  status: "draft" | "archived",
+): Promise<boolean> =>
+  change((s) => {
+    const a = manageableAssessment(s, id);
+    if (a.status === status) return false;
+    a.status = status;
+    a.updatedAt = new Date().toISOString();
+    return true;
   });

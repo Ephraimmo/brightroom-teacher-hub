@@ -4,6 +4,7 @@ import { type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { ErrorScreen, NotFoundScreen } from "@/components/app-shell/error-screens";
+import { ServiceWorkerRegistration } from "@/components/app-shell/service-worker";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { DemoBanner } from "@/demo/demo-banner";
 
@@ -70,6 +71,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <DemoBanner />
+        <ServiceWorkerRegistration />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
       </AuthProvider>

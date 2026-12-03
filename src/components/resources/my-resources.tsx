@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, Library } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { AppShell } from "@/components/app-shell/app-shell";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -18,7 +18,12 @@ import {
 } from "@/domain/resources";
 import { listMyResources, type MyResource } from "@/lib/resources";
 
+import { useOnline } from "@/hooks/use-online";
+import { loadProgress, recheckSaved, syncProgress } from "@/lib/offline";
+import { listSaved } from "@/lib/offline-store";
+
 import { FileButton } from "./file-button";
+import { OfflineControls } from "./offline-controls";
 import { NotesButton } from "./notes-button";
 
 /**
@@ -27,6 +32,8 @@ import { NotesButton } from "./notes-button";
  */
 export function MyResourcesPage() {
   const { user } = useAuth();
+  const online = useOnline();
+  const userId = user?.id ?? "";
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const resources = useQuery({
@@ -35,6 +42,25 @@ export function MyResourcesPage() {
     queryFn: () => listMyResources(query),
     retry: false,
   });
+
+  // P10-07: what's on this device, and progress (with ticks still waiting to be sent).
+  const offline = useQuery({
+    queryKey: ["offline-state", userId],
+    enabled: Boolean(userId),
+    queryFn: async () => ({
+      saved: new Set((await listSaved(userId).catch(() => [])).map((i) => i.resourceId)),
+      progress: await loadProgress(userId).catch(() => new Map()),
+    }),
+    retry: false,
+  });
+  const refetchOffline = offline.refetch;
+  // The full list (no search) is the learner's current access: drop saved copies they lost.
+  useEffect(() => {
+    if (!userId || !online || query || !resources.data) return;
+    void recheckSaved(userId, resources.data)
+      .then(() => syncProgress(userId).catch(() => 0))
+      .then(() => refetchOffline());
+  }, [userId, online, query, resources.data, refetchOffline]);
 
   const bySubject = new Map<string, MyResource[]>();
   for (const r of resources.data ?? []) {
@@ -107,6 +133,16 @@ export function MyResourcesPage() {
                   </div>
                   <div className="resource-item-side">
                     {r.hasNotes ? <NotesButton resourceId={r.id} title={r.title} /> : null}
+                    {userId ? (
+                      <OfflineControls
+                        userId={userId}
+                        resource={r}
+                        saved={offline.data?.saved.has(r.id) ?? false}
+                        progress={offline.data?.progress.get(r.id)}
+                        online={online}
+                        onChanged={() => void refetchOffline()}
+                      />
+                    ) : null}
                     {r.file ? <FileButton file={r.file} title={r.title} /> : null}
                     {r.linkUrl ? (
                       <a

@@ -33,7 +33,8 @@ export type NavIcon =
   | "learners"
   | "family"
   | "notices"
-  | "messages";
+  | "messages"
+  | "plans";
 
 export interface NavItem {
   id: string;
@@ -132,6 +133,13 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
       icon: "homework",
       phone: false,
     },
+    {
+      id: "assessments",
+      label: "Tests & exams",
+      to: "/teach/assessments",
+      icon: "homework",
+      phone: false,
+    },
   ],
   // The other areas get their pages in P4-01 (admin), P4-02 (school),
   // P4-04 (learner) and P4-05 (parent).
@@ -140,6 +148,7 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
     { id: "schools", label: "Schools", to: "/admin/institutions", icon: "schools" },
     { id: "people", label: "People", to: "/admin/people", icon: "people" },
     { id: "audit", label: "Audit log", to: "/admin/audit", icon: "audit" },
+    { id: "plans", label: "Plans", to: "/admin/plans", icon: "plans", phone: false },
     { id: "notices", label: "Notices", to: "/admin/notices", icon: "notices", phone: false },
   ],
   school_admin: [
@@ -178,6 +187,7 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
       phone: false,
     },
     { id: "notices", label: "Notices", to: "/school/notices", icon: "notices", phone: false },
+    { id: "plans", label: "Plans", to: "/school/plans", icon: "plans", phone: false },
     {
       id: "safeguarding",
       label: "Safeguarding",
@@ -193,6 +203,13 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
       icon: "homework",
       phone: false,
     },
+    {
+      id: "assessments",
+      label: "Tests & exams",
+      to: "/school/assessments",
+      icon: "homework",
+      phone: false,
+    },
   ],
   learner: [
     { id: "home", label: "Home", to: "/learn", icon: "home" },
@@ -201,6 +218,7 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
     { id: "timetable", label: "Timetable", to: "/learn/timetable", icon: "timetable" },
     { id: "homework", label: "Homework", to: "/learn/homework", icon: "homework" },
     { id: "messages", label: "Messages", to: "/learn/messages", icon: "messages", phone: false },
+    { id: "offline", label: "Offline", to: "/learn/offline", icon: "resources", phone: false },
   ],
   parent: [
     { id: "home", label: "Home", to: "/family", icon: "home" },
