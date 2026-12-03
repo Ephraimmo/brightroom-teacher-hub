@@ -109,3 +109,73 @@ export const createTestRoomToken = createServerFn({ method: "POST" })
       };
     }),
   );
+
+export interface CreateLessonTokenInput {
+  lessonId: string;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function validateLessonTokenInput(input: unknown): CreateLessonTokenInput {
+  const value = (input ?? {}) as Partial<CreateLessonTokenInput>;
+  if (typeof value.lessonId !== "string" || !UUID.test(value.lessonId)) {
+    throw refusal("LBR03", "Lesson not found");
+  }
+  return { lessonId: value.lessonId };
+}
+
+export interface LessonTokenResult {
+  url: string;
+  room: string;
+  token: string;
+  expiresAt: string;
+}
+
+/**
+ * A LiveKit token for one live lesson (P6-03). The database says whether this
+ * person has been admitted and as what; a waiting learner gets nothing. Hosts
+ * may publish and administer; learners listen until a host grants speaking.
+ */
+export const createLessonToken = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(validateLessonTokenInput)
+  .handler(({ data, context }) =>
+    withSafeErrors("video.lesson_token", async (): Promise<LessonTokenResult> => {
+      const { data: rows, error } = await context.supabase.rpc(
+        "live_lesson_join_status" as never,
+        {
+          p_lesson_id: data.lessonId,
+        } as never,
+      );
+      if (error) throw error;
+      const status = (
+        rows as unknown as { status: string; role: string; room_name: string }[] | null
+      )?.[0];
+      if (!status || status.status !== "admitted")
+        throw refusal("LBRJ2", "You haven't been let in");
+      const env = liveKitEnv();
+      if (!env.complete) throw refusal("LBRV1", "Live video isn't configured");
+
+      const { data: profile } = await context.supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", context.userId)
+        .maybeSingle();
+      const { mintAccessToken } = await import("@/lib/video/livekit-token");
+      const ttl = 3 * 60 * 60;
+      const token = await mintAccessToken({
+        apiKey: env.apiKey,
+        apiSecret: env.apiSecret,
+        identity: context.userId,
+        name: profile?.full_name || "LearnBridge user",
+        grants: grantsFor(status.role === "host" ? "host" : "participant", status.room_name),
+        ttlSeconds: ttl,
+      });
+      return {
+        url: env.url,
+        room: status.room_name,
+        token,
+        expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
+      };
+    }),
+  );

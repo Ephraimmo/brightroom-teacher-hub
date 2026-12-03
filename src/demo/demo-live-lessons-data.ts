@@ -26,6 +26,17 @@ function at(days: number, hour: number, minute = 0): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), hour - 2, minute));
 }
 
+export interface DemoLiveParticipant {
+  lessonId: string;
+  userId: string;
+  learnerId: string | null;
+  role: "host" | "learner";
+  status: "waiting" | "admitted" | "removed" | "left";
+  requestedAt: string;
+  admittedAt: string | null;
+  joinCount: number;
+}
+
 export function demoLiveLessons(): { liveLessons: DemoLiveLesson[] } {
   const lesson = (
     n: number,
@@ -72,6 +83,15 @@ export function demoLiveLessons(): { liveLessons: DemoLiveLesson[] } {
         ...lesson(3, "demo-class-9a", "Introduction to expressions", at(-6, 14, 0), 45, null),
         status: "ended",
       },
+      // Open right now, so the join flow and waiting room can be tried.
+      lesson(
+        4,
+        "demo-class-9a",
+        "Today: factorising practice",
+        new Date(Date.now() - 4 * 60_000),
+        45,
+        "Join with your workbook.",
+      ),
     ],
   };
 }

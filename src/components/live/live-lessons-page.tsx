@@ -12,6 +12,7 @@ import { TeacherWorkspace } from "@/components/teacher/teacher-workspace";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { JoinPanel } from "./join-panel";
 import {
   canChange,
   EMPTY_LIVE_LESSON,
@@ -163,6 +164,7 @@ function LessonRow({
         {l.description ? <small>{l.description}</small> : null}
       </div>
       <StatusPill tone={tone(l.status)}>{STATUS_TEXT[l.status]}</StatusPill>
+      <JoinPanel lesson={l} audience={audience} />
       {manage && mode === null ? (
         <div className="timetable-slot-actions">
           <Button

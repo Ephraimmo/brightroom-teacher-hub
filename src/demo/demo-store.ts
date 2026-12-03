@@ -121,7 +121,15 @@ import type { DemoNotification } from "./demo-notification-data";
 import type { DemoCalendarEvent, DemoSlot } from "./demo-timetable-data";
 import type { DemoConversation } from "./demo-messaging-data";
 import type { DemoMeetingSlot } from "./demo-meetings-data";
-import type { DemoLiveLesson } from "./demo-live-lessons-data";
+import type { DemoLiveLesson, DemoLiveParticipant } from "./demo-live-lessons-data";
+import {
+  joinWindow,
+  LATE_AFTER_MINUTES,
+  learnerJoinDenial,
+  type JoinState,
+  type RosterEntry,
+} from "@/domain/join-lesson";
+import type { LessonRoomAccess } from "@/lib/join-lesson";
 import {
   lessonStart,
   overlaps,
@@ -225,7 +233,7 @@ function state(): DemoState {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.version === 30) return (cache = parsed);
+      if (parsed.version === 31) return (cache = parsed);
     } catch {
       // Unreadable: start again from the sample data.
     }
@@ -8834,4 +8842,211 @@ export const cancelLiveLesson = async (lessonId: string, reason: string): Promis
       reason: reason.trim(),
       institutionId: lesson.institutionId,
     });
+  });
+
+// ---------------------------------------------------------------------------
+// Joining live lessons and the waiting room (P6-03)
+
+const liveLessonById = (s: DemoState, lessonId: string) =>
+  s.liveLessons.find((x) => x.id === lessonId) ?? notFound();
+
+function hostsLesson(s: DemoState, userId: string, lesson: DemoLiveLesson): boolean {
+  return hostingMembership(s, userId, lesson.classId, lesson.subjectCode) !== null;
+}
+
+const participantOf = (s: DemoState, lessonId: string, userId: string) =>
+  s.liveParticipants.find((p) => p.lessonId === lessonId && p.userId === userId);
+
+function stateOf(lesson: DemoLiveLesson, p: DemoLiveParticipant): JoinState {
+  return {
+    status: p.status,
+    role: p.role,
+    waitingRoom: true,
+    late:
+      new Date(p.requestedAt).getTime() >
+      new Date(lesson.startsAt).getTime() + LATE_AFTER_MINUTES * 60_000,
+  };
+}
+
+export const joinLiveLesson = async (lessonId: string): Promise<JoinState> =>
+  change((s) => {
+    const u = me(s);
+    if (!isActive(u)) notAllowed();
+    const lesson = liveLessonById(s, lessonId);
+    let role: "host" | "learner";
+    let learnerId: string | null = null;
+    if (hostsLesson(s, u.id, lesson)) role = "host";
+    else {
+      const l = s.learners.find(
+        (x) =>
+          x.userId === u.id &&
+          s.classMemberships.some(
+            (cm) => cm.learnerId === x.id && cm.classId === lesson.classId && cm.endedOn === null,
+          ),
+      );
+      if (!l) fail("LBRJ2", "Not in this class", "not_in_class");
+      learnerId = l!.id;
+      role = "learner";
+    }
+    const existing = participantOf(s, lessonId, u.id);
+    if (existing?.status === "removed") fail("LBRJ3", "Removed from this lesson");
+    const win = joinWindow(lesson);
+    if (win !== "open") fail("LBRJ1", "Lesson not open", win === "closed" ? "closed" : win);
+    if (role === "learner") {
+      const access = accessOf(s, learnerId!);
+      const plans = s.subscriptions
+        .filter((x) => x.learnerId === learnerId && x.status === "active")
+        .map((x) => s.plans.find((p) => p.id === x.planId));
+      const denial = learnerJoinDenial({
+        inClass: true,
+        accessOn: access.scope === "full",
+        planHasLiveLessons: plans.some((p) => p?.features.live_lessons === true),
+      });
+      if (denial) fail("LBRJ2", "Not allowed to join", denial);
+    }
+    const now = new Date().toISOString();
+    const admitNow = role === "host";
+    let p = existing;
+    if (p) {
+      p.joinCount += 1;
+      if (p.status !== "admitted" && !(p.status === "left" && p.admittedAt))
+        p.status = admitNow ? "admitted" : "waiting";
+      else p.status = "admitted";
+      if (p.status === "admitted" && !p.admittedAt) p.admittedAt = now;
+    } else {
+      p = {
+        lessonId,
+        userId: u.id,
+        learnerId,
+        role,
+        status: admitNow ? "admitted" : "waiting",
+        requestedAt: now,
+        admittedAt: admitNow ? now : null,
+        joinCount: 1,
+      };
+      s.liveParticipants.push(p);
+    }
+    if (role === "host" && lesson.status === "scheduled") lesson.status = "live";
+    return stateOf(lesson, p);
+  });
+
+export const getLiveJoinStatus = async (lessonId: string): Promise<JoinState | null> =>
+  read((s) => {
+    const u = me(s);
+    const lesson = liveLessonById(s, lessonId);
+    const p = participantOf(s, lessonId, u.id);
+    if (!p || !isActive(u) || (lesson.status !== "scheduled" && lesson.status !== "live"))
+      return null;
+    if (p.role === "host" && !hostsLesson(s, u.id, lesson)) return null;
+    return stateOf(lesson, p);
+  });
+
+export const leaveLiveLesson = async (lessonId: string): Promise<void> =>
+  change((s) => {
+    const u = me(s);
+    const p = participantOf(s, lessonId, u.id);
+    if (p && (p.status === "admitted" || p.status === "waiting")) p.status = "left";
+  });
+
+function requireHost(s: DemoState, lessonId: string) {
+  const u = me(s);
+  const lesson = liveLessonById(s, lessonId);
+  if (!isActive(u) || !hostsLesson(s, u.id, lesson)) notFound();
+  return { u, lesson };
+}
+
+export const liveLessonRoster = async (lessonId: string): Promise<RosterEntry[]> =>
+  read((s) => {
+    const { lesson } = requireHost(s, lessonId);
+    return s.liveParticipants
+      .filter((p) => p.lessonId === lessonId && p.status !== "left")
+      .map((p) => ({
+        userId: p.userId,
+        name: p.learnerId ? learnerFullName(s, p.learnerId) : nameOf(s, p.userId),
+        role: p.role,
+        status: p.status,
+        requestedAt: p.requestedAt,
+        late:
+          new Date(p.requestedAt).getTime() >
+          new Date(lesson.startsAt).getTime() + LATE_AFTER_MINUTES * 60_000,
+      }))
+      .sort(
+        (a, b) =>
+          Number(b.status === "waiting") - Number(a.status === "waiting") ||
+          a.requestedAt.localeCompare(b.requestedAt),
+      );
+  });
+
+export const admitToLiveLesson = async (lessonId: string, userId: string | null): Promise<number> =>
+  change((s) => {
+    const { u } = requireHost(s, lessonId);
+    let count = 0;
+    for (const p of s.liveParticipants) {
+      if (p.lessonId !== lessonId || p.status !== "waiting" || (userId && p.userId !== userId))
+        continue;
+      p.status = "admitted";
+      p.admittedAt = new Date().toISOString();
+      count += 1;
+    }
+    void u;
+    return count;
+  });
+
+export const removeFromLiveLesson = async (
+  lessonId: string,
+  userId: string,
+  reason: string,
+): Promise<void> =>
+  change((s) => {
+    const { u, lesson } = requireHost(s, lessonId);
+    if (userId === u.id) notFound();
+    needReason(reason);
+    const p = s.liveParticipants.find(
+      (x) =>
+        x.lessonId === lessonId &&
+        x.userId === userId &&
+        x.role === "learner" &&
+        x.status !== "removed",
+    );
+    if (!p) notFound();
+    p!.status = "removed";
+    log(
+      s,
+      { u, actorRole: "teacher" },
+      {
+        action: "live_lesson.remove",
+        entityType: "live_lesson",
+        entityId: lessonId,
+        targetEmail: null,
+        before: null,
+        after: { user_id: userId },
+        reason: reason.trim(),
+        institutionId: lesson.institutionId,
+      },
+    );
+  });
+
+export const endLiveLesson = async (lessonId: string): Promise<void> =>
+  change((s) => {
+    const { lesson } = requireHost(s, lessonId);
+    if (lesson.status === "scheduled" || lesson.status === "live") lesson.status = "ended";
+    for (const p of s.liveParticipants) {
+      if (p.lessonId === lessonId && (p.status === "admitted" || p.status === "waiting"))
+        p.status = "left";
+    }
+  });
+
+/** Demo mode: no real room exists, so the access is a simulation. */
+export const liveLessonRoomAccess = async (lessonId: string): Promise<LessonRoomAccess> =>
+  read((s) => {
+    const u = me(s);
+    const p = participantOf(s, lessonId, u.id);
+    if (p?.status !== "admitted") fail("LBRJ2", "You haven't been let in");
+    return {
+      url: "demo://livekit",
+      room: `lesson-${lessonId}`,
+      token: "demo-token",
+      expiresAt: new Date(Date.now() + 3 * 3_600_000).toISOString(),
+      simulated: true,
+    };
   });
