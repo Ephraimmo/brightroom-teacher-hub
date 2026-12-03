@@ -107,6 +107,7 @@ export const PENDING_IN_ORDER = [
   "db/pending/P4-08-notification-delivery.sql",
   "db/pending/P7-05-messaging.sql",
   "db/pending/P7-06-meetings.sql",
+  "db/pending/P6-02-live-lessons.sql",
   "db/pending/P7-01-assignments.sql",
   "db/pending/P7-02-submissions.sql",
   "db/pending/P7-03-marking.sql",

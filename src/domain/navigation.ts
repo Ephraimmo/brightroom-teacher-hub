@@ -105,6 +105,7 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
       icon: "timetable",
       phone: false,
     },
+    { id: "live", label: "Live lessons", to: "/teach/live", icon: "timetable", phone: false },
     {
       id: "library",
       label: "Library",
@@ -226,6 +227,7 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
       phone: false,
     },
     { id: "messages", label: "Messages", to: "/learn/messages", icon: "messages", phone: false },
+    { id: "live", label: "Live lessons", to: "/learn/live", icon: "timetable", phone: false },
     { id: "offline", label: "Offline", to: "/learn/offline", icon: "resources", phone: false },
   ],
   parent: [
@@ -233,6 +235,7 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
     { id: "timetable", label: "Timetable", to: "/family/timetable", icon: "timetable" },
     { id: "messages", label: "Messages", to: "/family/messages", icon: "messages", phone: false },
     { id: "meetings", label: "Meetings", to: "/family/meetings", icon: "timetable", phone: false },
+    { id: "live", label: "Live lessons", to: "/family/live", icon: "timetable", phone: false },
     {
       id: "subscriptions",
       label: "Subscriptions",

@@ -41,6 +41,7 @@ import {
 } from "./demo-messaging-data";
 import { demoMeetings, type DemoMeetingBooking, type DemoMeetingSlot } from "./demo-meetings-data";
 import { demoPlans } from "./demo-plans-data";
+import { demoLiveLessons, type DemoLiveLesson } from "./demo-live-lessons-data";
 import type { LearnerSuspension } from "@/domain/learner-suspensions";
 import {
   demoSubscriptions,
@@ -474,7 +475,7 @@ export interface DemoAttempt {
 }
 
 export interface DemoState {
-  version: 29;
+  version: 30;
   users: DemoUser[];
   schools: DemoSchool[];
   memberships: DemoMembership[];
@@ -550,6 +551,8 @@ export interface DemoState {
   subscriptionEvents: DemoSubscriptionEvent[];
   /** P9-07/P9-08: pauses of a learner's access, by a parent, a school or the platform. */
   learnerSuspensions: LearnerSuspension[];
+  /** P6-02: live lesson sessions. */
+  liveLessons: DemoLiveLesson[];
   nextId: number;
 }
 
@@ -710,7 +713,7 @@ const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).t
 export function createDemoSeed(): DemoState {
   auditId = 0;
   return {
-    version: 29,
+    version: 30,
     users: [
       user(PLATFORM, "Thandi Nkosi", "thandi.nkosi", ["platform_admin"], { mfaFactors: 1 }),
       user(HEAD, "Lerato Mokoena", "lerato.mokoena", [], {
@@ -1022,6 +1025,7 @@ export function createDemoSeed(): DemoState {
     ],
     ...demoSubscriptions(),
     learnerSuspensions: [],
+    ...demoLiveLessons(),
     nextId: 100,
   };
 }

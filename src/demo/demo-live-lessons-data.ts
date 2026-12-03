@@ -1,0 +1,77 @@
+/**
+ * Demo mode's sample live lessons (P6-02): two coming up for Amina's classes
+ * and one that has ended, relative to when the demo data is made. Spread into
+ * the seed by createDemoSeed().
+ */
+import type { LiveLessonMode, LiveLessonStatus } from "@/domain/live-lessons";
+
+export interface DemoLiveLesson {
+  id: string;
+  institutionId: string;
+  classId: string;
+  subjectCode: string;
+  hostMembershipId: string;
+  title: string;
+  description: string | null;
+  startsAt: string;
+  endsAt: string;
+  mode: LiveLessonMode;
+  status: LiveLessonStatus;
+  cancelledReason: string | null;
+}
+
+/** 14:00 South African time, `days` days from today (the school runs on UTC+2). */
+function at(days: number, hour: number, minute = 0): Date {
+  const d = new Date(Date.now() + days * 86_400_000);
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), hour - 2, minute));
+}
+
+export function demoLiveLessons(): { liveLessons: DemoLiveLesson[] } {
+  const lesson = (
+    n: number,
+    classId: string,
+    title: string,
+    start: Date,
+    minutes: number,
+    description: string | null,
+    mode: LiveLessonMode = "online",
+  ): DemoLiveLesson => ({
+    id: `demo-live-lesson-${n}`,
+    institutionId: "demo-school-greenridge",
+    classId,
+    subjectCode: "MATH",
+    hostMembershipId: "demo-member-amina",
+    title,
+    description,
+    startsAt: start.toISOString(),
+    endsAt: new Date(start.getTime() + minutes * 60_000).toISOString(),
+    mode,
+    status: "scheduled",
+    cancelledReason: null,
+  });
+  return {
+    liveLessons: [
+      lesson(
+        1,
+        "demo-class-9a",
+        "Solving linear equations",
+        at(1, 14, 0),
+        45,
+        "Bring your workbook and a calculator.",
+      ),
+      lesson(
+        2,
+        "demo-class-9a",
+        "Algebra test revision",
+        at(3, 15, 30),
+        60,
+        "We go through the practice paper together.",
+        "hybrid",
+      ),
+      {
+        ...lesson(3, "demo-class-9a", "Introduction to expressions", at(-6, 14, 0), 45, null),
+        status: "ended",
+      },
+    ],
+  };
+}

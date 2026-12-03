@@ -121,6 +121,15 @@ import type { DemoNotification } from "./demo-notification-data";
 import type { DemoCalendarEvent, DemoSlot } from "./demo-timetable-data";
 import type { DemoConversation } from "./demo-messaging-data";
 import type { DemoMeetingSlot } from "./demo-meetings-data";
+import type { DemoLiveLesson } from "./demo-live-lessons-data";
+import {
+  lessonStart,
+  overlaps,
+  validateLiveLesson,
+  type LiveLessonForm,
+  type LiveLessonRelation,
+} from "@/domain/live-lessons";
+import type { LiveLesson } from "@/lib/live-lessons";
 import type { DemoSubscription } from "./demo-subscriptions-data";
 import { evaluateLearnerAccess } from "@/domain/learner-access";
 import {
@@ -216,7 +225,7 @@ function state(): DemoState {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.version === 29) return (cache = parsed);
+      if (parsed.version === 30) return (cache = parsed);
     } catch {
       // Unreadable: start again from the sample data.
     }
@@ -8565,3 +8574,264 @@ function attemptSubmittedAt(t: DemoState["attempts"][number]): string | null {
   if (t.submittedAt) return t.submittedAt;
   return Date.now() > Date.parse(t.deadlineAt) + GRACE_MS ? t.deadlineAt : null;
 }
+
+// ---------------------------------------------------------------------------
+// Live lesson sessions (P6-02)
+
+/** my_hosting_membership(): the caller's active assignment to this class and subject. */
+function hostingMembership(s: DemoState, userId: string, classId: string, subjectCode: string) {
+  const m = s.memberships.find((x) => x.userId === userId && x.status === "active");
+  const assignment = s.teaching.find((a) => {
+    const member = s.memberships.find((x) => x.id === a.membershipId);
+    return (
+      a.classId === classId &&
+      a.subjectCode === subjectCode &&
+      member?.userId === userId &&
+      member.status === "active" &&
+      isCurrentTeaching(a)
+    );
+  });
+  return assignment && m ? assignment.membershipId : null;
+}
+
+/** Lesson times: not in the past, 10 minutes to 4 hours, no clash with the same teacher's other lessons. */
+function checkLessonTimes(
+  s: DemoState,
+  hostMembershipId: string,
+  lessonId: string | null,
+  form: LiveLessonForm,
+) {
+  const errors = validateLiveLesson(form);
+  if (errors.time) fail("LBRL1", "Invalid time", "time");
+  if (errors.minutes) fail("LBRL1", "Invalid length", "minutes");
+  const start = lessonStart(form)!;
+  const end = new Date(new Date(start).getTime() + Number(form.minutes) * 60_000).toISOString();
+  const teacher = s.memberships.find((m) => m.id === hostMembershipId)?.userId;
+  const clash = s.liveLessons.some((x) => {
+    if (x.id === lessonId || (x.status !== "scheduled" && x.status !== "live")) return false;
+    return (
+      s.memberships.find((m) => m.id === x.hostMembershipId)?.userId === teacher &&
+      overlaps(x.startsAt, x.endsAt, start, end)
+    );
+  });
+  if (clash) fail("LBRL2", "The teacher already hosts a lesson then");
+  return { start, end };
+}
+
+function manageableLesson(s: DemoState, lessonId: string) {
+  const lesson = s.liveLessons.find((x) => x.id === lessonId) ?? notFound();
+  const u = me(s);
+  if (isPlatformAdmin(u) || schoolRoleOf(s, u, lesson.institutionId) === "school_admin") {
+    return {
+      lesson,
+      actor: { u, actorRole: isPlatformAdmin(u) ? "platform_admin" : "school_admin" },
+    };
+  }
+  const host = s.memberships.find((m) => m.id === lesson.hostMembershipId);
+  if (isActive(u) && host?.userId === u.id && host.status === "active")
+    return { lesson, actor: { u, actorRole: "teacher" } };
+  return notFound();
+}
+
+/** The class's learners (with logins) and parents, except the actor. */
+function notifyLiveLesson(s: DemoState, lesson: DemoLiveLesson, title: string, body: string) {
+  const learnerIds = s.classMemberships
+    .filter((cm) => cm.classId === lesson.classId && cm.endedOn === null)
+    .map((cm) => cm.learnerId);
+  const people = new Set<string>();
+  for (const l of s.learners) if (learnerIds.includes(l.id) && l.userId) people.add(l.userId);
+  for (const lg of s.learnerGuardians.filter((x) => learnerIds.includes(x.learnerId))) {
+    const g = s.guardians.find((x) => x.id === lg.guardianId);
+    if (g?.userId && g.status === "active" && g.institutionId === lesson.institutionId)
+      people.add(g.userId);
+  }
+  people.delete(demoUserId() ?? "");
+  for (const userId of people) {
+    notifyDemo(s, userId, "learning", title, body, {
+      entityType: "live_lesson",
+      entityId: lesson.id,
+      institutionId: lesson.institutionId,
+      audienceRoles: ["learner", "parent"],
+    });
+  }
+}
+
+export const listMyLiveLessons = async (from: string, to: string): Promise<LiveLesson[]> =>
+  read((s) => {
+    const u = me(s);
+    if (!isActive(u)) notAllowed();
+    if (to < from || new Date(to).getTime() - new Date(from).getTime() > 90 * 86_400_000)
+      fail("LBRL1", "Choose up to 90 days", "range");
+    const myLearners = s.learners.filter((l) => l.userId === u.id).map((l) => l.id);
+    const myChildren = s.guardians
+      .filter((g) => g.userId === u.id && g.status === "active")
+      .flatMap((g) =>
+        s.learnerGuardians.filter((lg) => lg.guardianId === g.id).map((lg) => lg.learnerId),
+      );
+    const inClass = (classId: string, ids: string[]) =>
+      s.classMemberships.some(
+        (cm) => cm.classId === classId && cm.endedOn === null && ids.includes(cm.learnerId),
+      );
+    const out: LiveLesson[] = [];
+    const now = new Date().toISOString();
+    for (const x of s.liveLessons) {
+      if (!(x.startsAt < to && x.endsAt > from)) continue;
+      const host = s.memberships.find((m) => m.id === x.hostMembershipId);
+      const school = s.schools.find((k) => k.id === x.institutionId);
+      const c = s.classes.find((k) => k.id === x.classId);
+      if (!school || school.status !== "active" || !c) continue;
+      let relation: LiveLessonRelation | null = null;
+      let learnerName: string | null = null;
+      if (host?.userId === u.id) relation = "teaching";
+      else if (inClass(x.classId, myLearners)) relation = "learning";
+      else if (inClass(x.classId, myChildren)) {
+        relation = "child";
+        const childId = s.classMemberships.find(
+          (cm) =>
+            cm.classId === x.classId && cm.endedOn === null && myChildren.includes(cm.learnerId),
+        )?.learnerId;
+        learnerName = childId ? learnerFullName(s, childId) : null;
+      }
+      if (!relation) continue;
+      out.push({
+        id: x.id,
+        institutionName: school.name,
+        classId: c.id,
+        className: c.name,
+        subjectCode: x.subjectCode,
+        subjectName: demoSubjectName(s, x.subjectCode),
+        teacherName: nameOf(s, host?.userId ?? ""),
+        title: x.title,
+        description: x.description,
+        startsAt: x.startsAt,
+        endsAt: x.endsAt,
+        mode: x.mode,
+        status: x.status === "scheduled" && x.endsAt < now ? "ended" : x.status,
+        cancelledReason: x.cancelledReason,
+        roomName: `lesson-${x.id}`,
+        timezone: DEFAULT_TIMEZONE,
+        relation,
+        learnerName,
+      });
+    }
+    return out.sort(
+      (a, b) => a.startsAt.localeCompare(b.startsAt) || a.className.localeCompare(b.className),
+    );
+  });
+
+export const scheduleLiveLesson = async (form: LiveLessonForm): Promise<string> =>
+  change((s) => {
+    const u = me(s);
+    const c = s.classes.find((k) => k.id === form.classId) ?? notFound();
+    const host = isActive(u) ? hostingMembership(s, u.id, c.id, form.subjectCode) : null;
+    if (!host) fail("LBRL3", "You aren't assigned to teach this");
+    const errors = validateLiveLesson(form);
+    const first = (["title", "description", "mode"] as const).find((f) => errors[f]);
+    if (first) fail("LBRL1", "Invalid lesson", first);
+    const { start, end } = checkLessonTimes(s, host!, null, form);
+    const id = newId(s, "live-lesson");
+    const lesson: DemoLiveLesson = {
+      id,
+      institutionId: c.institutionId,
+      classId: c.id,
+      subjectCode: form.subjectCode,
+      hostMembershipId: host!,
+      title: form.title.trim(),
+      description: form.description.trim() || null,
+      startsAt: start,
+      endsAt: end,
+      mode: form.mode,
+      status: "scheduled",
+      cancelledReason: null,
+    };
+    s.liveLessons.push(lesson);
+    notifyLiveLesson(
+      s,
+      lesson,
+      `Live lesson scheduled: ${lesson.title}`,
+      `${c.name} has a live online lesson. Open Live lessons to see the time.`,
+    );
+    log(
+      s,
+      { u, actorRole: "teacher" },
+      {
+        action: "live_lesson.schedule",
+        entityType: "live_lesson",
+        entityId: id,
+        targetEmail: null,
+        before: null,
+        after: {
+          class_id: c.id,
+          subject: form.subjectCode,
+          starts_at: start,
+          minutes: Number(form.minutes),
+          mode: form.mode,
+        },
+        reason: null,
+        institutionId: c.institutionId,
+      },
+    );
+    return id;
+  });
+
+export const updateLiveLesson = async (lessonId: string, form: LiveLessonForm): Promise<void> =>
+  change((s) => {
+    const { lesson, actor } = manageableLesson(s, lessonId);
+    if (lesson.status !== "scheduled") fail("LBRL4", "That lesson can't be changed");
+    const errors = validateLiveLesson(form);
+    const first = (["title", "description", "mode"] as const).find((f) => errors[f]);
+    if (first) fail("LBRL1", "Invalid lesson", first);
+    const { start, end } = checkLessonTimes(s, lesson.hostMembershipId, lessonId, form);
+    const moved = lesson.startsAt !== start;
+    const before = { title: lesson.title, starts_at: lesson.startsAt, mode: lesson.mode };
+    Object.assign(lesson, {
+      title: form.title.trim(),
+      description: form.description.trim() || null,
+      startsAt: start,
+      endsAt: end,
+      mode: form.mode,
+    });
+    if (moved)
+      notifyLiveLesson(
+        s,
+        lesson,
+        `Live lesson moved: ${lesson.title}`,
+        "The time changed. Open Live lessons to see the new time.",
+      );
+    log(s, actor, {
+      action: "live_lesson.update",
+      entityType: "live_lesson",
+      entityId: lessonId,
+      targetEmail: null,
+      before,
+      after: {
+        title: lesson.title,
+        starts_at: start,
+        minutes: Number(form.minutes),
+        mode: form.mode,
+      },
+      reason: null,
+      institutionId: lesson.institutionId,
+    });
+  });
+
+export const cancelLiveLesson = async (lessonId: string, reason: string): Promise<void> =>
+  change((s) => {
+    const { lesson, actor } = manageableLesson(s, lessonId);
+    if (lesson.status !== "scheduled" && lesson.status !== "live")
+      fail("LBRL4", "That lesson can't be changed");
+    needReason(reason);
+    lesson.status = "cancelled";
+    lesson.cancelledReason = reason.trim();
+    notifyLiveLesson(s, lesson, `Live lesson cancelled: ${lesson.title}`, reason.trim());
+    log(s, actor, {
+      action: "live_lesson.cancel",
+      entityType: "live_lesson",
+      entityId: lessonId,
+      targetEmail: null,
+      before: null,
+      after: null,
+      reason: reason.trim(),
+      institutionId: lesson.institutionId,
+    });
+  });

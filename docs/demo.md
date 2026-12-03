@@ -51,6 +51,7 @@ The data is in `src/demo/demo-data.ts`:
 - **Plans** (`src/demo/demo-plans-data.ts`): the platform's Monthly (R299), Term (R799) and Annual (R2 490) plans, and a Greenridge "Maths booster" package for Grades 8 to 10.
 - **Subscriptions** (`src/demo/demo-subscriptions-data.ts`): Mpho's children have separate situations: Ayanda is active on Monthly, Lwazi's Term subscription is waiting for payment, and Thando has none. Payments themselves arrive later with the payment gateway.
 - **Pausing access:** as the parent, pause Ayanda's access with a reason, then restore it. Ayanda's active subscription and records stay as they were; the learner's and school admin's notifications show the change.
+- **Live lessons** (`src/demo/demo-live-lessons-data.ts`): two upcoming online lessons for Amina's 9A Mathematics and one that has ended, so the teacher can schedule, move or cancel one and the learner and parent see it. Nobody can join yet (joining is the next task).
 - **Audit history:** a short one.
 
 The emails end in `@demo.learnbridge.test`, which can't receive mail. Every name, EMIS number and phone number is made up. The dataset is meant to be replaced or extended: as new features arrive (classes, subjects, homework), add their sample records and demo store functions in the same way.
