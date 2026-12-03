@@ -4977,3 +4977,64 @@ html[data-contrast="high"] textarea {
   font-weight: 600;
   color: var(--muted-foreground);
 }
+
+/* ------------------------------------------------------------------------ */
+/* Exam marking and moderation (P8-07)                                       */
+
+.sitting-marking {
+  display: grid;
+  gap: 8px;
+}
+
+.exam-marking {
+  display: grid;
+  gap: 10px;
+}
+
+.exam-marking-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exam-mark-row {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.exam-mark-row--waiting {
+  border-color: var(--ring);
+}
+
+.exam-mark-answer {
+  white-space: pre-wrap;
+}
+
+.exam-mark-inputs {
+  display: grid;
+  grid-template-columns: 110px minmax(160px, 1fr) minmax(160px, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.exam-mark-inputs label,
+.exam-marking-overall {
+  display: grid;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+.exam-mark-history {
+  font-size: 0.85rem;
+}
+
+@media (max-width: 720px) {
+  .exam-mark-inputs {
+    grid-template-columns: 1fr;
+  }
+}

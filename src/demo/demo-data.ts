@@ -463,6 +463,8 @@ export interface DemoSitting {
     excluded: boolean;
     note: string | null;
   }[];
+  /** P8-07: when results reached learners. */
+  resultsReleasedAt?: string | null;
 }
 
 export interface DemoAttempt {
@@ -476,6 +478,17 @@ export interface DemoAttempt {
   answers: Record<string, { answer: Record<string, unknown>; savedAt: string; seq?: number }>;
   /** P8-05: the server's last save. */
   lastSavedAt?: string | null;
+  /** P8-07: overall feedback and every mark change. */
+  feedback?: string | null;
+  markChanges?: {
+    questionId: string;
+    before: number | null;
+    after: number | null;
+    reason: string | null;
+    moderation: boolean;
+    at: string;
+    by: string;
+  }[];
   /** P8-06/P8-07: each question's marks once handed in. */
   marks?: Record<
     string,

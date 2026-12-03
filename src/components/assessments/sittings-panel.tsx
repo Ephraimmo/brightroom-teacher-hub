@@ -7,7 +7,7 @@ import { ErrorState, LoadingState } from "@/components/design/states";
 import { StatusPill } from "@/components/design/status-pill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SittingResults } from "@/components/assessments/sitting-results";
+import { SittingMarking } from "@/components/assessments/exam-marking";
 import { localFromInstant, whenText } from "@/domain/assignments";
 import {
   EMPTY_SITTING,
@@ -186,9 +186,7 @@ export function SittingsPanel({
                     {openResults === s.id ? "Hide results" : "Results"}
                   </Button>
                 ) : null}
-                {openResults === s.id ? (
-                  <SittingResults sittingId={s.id} action={resultAction} />
-                ) : null}
+                {openResults === s.id ? <SittingMarking sittingId={s.id} /> : null}
                 {openLearners === s.id ? (
                   <ul className="sitting-learners" aria-label={`Learners in ${s.className}`}>
                     {s.learners.map((l) => (

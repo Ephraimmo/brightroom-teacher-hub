@@ -81,6 +81,7 @@ import type { MySitting, Sitting } from "@/lib/sittings";
 import type { ExamAnswer, ExamPaper, PaperQuestion } from "@/domain/exams";
 import { autoMark } from "@/domain/auto-marking";
 import type { SittingResult } from "@/lib/exam-results";
+import type { AttemptMarking } from "@/lib/exam-marking";
 import { sittingAccess } from "@/domain/sittings";
 import { validateAssessment, type AssessmentForm } from "@/domain/assessments";
 import {
@@ -9147,4 +9148,125 @@ export const sittingResults = async (sittingId: string): Promise<SittingResult[]
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name));
+  });
+
+// ---------------------------------------------------------------------------
+// Manual marking and moderation (P8-07)
+
+function markableAttempt(s: DemoState, attemptId: string) {
+  const t = s.attempts.find((x) => x.id === attemptId);
+  const st = t && s.sittings.find((x) => x.id === t.sittingId);
+  if (!t || !st || !t.submittedAt || !canMarkSitting(s, me(s), st)) return notFound();
+  if (!t.marks) autoMarkAttempt(s, t);
+  return { t, st };
+}
+
+export const attemptMarking = async (attemptId: string): Promise<AttemptMarking> =>
+  change((s) => {
+    const { t, st } = markableAttempt(s, attemptId);
+    const l = s.learners.find((x) => x.id === t.learnerId);
+    return {
+      attemptId: t.id,
+      learnerName: l ? `${l.preferredName || l.firstName} ${l.lastName}` : "",
+      submittedAt: t.submittedAt!,
+      submitReason: t.submitReason,
+      feedback: t.feedback ?? null,
+      released: Boolean(st.resultsReleasedAt),
+      questions: attemptQuestions(s, t).map((q, i) => {
+        const m = t.marks?.[q.id];
+        return {
+          id: q.id,
+          number: i + 1,
+          type: q.type,
+          prompt: q.prompt,
+          marks: q.marks,
+          body: q.body,
+          answer: (t.answers[q.id]?.answer as unknown as ExamAnswer | undefined) ?? null,
+          autoMarks: m?.autoMarks ?? null,
+          manualMarks: m?.manualMarks ?? null,
+          needsReview: m?.needsReview ?? false,
+          feedback: m?.feedback ?? null,
+        };
+      }),
+      changes: [...(t.markChanges ?? [])].reverse(),
+    };
+  });
+
+export const setExamMark = async (
+  attemptId: string,
+  questionId: string,
+  marks: number | null,
+  feedback: string,
+  reason: string,
+): Promise<boolean> =>
+  change((s) => {
+    const { t, st } = markableAttempt(s, attemptId);
+    const m = t.marks?.[questionId];
+    if (!m) return notFound();
+    if (
+      marks !== null &&
+      (marks < 0 || marks > m.maxMarks || marks * 2 !== Math.floor(marks * 2))
+    ) {
+      fail("LBRM1", "Invalid marks", "marks");
+    }
+    if (feedback.length > 2000) fail("LBRM1", "Too long", "feedback");
+    const released = Boolean(st.resultsReleasedAt);
+    const before = m.manualMarks ?? m.autoMarks;
+    const after = marks ?? m.autoMarks;
+    if (released && before !== after && reason.trim().length < 3) fail("LBRM2", "Give a reason");
+    const u = me(s);
+    const at = new Date().toISOString();
+    m.manualMarks = marks;
+    m.feedback = feedback.trim() || null;
+    if (marks !== null) m.needsReview = false;
+    m.markedBy = u.id;
+    m.markedAt = at;
+    if (before !== after) {
+      t.markChanges = [
+        ...(t.markChanges ?? []),
+        {
+          questionId,
+          before,
+          after,
+          reason: reason.trim() || null,
+          moderation: released,
+          at,
+          by: u.fullName,
+        },
+      ];
+    }
+    return true;
+  });
+
+export const setAttemptFeedback = async (attemptId: string, feedback: string): Promise<boolean> =>
+  change((s) => {
+    const { t } = markableAttempt(s, attemptId);
+    if (feedback.length > 4000) fail("LBRM1", "Too long", "feedback");
+    t.feedback = feedback.trim() || null;
+    return true;
+  });
+
+export const sittingReleasedAt = async (sittingId: string): Promise<string | null> =>
+  read((s) => {
+    const st = s.sittings.find((x) => x.id === sittingId);
+    if (!st || !canMarkSitting(s, me(s), st)) return notFound();
+    return st.resultsReleasedAt ?? null;
+  });
+
+export const setSittingRelease = async (sittingId: string, release: boolean): Promise<boolean> =>
+  change((s) => {
+    const st = s.sittings.find((x) => x.id === sittingId);
+    if (!st || !canMarkSitting(s, me(s), st)) return notFound();
+    if (Boolean(st.resultsReleasedAt) === release) return false;
+    if (release) {
+      const waiting = s.attempts
+        .filter((t) => t.sittingId === sittingId && t.submittedAt)
+        .reduce((n, t) => {
+          if (!t.marks) autoMarkAttempt(s, t);
+          return n + attemptToReview(t);
+        }, 0);
+      if (waiting > 0) fail("LBRM3", "Answers still need marking", String(waiting));
+    }
+    st.resultsReleasedAt = release ? new Date().toISOString() : null;
+    return true;
   });
