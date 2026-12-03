@@ -5265,3 +5265,33 @@ html[data-contrast="high"] textarea {
     border: 0;
   }
 }
+
+/* Screen sharing (P6-05) */
+.classroom-screen {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.classroom-screen-video {
+  width: 100%;
+  max-height: 60vh;
+  border-radius: 10px;
+  background: #000;
+  object-fit: contain;
+}
+
+.classroom-screen-demo {
+  display: grid;
+  min-height: 160px;
+  place-items: center;
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.classroom-screen figcaption {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}

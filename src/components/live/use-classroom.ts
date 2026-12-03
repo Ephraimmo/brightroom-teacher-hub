@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Room, RemoteTrack, LocalTrack, Participant } from "livekit-client";
 
 import {
+  canShareScreen,
   classifyMediaError,
+  classifyScreenError,
+  screenProblemText,
   classroomError,
   mediaProblemText,
   type ClassroomPerson,
@@ -16,6 +19,9 @@ type Track = RemoteTrack | LocalTrack;
 export interface ClassroomTile extends ClassroomPerson {
   video: Track | null;
   audio: Track | null;
+  /** Their shared screen, window or tab. */
+  screen: Track | null;
+  sharing: boolean;
 }
 
 export interface ClassroomDevices {
@@ -28,6 +34,7 @@ const SOURCE = { mic: "microphone", camera: "camera" } as const;
 function tileOf(p: Participant, isLocal: boolean): ClassroomTile {
   const cam = p.getTrackPublication("camera" as never);
   const mic = p.getTrackPublication("microphone" as never);
+  const screen = p.getTrackPublication("screen_share" as never);
   return {
     identity: p.identity,
     name: p.name || p.identity,
@@ -37,6 +44,8 @@ function tileOf(p: Participant, isLocal: boolean): ClassroomTile {
     camOn: p.isCameraEnabled,
     quality: String(p.connectionQuality ?? "unknown"),
     video: (cam?.track as Track | undefined) ?? null,
+    screen: (screen?.track as Track | undefined) ?? null,
+    sharing: p.isScreenShareEnabled,
     // Your own microphone is never played back to you.
     audio: isLocal ? null : ((mic?.track as Track | undefined) ?? null),
   };
@@ -57,6 +66,7 @@ export function useClassroom(lessonId: string) {
   const [devices, setDevices] = useState<ClassroomDevices>({ microphones: [], cameras: [] });
   const [problems, setProblems] = useState<Partial<Record<DeviceKind, string>>>({});
   const [canPublish, setCanPublish] = useState(false);
+  const [screenProblem, setScreenProblem] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   const refresh = useCallback(() => {
@@ -105,6 +115,8 @@ export function useClassroom(lessonId: string) {
               quality: "excellent",
               video: null,
               audio: null,
+              screen: null,
+              sharing: false,
             },
             {
               identity: "t",
@@ -116,6 +128,8 @@ export function useClassroom(lessonId: string) {
               quality: "good",
               video: null,
               audio: null,
+              screen: null,
+              sharing: false,
             },
           ]);
           return;
@@ -207,6 +221,32 @@ export function useClassroom(lessonId: string) {
     [simulated, refresh, loadDevices],
   );
 
+  /** Starts or stops sharing your screen, window or tab, explaining it when that isn't possible. */
+  const toggleScreen = useCallback(async () => {
+    setScreenProblem(null);
+    if (simulated) {
+      setTiles((t) => t.map((x) => (x.isLocal ? { ...x, sharing: !x.sharing } : x)));
+      return;
+    }
+    const room = roomRef.current;
+    if (!room) return;
+    const lp = room.localParticipant;
+    const supported = canShareScreen(
+      typeof navigator === "undefined" ? undefined : navigator.mediaDevices,
+    );
+    try {
+      if (!lp.isScreenShareEnabled && (!supported || lp.permissions?.canPublish === false)) {
+        throw Object.assign(new Error("cannot share"), { name: "NotAllowed" });
+      }
+      await lp.setScreenShareEnabled(!lp.isScreenShareEnabled);
+    } catch (e) {
+      setScreenProblem(
+        screenProblemText(classifyScreenError(e, lp.permissions?.canPublish !== false, supported)),
+      );
+    }
+    refresh();
+  }, [simulated, refresh]);
+
   /** Uses a different microphone or camera. */
   const chooseDevice = useCallback(async (kind: DeviceKind, deviceId: string) => {
     const room = roomRef.current;
@@ -234,8 +274,10 @@ export function useClassroom(lessonId: string) {
     tiles,
     devices,
     problems,
+    screenProblem,
     canPublish,
     toggle,
+    toggleScreen,
     chooseDevice,
     leave,
     retry,

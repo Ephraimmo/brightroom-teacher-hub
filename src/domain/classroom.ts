@@ -113,3 +113,60 @@ export function classroomError(error: unknown): string {
       return "The classroom couldn't be opened. Check your connection and try again.";
   }
 }
+
+// ---------------------------------------------------------------------------
+// Screen sharing (P6-05)
+
+export type ScreenProblem = "unsupported" | "cancelled" | "not-allowed" | "blocked" | "unknown";
+
+/** Whether this browser can share a screen at all (most phones and some tablets can't). */
+export function canShareScreen(mediaDevices: { getDisplayMedia?: unknown } | undefined): boolean {
+  return typeof mediaDevices?.getDisplayMedia === "function";
+}
+
+/** What went wrong starting a screen share. */
+export function classifyScreenError(
+  error: unknown,
+  canPublish: boolean,
+  supported: boolean,
+): ScreenProblem {
+  if (!supported) return "unsupported";
+  if (!canPublish) return "not-allowed";
+  const name =
+    error && typeof error === "object" ? String((error as { name?: unknown }).name ?? "") : "";
+  const message = error instanceof Error ? error.message.toLowerCase() : "";
+  // Closing the browser's picker without choosing a screen is not a failure.
+  if (
+    name === "NotAllowedError" &&
+    (message.includes("cancel") ||
+      message.includes("dismissed") ||
+      message.includes("denied by user") ||
+      message === "")
+  ) {
+    return "cancelled";
+  }
+  if (name === "NotAllowedError" || name === "SecurityError") return "blocked";
+  return "unknown";
+}
+
+export function screenProblemText(problem: ScreenProblem): string {
+  switch (problem) {
+    case "unsupported":
+      return "This browser can't share its screen. Use a computer with a recent Chrome, Edge, Firefox or Safari.";
+    case "cancelled":
+      return "Screen sharing was cancelled. Choose a screen, window or tab when you try again.";
+    case "not-allowed":
+      return "The teacher hasn't allowed you to share your screen. Ask your teacher.";
+    case "blocked":
+      return "Your browser or computer is blocking screen sharing. On a Mac, allow the browser under System Settings, Privacy, Screen Recording, then try again.";
+    case "unknown":
+      return "Screen sharing couldn't start. Please try again.";
+  }
+}
+
+/** The first person who is sharing, so everyone can see it larger than the tiles. */
+export function activeSharer<T extends { screen: unknown; name: string }>(
+  people: readonly T[],
+): T | null {
+  return people.find((p) => p.screen) ?? null;
+}

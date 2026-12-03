@@ -1,12 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { Mic, MicOff, PhoneOff, RefreshCw, Video, VideoOff } from "lucide-react";
+import { Mic, MicOff, MonitorUp, PhoneOff, RefreshCw, Video, VideoOff } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { AppShell } from "@/components/app-shell/app-shell";
 import { StatusPill } from "@/components/design/status-pill";
 import { TeacherWorkspace } from "@/components/teacher/teacher-workspace";
 import { Button } from "@/components/ui/button";
-import { deviceLabel, orderPeople, statusText } from "@/domain/classroom";
+import { activeSharer, deviceLabel, orderPeople, statusText } from "@/domain/classroom";
 import { leaveLesson } from "@/lib/join-lesson";
 
 import { useClassroom, type ClassroomTile } from "./use-classroom";
@@ -75,6 +75,9 @@ function Classroom({ lessonId, audience }: { lessonId: string; audience: Audienc
 
       {room.status === "connected" || room.status === "reconnecting" ? (
         <>
+          <SharedScreen
+            tile={activeSharer(room.tiles) ?? room.tiles.find((t) => t.sharing) ?? null}
+          />
           <div className="classroom-grid" aria-label="People in the room">
             {orderPeople(room.tiles).map((t) => (
               <Tile key={t.identity} tile={t} />
@@ -100,6 +103,17 @@ function Classroom({ lessonId, audience }: { lessonId: string; audience: Audienc
               {me?.camOn ? <Video aria-hidden="true" /> : <VideoOff aria-hidden="true" />}
               {me?.camOn ? "Turn off camera" : "Turn on camera"}
             </Button>
+            {room.canPublish || room.simulated ? (
+              <Button
+                type="button"
+                variant={me?.sharing ? "default" : "outline"}
+                aria-pressed={me?.sharing ?? false}
+                onClick={() => void room.toggleScreen()}
+              >
+                <MonitorUp aria-hidden="true" />
+                {me?.sharing ? "Stop sharing" : "Share screen"}
+              </Button>
+            ) : null}
             <Button
               type="button"
               variant="destructive"
@@ -120,6 +134,11 @@ function Classroom({ lessonId, audience }: { lessonId: string; audience: Audienc
           {room.problems.microphone ? (
             <p className="form-error" role="alert">
               {room.problems.microphone}
+            </p>
+          ) : null}
+          {room.screenProblem ? (
+            <p className="form-error" role="alert">
+              {room.screenProblem}
             </p>
           ) : null}
           {room.problems.camera ? (
@@ -215,5 +234,34 @@ function Tile({ tile }: { tile: ClassroomTile }) {
         ) : null}
       </div>
     </div>
+  );
+}
+
+/** The shared screen, big, with who is sharing. Nothing is shown when nobody shares. */
+function SharedScreen({ tile }: { tile: ClassroomTile | null }) {
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = video.current;
+    const t = tile?.screen;
+    if (v && t) {
+      t.attach(v);
+      return () => {
+        t.detach(v);
+      };
+    }
+    return undefined;
+  }, [tile?.screen]);
+  if (!tile?.sharing) return null;
+  return (
+    <figure className="classroom-screen" aria-label="Shared screen">
+      {tile.screen ? (
+        <video ref={video} autoPlay playsInline muted className="classroom-screen-video" />
+      ) : (
+        <div className="classroom-screen-demo">Demo mode: a shared screen would appear here.</div>
+      )}
+      <figcaption>
+        {tile.isLocal ? "You are sharing your screen" : `${tile.name} is sharing their screen`}
+      </figcaption>
+    </figure>
   );
 }
