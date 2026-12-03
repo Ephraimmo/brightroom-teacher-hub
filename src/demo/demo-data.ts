@@ -478,6 +478,13 @@ export interface DemoAttempt {
   answers: Record<string, { answer: Record<string, unknown>; savedAt: string; seq?: number }>;
   /** P8-05: the server's last save. */
   lastSavedAt?: string | null;
+  /** P8-09: what the test page saw, and teacher actions. */
+  events?: {
+    kind: string;
+    at: string;
+    clientAt: string | null;
+    detail: Record<string, unknown> | null;
+  }[];
   /** P8-07: overall feedback and every mark change. */
   feedback?: string | null;
   markChanges?: {

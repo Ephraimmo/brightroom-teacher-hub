@@ -5076,3 +5076,38 @@ html[data-contrast="high"] textarea {
     break-inside: avoid;
   }
 }
+
+/* ------------------------------------------------------------------------ */
+/* Exam integrity and supervision (P8-09)                                    */
+
+.exam-recorded {
+  margin: 4px 0 16px;
+  padding: 10px 14px;
+  border-left: 4px solid var(--ring);
+  border-radius: 6px;
+  background: var(--muted);
+}
+
+.exam-recorded h3 {
+  font-weight: 600;
+}
+
+.exam-monitor {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+
+.exam-monitor-log {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 8px;
+  padding-left: 18px;
+  font-size: 0.85rem;
+  list-style: decimal;
+}
+
+.exam-monitor-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}

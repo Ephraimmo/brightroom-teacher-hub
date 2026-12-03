@@ -50,6 +50,7 @@ Lovable owns the database schema (`drizzle/` and `supabase/migrations/`; see `AG
 | `P8-06-auto-marking.sql`          | P8-06  | Waiting to be applied, **after P8-05** (screen: Results on each sitting in Tests & exams). Not yet tested                                                     |
 | `P8-07-exam-marking.sql`          | P8-07  | Waiting to be applied, **after P8-06** (screen: Mark / Release results in a sitting's Results). Not yet tested                                                |
 | `P8-08-exam-results.sql`          | P8-08  | Waiting to be applied, **after P8-07** (screens: learner My results, parent Test results, class CSV export). Not yet tested                                   |
+| `P8-09-exam-integrity.sql`        | P8-09  | Waiting to be applied, **after P8-08** (screen: Supervise on an open sitting; notice on the learner's start screen). Not yet tested                           |
 | `P10-07-offline-progress.sql`     | P10-07 | Waiting to be applied, **last so far** (screens: My learning → Resources (Keep offline, Mark as done), My learning → Offline)                                 |
 | `P9-01-plans.sql`                 | P9-01  | Waiting to be applied, **after P8-01** (screens: Admin → Plans; School → Plans; adds three starting plans)                                                    |
 | `P9-02-subscriptions.sql`         | P9-02  | Waiting to be applied, **after P9-01** (screen: My family → Subscriptions; payments arrive in P9-03/P9-04)                                                    |

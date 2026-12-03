@@ -8,6 +8,7 @@ import { StatusPill } from "@/components/design/status-pill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SittingMarking } from "@/components/assessments/exam-marking";
+import { ExamMonitor } from "@/components/assessments/exam-monitor";
 import { localFromInstant, whenText } from "@/domain/assignments";
 import {
   EMPTY_SITTING,
@@ -45,6 +46,7 @@ export function SittingsPanel({
   const [notice, setNotice] = useState<string | null>(null);
   const [openLearners, setOpenLearners] = useState<string | null>(null);
   const [openResults, setOpenResults] = useState<string | null>(null);
+  const [openMonitor, setOpenMonitor] = useState<string | null>(null);
   const sittings = useQuery({
     queryKey: sittingsKey(assessment.id),
     queryFn: () => listSittings(assessment.id),
@@ -186,6 +188,20 @@ export function SittingsPanel({
                     {openResults === s.id ? "Hide results" : "Results"}
                   </Button>
                 ) : null}
+                {Date.parse(s.opensAt) <= Date.now() &&
+                !s.cancelled &&
+                Date.parse(s.closesAt) + 6 * 3_600_000 > Date.now() ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="sitting-results-toggle"
+                    aria-expanded={openMonitor === s.id}
+                    onClick={() => setOpenMonitor(openMonitor === s.id ? null : s.id)}
+                  >
+                    {openMonitor === s.id ? "Hide supervision" : "Supervise"}
+                  </Button>
+                ) : null}
+                {openMonitor === s.id ? <ExamMonitor sittingId={s.id} /> : null}
                 {openResults === s.id ? <SittingMarking sittingId={s.id} /> : null}
                 {openLearners === s.id ? (
                   <ul className="sitting-learners" aria-label={`Learners in ${s.className}`}>

@@ -36,6 +36,7 @@ import {
 } from "@/domain/exam-recovery";
 import { ACCESS_LABEL } from "@/domain/sittings";
 import { attemptPaper, paperKey, saveAnswers, startAttempt, submitAttempt } from "@/lib/exams";
+import { logAttemptEvents, noteAttemptResumed, type DeviceEvent } from "@/lib/exam-integrity";
 import { listMySittings, MY_SITTINGS_KEY } from "@/lib/sittings";
 
 /** One test or exam, from instructions to hand-in (P8-04). */
@@ -89,6 +90,14 @@ export function ExamPage({ sittingId }: { sittingId: string }) {
               Your answers save as you go. If you lose connection, keep going and reopen this page.
             </li>
           </ul>
+          <div className="exam-recorded" role="note">
+            <h3>What your teacher can see</h3>
+            <p>
+              While you write, this page records when you start, reopen the paper, leave this page
+              or tab and come back, lose and regain your connection, and hand in. Your teacher can
+              see this list. It doesn't mark you down by itself; your teacher may ask you about it.
+            </p>
+          </div>
           {sitting.access === "open" ? (
             <Button disabled={start.isPending} onClick={() => start.mutate()}>
               {start.isPending ? "Starting…" : "Start now"}
@@ -126,6 +135,8 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
     retry: 2,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
+    // P8-09: picks up extra time or a teacher hand-in.
+    refetchInterval: 60_000,
   });
   if (paper.isLoading) return <LoadingState label="Opening your paper…" rows={3} />;
   if (paper.isError || !paper.data) {
@@ -281,6 +292,40 @@ function Runner({
     },
     onError: (e) => setFailure(examError(e)),
   });
+
+  // P8-09: record leaving the page and connection changes (sent in small batches).
+  useEffect(() => {
+    void noteAttemptResumed(attempt.id).catch(() => undefined);
+    const queue: DeviceEvent[] = [];
+    const push = (kind: DeviceEvent["kind"]) => {
+      queue.push({ kind, clientAt: new Date().toISOString() });
+    };
+    const send = () => {
+      if (queue.length === 0 || !navigator.onLine) return;
+      const batch = queue.splice(0, 50);
+      void logAttemptEvents(attempt.id, batch).catch(() => queue.unshift(...batch));
+    };
+    const visibility = () => {
+      push(document.visibilityState === "hidden" ? "left_page" : "returned");
+      if (document.visibilityState === "visible") send();
+    };
+    const offline = () => push("offline");
+    const online = () => {
+      push("online");
+      send();
+    };
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("offline", offline);
+    window.addEventListener("online", online);
+    const timer = setInterval(send, 10_000);
+    return () => {
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("offline", offline);
+      window.removeEventListener("online", online);
+      clearInterval(timer);
+      send();
+    };
+  }, [attempt.id]);
 
   // The clock, from the server's deadline. At zero, save and hand in.
   useEffect(() => {

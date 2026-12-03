@@ -83,6 +83,7 @@ import { autoMark } from "@/domain/auto-marking";
 import type { SittingResult } from "@/lib/exam-results";
 import type { AttemptMarking } from "@/lib/exam-marking";
 import type { ExamResults } from "@/lib/exam-reports";
+import type { AttemptEventKind, DeviceEvent, SittingMonitor } from "@/lib/exam-integrity";
 import { achievementLevel, percentOf } from "@/domain/results";
 import { sittingAccess } from "@/domain/sittings";
 import { validateAssessment, type AssessmentForm } from "@/domain/assessments";
@@ -9346,4 +9347,134 @@ export const learnerExamResults = async (learnerId: string | null): Promise<Exam
       })
       .sort((x, y) => y.submittedAt.localeCompare(x.submittedAt));
     return { learnerName: `${l.preferredName || l.firstName} ${l.lastName}`, results };
+  });
+
+// ---------------------------------------------------------------------------
+// Exam integrity and supervision (P8-09)
+
+export const logAttemptEvents = async (attemptId: string, events: DeviceEvent[]): Promise<void> =>
+  change((s) => {
+    const t = myAttempt(s, attemptId);
+    const list = t.events ?? [];
+    for (const e of events) {
+      if (list.length >= 500) break;
+      if (!["left_page", "returned", "offline", "online"].includes(e.kind)) continue;
+      list.push({ kind: e.kind, at: new Date().toISOString(), clientAt: e.clientAt, detail: null });
+    }
+    t.events = list;
+  });
+
+export const noteAttemptResumed = async (attemptId: string): Promise<void> =>
+  change((s) => {
+    const t = myAttempt(s, attemptId);
+    if (t.submittedAt || Date.now() - Date.parse(t.startedAt) < 20_000) return;
+    t.events = [
+      ...(t.events ?? []),
+      { kind: "resumed", at: new Date().toISOString(), clientAt: null, detail: null },
+    ];
+  });
+
+/** Stored events plus start and hand-in from the attempt itself. */
+function attemptEventList(t: DemoAttemptRow) {
+  const list = [...(t.events ?? [])];
+  list.push({ kind: "started", at: t.startedAt, clientAt: null, detail: null });
+  if (t.submittedAt && !list.some((e) => e.kind === "closed_by_teacher")) {
+    list.push({
+      kind: t.submitReason === "time_up" ? "time_up" : "submitted",
+      at: t.submittedAt,
+      clientAt: null,
+      detail: null,
+    });
+  }
+  return list.sort((a, b) => a.at.localeCompare(b.at));
+}
+
+function supervisedAttempt(s: DemoState, attemptId: string) {
+  const t = s.attempts.find((x) => x.id === attemptId);
+  const st = t && s.sittings.find((x) => x.id === t.sittingId);
+  if (!t || !st || !canMarkSitting(s, me(s), st)) return notFound();
+  if (t.submittedAt) fail("LBRI2", "Already handed in");
+  return t;
+}
+
+export const sittingMonitor = async (sittingId: string): Promise<SittingMonitor> =>
+  read((s) => {
+    const st = s.sittings.find((x) => x.id === sittingId);
+    if (!st || !canMarkSitting(s, me(s), st)) return notFound();
+    const questions = (sittingAssessment(s, st).content["questions"] ?? []) as unknown[];
+    const ids = [
+      ...new Set(
+        s.classMemberships.filter((m) => m.classId === st.classId).map((m) => m.learnerId),
+      ),
+    ];
+    return {
+      serverNow: new Date().toISOString(),
+      questionCount: questions.length,
+      learners: ids
+        .map((learnerId) => ({
+          learnerId,
+          t: s.attempts.find((x) => x.sittingId === sittingId && x.learnerId === learnerId),
+        }))
+        .filter(({ learnerId, t }) => t || sittingEligible(s, st, learnerId))
+        .map(({ learnerId, t }) => {
+          const l = s.learners.find((x) => x.id === learnerId)!;
+          const events = t ? attemptEventList(t) : [];
+          return {
+            learnerId,
+            name: `${l.preferredName || l.firstName} ${l.lastName}`,
+            attemptId: t?.id ?? null,
+            startedAt: t?.startedAt ?? null,
+            deadlineAt: t?.deadlineAt ?? null,
+            submittedAt: t?.submittedAt ?? null,
+            lastSavedAt: t?.lastSavedAt ?? null,
+            answered: t ? Object.keys(t.answers).length : 0,
+            leftPage: events.filter((e) => e.kind === "left_page").length,
+            offline: events.filter((e) => e.kind === "offline").length,
+            events: events.map((e) => ({ ...e, kind: e.kind as AttemptEventKind })),
+          };
+        })
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    };
+  });
+
+export const extendAttempt = async (
+  attemptId: string,
+  minutes: number,
+  reason: string,
+): Promise<string> =>
+  change((s) => {
+    const t = supervisedAttempt(s, attemptId);
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 240) {
+      fail("LBRI1", "Invalid minutes", "minutes");
+    }
+    if (reason.trim().length < 3) fail("LBRI1", "Give a reason", "reason");
+    const deadline = new Date(
+      Math.max(Date.parse(t.deadlineAt), Date.now()) + minutes * 60_000,
+    ).toISOString();
+    t.deadlineAt = deadline;
+    t.events = [
+      ...(t.events ?? []),
+      {
+        kind: "extended",
+        at: new Date().toISOString(),
+        clientAt: null,
+        detail: { minutes, reason: reason.trim(), deadline },
+      },
+    ];
+    return deadline;
+  });
+
+export const closeAttemptByTeacher = async (attemptId: string, reason: string): Promise<string> =>
+  change((s) => {
+    const t = supervisedAttempt(s, attemptId);
+    if (reason.trim().length < 3) fail("LBRI1", "Give a reason", "reason");
+    const at = new Date().toISOString();
+    t.submittedAt = at;
+    t.submitReason = "learner";
+    t.events = [
+      ...(t.events ?? []),
+      { kind: "closed_by_teacher", at, clientAt: null, detail: { reason: reason.trim() } },
+    ];
+    autoMarkAttempt(s, t);
+    return at;
   });
