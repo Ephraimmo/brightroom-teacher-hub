@@ -52,6 +52,11 @@ function Classroom({ lessonId, audience }: { lessonId: string; audience: Audienc
             Demo mode: this is a simulated room, nothing real is sent.
           </span>
         ) : null}
+        {audience === "teacher" ? (
+          <Link to="/teach/room-setup" className="classroom-back">
+            Check your devices
+          </Link>
+        ) : null}
         <Link to={back} className="classroom-back">
           Back to Live lessons
         </Link>

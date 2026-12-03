@@ -81,6 +81,7 @@ import { Route as TeachMessagesRouteImport } from './routes/teach.messages'
 import { Route as TeachPapersRouteImport } from './routes/teach.papers'
 import { Route as TeachQuestionsRouteImport } from './routes/teach.questions'
 import { Route as TeachResourcesRouteImport } from './routes/teach.resources'
+import { Route as TeachRoomSetupRouteImport } from './routes/teach.room-setup'
 import { Route as TeachTimetableRouteImport } from './routes/teach.timetable'
 import { Route as TeachWhiteboardRouteImport } from './routes/teach.whiteboard'
 import { Route as ApiCronBillingRouteImport } from './routes/api.cron.billing'
@@ -461,6 +462,11 @@ const TeachResourcesRoute = TeachResourcesRouteImport.update({
   path: '/resources',
   getParentRoute: () => TeachRoute,
 } as any)
+const TeachRoomSetupRoute = TeachRoomSetupRouteImport.update({
+  id: '/room-setup',
+  path: '/room-setup',
+  getParentRoute: () => TeachRoute,
+} as any)
 const TeachTimetableRoute = TeachTimetableRouteImport.update({
   id: '/timetable',
   path: '/timetable',
@@ -625,6 +631,7 @@ export interface FileRoutesByFullPath {
   '/teach/papers': typeof TeachPapersRoute
   '/teach/questions': typeof TeachQuestionsRoute
   '/teach/resources': typeof TeachResourcesRoute
+  '/teach/room-setup': typeof TeachRoomSetupRoute
   '/teach/timetable': typeof TeachTimetableRoute
   '/teach/whiteboard': typeof TeachWhiteboardRoute
   '/admin/': typeof AdminIndexRoute
@@ -713,6 +720,7 @@ export interface FileRoutesByTo {
   '/teach/papers': typeof TeachPapersRoute
   '/teach/questions': typeof TeachQuestionsRoute
   '/teach/resources': typeof TeachResourcesRoute
+  '/teach/room-setup': typeof TeachRoomSetupRoute
   '/teach/timetable': typeof TeachTimetableRoute
   '/teach/whiteboard': typeof TeachWhiteboardRoute
   '/admin': typeof AdminIndexRoute
@@ -807,6 +815,7 @@ export interface FileRoutesById {
   '/teach/papers': typeof TeachPapersRoute
   '/teach/questions': typeof TeachQuestionsRoute
   '/teach/resources': typeof TeachResourcesRoute
+  '/teach/room-setup': typeof TeachRoomSetupRoute
   '/teach/timetable': typeof TeachTimetableRoute
   '/teach/whiteboard': typeof TeachWhiteboardRoute
   '/admin/': typeof AdminIndexRoute
@@ -902,6 +911,7 @@ export interface FileRouteTypes {
     | '/teach/papers'
     | '/teach/questions'
     | '/teach/resources'
+    | '/teach/room-setup'
     | '/teach/timetable'
     | '/teach/whiteboard'
     | '/admin/'
@@ -990,6 +1000,7 @@ export interface FileRouteTypes {
     | '/teach/papers'
     | '/teach/questions'
     | '/teach/resources'
+    | '/teach/room-setup'
     | '/teach/timetable'
     | '/teach/whiteboard'
     | '/admin'
@@ -1083,6 +1094,7 @@ export interface FileRouteTypes {
     | '/teach/papers'
     | '/teach/questions'
     | '/teach/resources'
+    | '/teach/room-setup'
     | '/teach/timetable'
     | '/teach/whiteboard'
     | '/admin/'
@@ -1644,6 +1656,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeachResourcesRouteImport
       parentRoute: typeof TeachRoute
     }
+    '/teach/room-setup': {
+      id: '/teach/room-setup'
+      path: '/room-setup'
+      fullPath: '/teach/room-setup'
+      preLoaderRoute: typeof TeachRoomSetupRouteImport
+      parentRoute: typeof TeachRoute
+    }
     '/teach/timetable': {
       id: '/teach/timetable'
       path: '/timetable'
@@ -1925,6 +1944,7 @@ interface TeachRouteChildren {
   TeachPapersRoute: typeof TeachPapersRoute
   TeachQuestionsRoute: typeof TeachQuestionsRoute
   TeachResourcesRoute: typeof TeachResourcesRoute
+  TeachRoomSetupRoute: typeof TeachRoomSetupRoute
   TeachTimetableRoute: typeof TeachTimetableRoute
   TeachWhiteboardRoute: typeof TeachWhiteboardRoute
   TeachIndexRoute: typeof TeachIndexRoute
@@ -1943,6 +1963,7 @@ const TeachRouteChildren: TeachRouteChildren = {
   TeachPapersRoute: TeachPapersRoute,
   TeachQuestionsRoute: TeachQuestionsRoute,
   TeachResourcesRoute: TeachResourcesRoute,
+  TeachRoomSetupRoute: TeachRoomSetupRoute,
   TeachTimetableRoute: TeachTimetableRoute,
   TeachWhiteboardRoute: TeachWhiteboardRoute,
   TeachIndexRoute: TeachIndexRoute,

@@ -107,6 +107,13 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
     },
     { id: "live", label: "Live lessons", to: "/teach/live", icon: "timetable", phone: false },
     {
+      id: "room-setup",
+      label: "Room setup",
+      to: "/teach/room-setup",
+      icon: "settings",
+      phone: false,
+    },
+    {
       id: "library",
       label: "Library",
       to: "/teach/library",
