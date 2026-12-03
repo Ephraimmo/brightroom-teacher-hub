@@ -1,0 +1,31 @@
+# Live video provider decision (P6-01)
+
+**Decision (3 December 2026): LiveKit Cloud**, chosen by the project owner from the options in [Technology stack](06-technology-stack.md).
+
+## Why
+
+- About a tenth of Agora's price at list rates (roughly US$500 a month at 5,000 learners, against US$6,000; see [Costs](10-costs.md)).
+- Open source, so the platform can move to self-hosted LiveKit later without rewriting the app.
+- Simulcast and adaptive streaming suit slow connections; built-in recording; a data channel for chat, hand raising and the whiteboard.
+- Permissions live inside the room token, so muting and who may speak cannot be bypassed from the browser.
+
+Agora stays the fallback: the plan says to compare both on real South African connections in the live-lessons trial before relying on LiveKit alone.
+
+## How it is wired
+
+- **Provider-independent core:** `src/domain/video.ts` (room names, who may publish, token lifetime). Nothing in it knows about LiveKit.
+- **LiveKit specifics:** `src/lib/video/livekit-token.ts` signs access tokens (HS256, Web Crypto) and `src/lib/video/livekit-admin.ts` calls LiveKit's room API. Both run on the server only.
+- **Server functions:** `src/lib/video.functions.ts` checks who is asking, then signs tokens or runs the setup check. The browser never sees the API secret.
+- **Secrets** (add them in Lovable, Project settings, Secrets; never in the repo): `LIVEKIT_URL` (the `wss://…livekit.cloud` address), `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`.
+- **Admin → Live video** runs the setup check: it creates and deletes a throw-away room to prove the keys work.
+- **Demo mode** answers with a simulated provider and never contacts LiveKit.
+
+## Later tasks
+
+| Task           | Uses                                                                                         |
+| -------------- | -------------------------------------------------------------------------------------------- |
+| P6-02          | Lesson sessions in the database; `roomNameFor(lessonId)`                                     |
+| P6-03          | A server function that issues a participant token only to enrolled people the teacher admits |
+| P6-04 to P6-08 | The `livekit-client` browser SDK and the data channel                                        |
+| P6-09          | LiveKit webhooks (join and leave) for attendance                                             |
+| P6-13          | LiveKit egress for recordings                                                                |

@@ -149,6 +149,7 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
     { id: "people", label: "People", to: "/admin/people", icon: "people" },
     { id: "audit", label: "Audit log", to: "/admin/audit", icon: "audit" },
     { id: "plans", label: "Plans", to: "/admin/plans", icon: "plans", phone: false },
+    { id: "video", label: "Live video", to: "/admin/video", icon: "timetable", phone: false },
     { id: "notices", label: "Notices", to: "/admin/notices", icon: "notices", phone: false },
   ],
   school_admin: [

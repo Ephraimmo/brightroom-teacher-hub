@@ -35,6 +35,7 @@ import { Route as AdminInstitutionsRouteImport } from './routes/admin.institutio
 import { Route as AdminNoticesRouteImport } from './routes/admin.notices'
 import { Route as AdminPeopleRouteImport } from './routes/admin.people'
 import { Route as AdminPlansRouteImport } from './routes/admin.plans'
+import { Route as AdminVideoRouteImport } from './routes/admin.video'
 import { Route as AuthMfaRouteImport } from './routes/auth_.mfa'
 import { Route as FamilyIndexRouteImport } from './routes/family.index'
 import { Route as FamilyMeetingsRouteImport } from './routes/family.meetings'
@@ -213,6 +214,11 @@ const AdminPeopleRoute = AdminPeopleRouteImport.update({
 const AdminPlansRoute = AdminPlansRouteImport.update({
   id: '/plans',
   path: '/plans',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminVideoRoute = AdminVideoRouteImport.update({
+  id: '/video',
+  path: '/video',
   getParentRoute: () => AdminRoute,
 } as any)
 const AuthMfaRoute = AuthMfaRouteImport.update({
@@ -487,6 +493,7 @@ export interface FileRoutesByFullPath {
   '/admin/notices': typeof AdminNoticesRoute
   '/admin/people': typeof AdminPeopleRoute
   '/admin/plans': typeof AdminPlansRoute
+  '/admin/video': typeof AdminVideoRoute
   '/auth/mfa': typeof AuthMfaRoute
   '/family/meetings': typeof FamilyMeetingsRoute
   '/family/messages': typeof FamilyMessagesRoute
@@ -559,6 +566,7 @@ export interface FileRoutesByTo {
   '/admin/notices': typeof AdminNoticesRoute
   '/admin/people': typeof AdminPeopleRoute
   '/admin/plans': typeof AdminPlansRoute
+  '/admin/video': typeof AdminVideoRoute
   '/auth/mfa': typeof AuthMfaRoute
   '/family/meetings': typeof FamilyMeetingsRoute
   '/family/messages': typeof FamilyMessagesRoute
@@ -637,6 +645,7 @@ export interface FileRoutesById {
   '/admin/notices': typeof AdminNoticesRoute
   '/admin/people': typeof AdminPeopleRoute
   '/admin/plans': typeof AdminPlansRoute
+  '/admin/video': typeof AdminVideoRoute
   '/auth_/mfa': typeof AuthMfaRoute
   '/family/meetings': typeof FamilyMeetingsRoute
   '/family/messages': typeof FamilyMessagesRoute
@@ -716,6 +725,7 @@ export interface FileRouteTypes {
     | '/admin/notices'
     | '/admin/people'
     | '/admin/plans'
+    | '/admin/video'
     | '/auth/mfa'
     | '/family/meetings'
     | '/family/messages'
@@ -788,6 +798,7 @@ export interface FileRouteTypes {
     | '/admin/notices'
     | '/admin/people'
     | '/admin/plans'
+    | '/admin/video'
     | '/auth/mfa'
     | '/family/meetings'
     | '/family/messages'
@@ -865,6 +876,7 @@ export interface FileRouteTypes {
     | '/admin/notices'
     | '/admin/people'
     | '/admin/plans'
+    | '/admin/video'
     | '/auth_/mfa'
     | '/family/meetings'
     | '/family/messages'
@@ -1123,6 +1135,13 @@ declare module '@tanstack/react-router' {
       path: '/plans'
       fullPath: '/admin/plans'
       preLoaderRoute: typeof AdminPlansRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/video': {
+      id: '/admin/video'
+      path: '/video'
+      fullPath: '/admin/video'
+      preLoaderRoute: typeof AdminVideoRouteImport
       parentRoute: typeof AdminRoute
     }
     '/auth_/mfa': {
@@ -1477,6 +1496,7 @@ interface AdminRouteChildren {
   AdminNoticesRoute: typeof AdminNoticesRoute
   AdminPeopleRoute: typeof AdminPeopleRoute
   AdminPlansRoute: typeof AdminPlansRoute
+  AdminVideoRoute: typeof AdminVideoRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
@@ -1486,6 +1506,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminNoticesRoute: AdminNoticesRoute,
   AdminPeopleRoute: AdminPeopleRoute,
   AdminPlansRoute: AdminPlansRoute,
+  AdminVideoRoute: AdminVideoRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 
