@@ -8414,7 +8414,7 @@ function attemptFields(s: DemoState, sittingId: string, learnerId: string) {
   return {
     attemptId: t?.id ?? null,
     deadlineAt: t?.deadlineAt ?? null,
-    submittedAt: t?.submittedAt ?? null,
+    submittedAt: t ? attemptSubmittedAt(t) : null,
   };
 }
 
@@ -8502,7 +8502,8 @@ export const attemptPaper = async (attemptId: string): Promise<ExamPaper> =>
         sittingId: t.sittingId,
         startedAt: t.startedAt,
         deadlineAt: t.deadlineAt,
-        submittedAt: t.submittedAt,
+        submittedAt: attemptSubmittedAt(t),
+        lastSavedAt: t.lastSavedAt ?? null,
         serverNow: new Date().toISOString(),
         title: String(content["title"] ?? ""),
         instructions: String(content["instructions"] ?? ""),
@@ -8513,28 +8514,36 @@ export const attemptPaper = async (attemptId: string): Promise<ExamPaper> =>
       answers: Object.fromEntries(
         Object.entries(t.answers).map(([id, a]) => [id, a.answer as unknown as ExamAnswer]),
       ),
+      seqs: Object.fromEntries(Object.entries(t.answers).map(([id, a]) => [id, a.seq ?? 0])),
     };
   });
 
 export const saveAnswers = async (
   attemptId: string,
   answers: Record<string, ExamAnswer>,
-): Promise<string> =>
+  seq: number,
+): Promise<{ savedAt: string; taken: string[] }> =>
   change((s) => {
     const t = myAttempt(s, attemptId);
     if (t.submittedAt || Date.now() > Date.parse(t.deadlineAt) + GRACE_MS) {
       fail("LBRE2", "No more changes");
     }
+    if (!Number.isFinite(seq) || seq < 0) fail("LBRE3", "Bad answers");
     const st = s.sittings.find((x) => x.id === t.sittingId)!;
     const known = new Set(
       ((sittingAssessment(s, st).content["questions"] ?? []) as { id: string }[]).map((q) => q.id),
     );
     const at = new Date().toISOString();
+    const taken: string[] = [];
     for (const [id, answer] of Object.entries(answers)) {
       if (!known.has(id)) fail("LBRE3", "Bad answer", id);
-      t.answers[id] = { answer: answer as unknown as Record<string, unknown>, savedAt: at };
+      const old = t.answers[id];
+      if (old && (old.seq ?? 0) > seq) continue;
+      t.answers[id] = { answer: answer as unknown as Record<string, unknown>, savedAt: at, seq };
+      taken.push(id);
     }
-    return at;
+    t.lastSavedAt = at;
+    return { savedAt: at, taken };
   });
 
 export const submitAttempt = async (attemptId: string): Promise<string> =>
@@ -8543,7 +8552,16 @@ export const submitAttempt = async (attemptId: string): Promise<string> =>
     if (t.submittedAt) return t.submittedAt;
     const now = Date.now();
     const deadline = Date.parse(t.deadlineAt);
-    t.submittedAt = new Date(Math.min(now, deadline + GRACE_MS)).toISOString();
+    t.submittedAt = new Date(now > deadline + GRACE_MS ? deadline : now).toISOString();
     t.submitReason = now > deadline ? "time_up" : "learner";
     return t.submittedAt;
   });
+
+// ---------------------------------------------------------------------------
+// Autosave and recovery (P8-05)
+
+/** Handed in, or past the deadline and grace period (counts at the deadline). */
+function attemptSubmittedAt(t: DemoState["attempts"][number]): string | null {
+  if (t.submittedAt) return t.submittedAt;
+  return Date.now() > Date.parse(t.deadlineAt) + GRACE_MS ? t.deadlineAt : null;
+}

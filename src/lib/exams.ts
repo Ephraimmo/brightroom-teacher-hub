@@ -36,6 +36,7 @@ export async function attemptPaper(attemptId: string): Promise<ExamPaper> {
       startedAt: String(a["started_at"]),
       deadlineAt: String(a["deadline_at"]),
       submittedAt: (a["submitted_at"] as string | null) ?? null,
+      lastSavedAt: (a["last_saved_at"] as string | null) ?? null,
       serverNow: String(a["server_now"]),
       title: String(a["title"] ?? ""),
       instructions: String(a["instructions"] ?? ""),
@@ -44,21 +45,32 @@ export async function attemptPaper(attemptId: string): Promise<ExamPaper> {
     },
     questions: (r["questions"] as PaperQuestion[] | null) ?? [],
     answers: (r["answers"] as Record<string, ExamAnswer> | null) ?? {},
+    seqs: (r["seqs"] as Record<string, number> | null) ?? {},
   };
 }
 
-/** Save changed answers; returns the server's save time. */
+export interface SaveResult {
+  /** The server's save time. */
+  savedAt: string;
+  /** Questions the server took (older sequence numbers are skipped). */
+  taken: string[];
+}
+
+/** Save changed answers under sequence number `seq` (P8-05). */
 export async function saveAnswers(
   attemptId: string,
   answers: Record<string, ExamAnswer>,
-): Promise<string> {
-  if (isDemo()) return demo.saveAnswers(attemptId, answers);
+  seq: number,
+): Promise<SaveResult> {
+  if (isDemo()) return demo.saveAnswers(attemptId, answers, seq);
   const { data, error } = await db.rpc("save_answers", {
     p_attempt_id: attemptId,
     p_answers: answers,
+    p_seq: seq,
   });
   if (error) throw error;
-  return String(data);
+  const r = data as Record<string, unknown>;
+  return { savedAt: String(r["saved_at"]), taken: (r["taken"] as string[] | null) ?? [] };
 }
 
 /** Hand in; returns the server's hand-in time. */

@@ -468,7 +468,9 @@ export interface DemoAttempt {
   deadlineAt: string;
   submittedAt: string | null;
   submitReason: "learner" | "time_up" | null;
-  answers: Record<string, { answer: Record<string, unknown>; savedAt: string }>;
+  answers: Record<string, { answer: Record<string, unknown>; savedAt: string; seq?: number }>;
+  /** P8-05: the server's last save. */
+  lastSavedAt?: string | null;
 }
 
 export interface DemoState {

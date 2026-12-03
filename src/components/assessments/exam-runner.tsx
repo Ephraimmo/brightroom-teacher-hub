@@ -21,6 +21,19 @@ import {
   type ExamPaper,
   type PaperQuestion,
 } from "@/domain/exams";
+import {
+  clearBackup,
+  markSynced,
+  mergeAnswers,
+  nextSeq,
+  readBackup,
+  recordChange,
+  retryDelay,
+  unsyncedIds,
+  writeBackup,
+  type ExamBackup,
+  type KeyValueStore,
+} from "@/domain/exam-recovery";
 import { ACCESS_LABEL } from "@/domain/sittings";
 import { attemptPaper, paperKey, saveAnswers, startAttempt, submitAttempt } from "@/lib/exams";
 import { listMySittings, MY_SITTINGS_KEY } from "@/lib/sittings";
@@ -96,6 +109,15 @@ export function ExamPage({ sittingId }: { sittingId: string }) {
 
 type SaveState = "saved" | "saving" | "unsaved" | "failed";
 
+/** The browser's local storage, or null where it isn't available. */
+function deviceStore(): KeyValueStore | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 function ExamRunner({ attemptId }: { attemptId: string }) {
   const queryClient = useQueryClient();
   const paper = useQuery({
@@ -149,52 +171,114 @@ function Runner({
   onSubmitted: () => Promise<void>;
 }) {
   const { attempt, questions } = paper;
-  const [answers, setAnswers] = useState<Record<string, ExamAnswer>>(paper.answers);
+  // P8-05: start from the server's answers plus anything only this device has.
+  const [initial] = useState(() => {
+    const b = readBackup(deviceStore(), attempt.id);
+    return { backup: b, ...mergeAnswers(paper.answers, paper.seqs, b) };
+  });
+  const backup = useRef<ExamBackup>(initial.backup);
+  const [answers, setAnswers] = useState<Record<string, ExamAnswer>>(initial.answers);
   const [index, setIndex] = useState(0);
   const [furthest, setFurthest] = useState(0);
-  const [saveState, setSaveState] = useState<SaveState>("saved");
-  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [saveState, setSaveState] = useState<SaveState>(
+    initial.pending.length ? "unsaved" : "saved",
+  );
+  const [savedAt, setSavedAt] = useState<string | null>(attempt.lastSavedAt);
+  const [online, setOnline] = useState(() =>
+    typeof navigator === "undefined" ? true : navigator.onLine,
+  );
+  const [deviceOk, setDeviceOk] = useState(true);
   const [left, setLeft] = useState(() => remainingMs(attempt.deadlineAt, skew));
   const [confirming, setConfirming] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const dirty = useRef(new Set<string>());
-  const latest = useRef(answers);
-  latest.current = answers;
+  const retries = useRef(0);
+  const closed = useRef(false);
+  const inFlight = useRef<Promise<boolean> | null>(null);
 
-  const flush = useCallback(async () => {
-    if (dirty.current.size === 0) return true;
-    const ids = [...dirty.current];
-    dirty.current.clear();
-    setSaveState("saving");
-    try {
-      const at = await saveAnswers(
-        attempt.id,
-        Object.fromEntries(ids.map((id) => [id, latest.current[id]!])),
-      );
-      setSavedAt(at);
-      setSaveState(dirty.current.size ? "unsaved" : "saved");
+  const keep = (b: ExamBackup) => {
+    backup.current = b;
+    setDeviceOk(writeBackup(deviceStore(), b));
+  };
+
+  const flush = useCallback(async (): Promise<boolean> => {
+    if (inFlight.current) await inFlight.current;
+    const ids = unsyncedIds(backup.current);
+    if (ids.length === 0) {
+      setSaveState("saved");
       return true;
-    } catch (e) {
-      ids.forEach((id) => dirty.current.add(id));
-      setSaveState("failed");
-      setFailure(examError(e));
-      return false;
     }
-  }, [attempt.id]);
+    if (closed.current) return false;
+    const seq = nextSeq(backup.current, paper.seqs);
+    const payload = Object.fromEntries(ids.map((id) => [id, backup.current.entries[id]!.answer]));
+    keep({ ...backup.current, seq });
+    setSaveState("saving");
+    const run = (async () => {
+      try {
+        const result = await saveAnswers(attempt.id, payload, seq);
+        // Skipped questions already hold a newer answer on the server.
+        keep(markSynced(backup.current, ids, seq));
+        setSavedAt(result.savedAt);
+        retries.current = 0;
+        setFailure(null);
+        setSaveState(unsyncedIds(backup.current).length ? "unsaved" : "saved");
+        return true;
+      } catch (e) {
+        const code = String((e as { code?: unknown } | null)?.code ?? "");
+        if (code === "LBRE2") closed.current = true;
+        retries.current += 1;
+        setSaveState("failed");
+        setFailure(examError(e));
+        return false;
+      } finally {
+        inFlight.current = null;
+      }
+    })();
+    inFlight.current = run;
+    return run;
+  }, [attempt.id, paper.seqs]);
 
-  // Autosave a moment after the last change, and keep retrying failures.
+  // Autosave a moment after the last change; retry failures with growing waits.
   useEffect(() => {
     if (saveState !== "unsaved" && saveState !== "failed") return;
-    const t = setTimeout(() => void flush(), saveState === "failed" ? 5000 : 1200);
+    if (!online || closed.current) return;
+    const wait = saveState === "failed" ? retryDelay(retries.current) : 1200;
+    const t = setTimeout(() => void flush(), wait);
     return () => clearTimeout(t);
-  }, [saveState, answers, flush]);
+  }, [saveState, answers, flush, online]);
+
+  // Connection changes: send what's waiting as soon as we're back.
+  useEffect(() => {
+    const up = () => {
+      setOnline(true);
+      void flush();
+    };
+    const down = () => setOnline(false);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", down);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", down);
+    };
+  }, [flush]);
+
+  // Warn before leaving with answers the server hasn't confirmed.
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (unsyncedIds(backup.current).length > 0) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, []);
 
   const submit = useMutation({
     mutationFn: async () => {
       await flush();
       return submitAttempt(attempt.id);
     },
-    onSuccess: () => onSubmitted(),
+    onSuccess: async () => {
+      clearBackup(deviceStore(), attempt.id);
+      await onSubmitted();
+    },
     onError: (e) => setFailure(examError(e)),
   });
 
@@ -213,7 +297,7 @@ function Runner({
 
   function answer(id: string, value: ExamAnswer) {
     setAnswers((a) => ({ ...a, [id]: value }));
-    dirty.current.add(id);
+    keep(recordChange(backup.current, { [id]: value }, nextSeq(backup.current, paper.seqs)));
     setSaveState("unsaved");
   }
 
@@ -241,17 +325,31 @@ function Runner({
           {answered} of {questions.length} answered
         </span>
         <span className="people-note" aria-live="polite">
-          {saveState === "saving"
-            ? "Saving…"
-            : saveState === "failed"
-              ? "Not saved yet: retrying"
-              : saveState === "unsaved"
-                ? "Changes not saved yet"
-                : savedAt
-                  ? `Saved ${new Date(savedAt).toLocaleTimeString("en-ZA", { timeZone: "Africa/Johannesburg" })}`
-                  : "All saved"}
+          {!online
+            ? "Offline: answers are kept on this device"
+            : saveState === "saving"
+              ? "Saving…"
+              : saveState === "failed"
+                ? "Not saved yet: retrying"
+                : saveState === "unsaved"
+                  ? "Changes not saved yet"
+                  : savedAt
+                    ? `Saved ${new Date(savedAt).toLocaleTimeString("en-ZA", { timeZone: "Africa/Johannesburg" })}`
+                    : "All saved"}
         </span>
       </div>
+      {initial.pending.length > 0 ? (
+        <p className="form-message form-message--success" role="status">
+          Restored {initial.pending.length} answer{initial.pending.length === 1 ? "" : "s"} from
+          this device that hadn't reached the server. They're being saved now.
+        </p>
+      ) : null}
+      {!deviceOk ? (
+        <p className="form-message form-message--error" role="alert">
+          This device can't keep a backup copy (storage full or private browsing). Stay online until
+          you hand in.
+        </p>
+      ) : null}
       <progress
         className="exam-progress"
         max={questions.length}

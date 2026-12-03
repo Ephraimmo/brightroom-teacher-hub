@@ -26,6 +26,8 @@ export interface ExamAttempt {
   startedAt: string;
   deadlineAt: string;
   submittedAt: string | null;
+  /** P8-05: the server's last save. */
+  lastSavedAt: string | null;
   /** The server's clock when the paper was read, to correct a wrong device clock. */
   serverNow: string;
   title: string;
@@ -38,6 +40,8 @@ export interface ExamPaper {
   attempt: ExamAttempt;
   questions: PaperQuestion[];
   answers: Record<string, ExamAnswer>;
+  /** P8-05: the sequence number of each saved answer. */
+  seqs: Record<string, number>;
 }
 
 export function isAnswered(answer: ExamAnswer | undefined): boolean {
