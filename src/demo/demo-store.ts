@@ -35,6 +35,8 @@ import type { ClassPublication, PublicationSummary } from "@/lib/publishing";
 import type { QuestionPaper } from "@/lib/question-papers";
 import type { AnnotationLayer, PageRef } from "@/lib/annotations";
 import type { Whiteboard, WhiteboardPage } from "@/lib/whiteboards";
+import { nextPeriodEnd } from "@/domain/plans";
+import type { PaymentRecord, ReconciliationRow } from "@/lib/payments/payments";
 import { mergeProgress, type ProgressTick } from "@/domain/offline";
 import type { ItemKind, LibraryFilter, LibraryItem } from "@/lib/library";
 import { licenceProblems, type LicenceForm } from "@/domain/library";
@@ -9477,4 +9479,71 @@ export const closeAttemptByTeacher = async (attemptId: string, reason: string): 
     ];
     autoMarkAttempt(s, t);
     return at;
+  });
+
+// ---------------------------------------------------------------------------
+// Payments (P9-03..P9-06): demo payments succeed at once and are kept for this tab.
+
+const demoPayments: PaymentRecord[] = [];
+
+export const payDemoSubscription = async (subscriptionId: string): Promise<void> =>
+  change((s) => {
+    const sub = s.subscriptions.find((x) => x.id === subscriptionId) ?? notFound();
+    const u = manageableLearner(s, sub.learnerId);
+    if (!["pending_payment", "active", "expired"].includes(sub.status)) {
+      fail("LBRP5", "This subscription can't be paid for now");
+    }
+    const plan = s.plans.find((p) => p.id === sub.planId) ?? notFound();
+    if (plan.priceCents < 500) fail("LBRP5", "This plan has no payment");
+    const now = new Date();
+    const renewing =
+      sub.status === "active" &&
+      sub.periodEnd !== null &&
+      Date.parse(sub.periodEnd) > now.getTime();
+    const start = renewing ? new Date(sub.periodEnd!) : now;
+    const end = nextPeriodEnd(plan.interval, plan.durationDays, start);
+    const from = sub.status;
+    sub.status = "active";
+    if (!renewing) sub.periodStart = start.toISOString();
+    sub.periodEnd = end.toISOString();
+    logSubscriptionEvent(s, sub, "payment_verified", from);
+    const learner = s.learners.find((l) => l.id === sub.learnerId)!;
+    demoPayments.unshift({
+      id: newId(s, "payment"),
+      subscriptionId: sub.id,
+      learnerId: sub.learnerId,
+      learnerName: `${learner.preferredName ?? learner.firstName} ${learner.lastName}`,
+      itemName: `${plan.name} for ${learner.preferredName ?? learner.firstName}`,
+      amountCents: plan.priceCents,
+      status: "complete",
+      receiptNumber: `LB-${now.getFullYear()}-DEMO${String(demoPayments.length + 1).padStart(2, "0")}`,
+      periodStart: start.toISOString(),
+      periodEnd: end.toISOString(),
+      createdAt: now.toISOString(),
+      completedAt: now.toISOString(),
+    });
+    void u;
+  });
+
+export const listMyPayments = async (): Promise<PaymentRecord[]> =>
+  read((s) => {
+    const u = me(s);
+    return demoPayments.filter((p) => canManageSubscription(s, u, p.learnerId));
+  });
+
+export const listReconciliation = async (): Promise<ReconciliationRow[]> =>
+  read((s) => {
+    requirePlatform(s);
+    return demoPayments.map((p) => ({
+      id: p.id,
+      createdAt: p.createdAt,
+      status: p.status,
+      amountCents: p.amountCents,
+      feeCents: null,
+      providerPaymentId: null,
+      receiptNumber: p.receiptNumber,
+      itemName: p.itemName,
+      notices: 0,
+      lastOutcome: "demo",
+    }));
   });

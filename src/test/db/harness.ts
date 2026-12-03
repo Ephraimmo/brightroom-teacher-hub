@@ -124,6 +124,8 @@ export const PENDING_IN_ORDER = [
   "db/pending/P8-09-exam-integrity.sql",
   "db/pending/P9-01-plans.sql",
   "db/pending/P9-02-subscriptions.sql",
+  "db/pending/P9-03-payments.sql",
+  "db/pending/P9-05-renewal-reminders.sql",
   "db/pending/P9-07-learner-suspension.sql",
   "db/pending/P9-08-learner-reactivation.sql",
   "db/pending/P10-07-offline-progress.sql",

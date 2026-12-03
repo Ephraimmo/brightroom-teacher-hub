@@ -33,6 +33,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAuditRouteImport } from './routes/admin.audit'
 import { Route as AdminInstitutionsRouteImport } from './routes/admin.institutions'
 import { Route as AdminNoticesRouteImport } from './routes/admin.notices'
+import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
 import { Route as AdminPeopleRouteImport } from './routes/admin.people'
 import { Route as AdminPlansRouteImport } from './routes/admin.plans'
 import { Route as AdminVideoRouteImport } from './routes/admin.video'
@@ -41,6 +42,8 @@ import { Route as FamilyIndexRouteImport } from './routes/family.index'
 import { Route as FamilyLiveRouteImport } from './routes/family.live'
 import { Route as FamilyMeetingsRouteImport } from './routes/family.meetings'
 import { Route as FamilyMessagesRouteImport } from './routes/family.messages'
+import { Route as FamilyPaymentsRouteImport } from './routes/family.payments'
+import { Route as FamilyReceiptRouteImport } from './routes/family.receipt'
 import { Route as FamilyResultsRouteImport } from './routes/family.results'
 import { Route as FamilySubscriptionsRouteImport } from './routes/family.subscriptions'
 import { Route as FamilyTimetableRouteImport } from './routes/family.timetable'
@@ -80,10 +83,12 @@ import { Route as TeachQuestionsRouteImport } from './routes/teach.questions'
 import { Route as TeachResourcesRouteImport } from './routes/teach.resources'
 import { Route as TeachTimetableRouteImport } from './routes/teach.timetable'
 import { Route as TeachWhiteboardRouteImport } from './routes/teach.whiteboard'
+import { Route as ApiCronBillingRouteImport } from './routes/api.cron.billing'
 import { Route as ApiCronNotificationsRouteImport } from './routes/api.cron.notifications'
 import { Route as ApiPaymentsPayfastRouteImport } from './routes/api.payments.payfast'
 import { Route as ApiWebhooksResendRouteImport } from './routes/api.webhooks.resend'
 import { Route as FamilyChildrenLearnerIdRouteImport } from './routes/family.children.$learnerId'
+import { Route as LearnClassroomLessonIdRouteImport } from './routes/learn.classroom.$lessonId'
 import { Route as LearnExamsIndexRouteImport } from './routes/learn.exams.index'
 import { Route as LearnExamsSittingIdRouteImport } from './routes/learn.exams.$sittingId'
 import { Route as SchoolClassesIndexRouteImport } from './routes/school.classes.index'
@@ -92,6 +97,7 @@ import { Route as SchoolLearnersIndexRouteImport } from './routes/school.learner
 import { Route as SchoolLearnersLearnerIdRouteImport } from './routes/school.learners.$learnerId'
 import { Route as SchoolLearnersImportRouteImport } from './routes/school.learners.import'
 import { Route as SchoolLearnersNewRouteImport } from './routes/school.learners.new'
+import { Route as TeachClassroomLessonIdRouteImport } from './routes/teach.classroom.$lessonId'
 import { Route as TeachLearnersLearnerIdRouteImport } from './routes/teach.learners.$learnerId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -214,6 +220,11 @@ const AdminNoticesRoute = AdminNoticesRouteImport.update({
   path: '/notices',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminPeopleRoute = AdminPeopleRouteImport.update({
   id: '/people',
   path: '/people',
@@ -252,6 +263,16 @@ const FamilyMeetingsRoute = FamilyMeetingsRouteImport.update({
 const FamilyMessagesRoute = FamilyMessagesRouteImport.update({
   id: '/messages',
   path: '/messages',
+  getParentRoute: () => FamilyRoute,
+} as any)
+const FamilyPaymentsRoute = FamilyPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => FamilyRoute,
+} as any)
+const FamilyReceiptRoute = FamilyReceiptRouteImport.update({
+  id: '/receipt',
+  path: '/receipt',
   getParentRoute: () => FamilyRoute,
 } as any)
 const FamilyResultsRoute = FamilyResultsRouteImport.update({
@@ -449,6 +470,11 @@ const TeachWhiteboardRoute = TeachWhiteboardRouteImport.update({
   path: '/whiteboard',
   getParentRoute: () => TeachRoute,
 } as any)
+const ApiCronBillingRoute = ApiCronBillingRouteImport.update({
+  id: '/api/cron/billing',
+  path: '/api/cron/billing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCronNotificationsRoute = ApiCronNotificationsRouteImport.update({
   id: '/api/cron/notifications',
   path: '/api/cron/notifications',
@@ -468,6 +494,11 @@ const FamilyChildrenLearnerIdRoute = FamilyChildrenLearnerIdRouteImport.update({
   id: '/children/$learnerId',
   path: '/children/$learnerId',
   getParentRoute: () => FamilyRoute,
+} as any)
+const LearnClassroomLessonIdRoute = LearnClassroomLessonIdRouteImport.update({
+  id: '/classroom/$lessonId',
+  path: '/classroom/$lessonId',
+  getParentRoute: () => LearnRoute,
 } as any)
 const LearnExamsIndexRoute = LearnExamsIndexRouteImport.update({
   id: '/exams/',
@@ -509,6 +540,11 @@ const SchoolLearnersNewRoute = SchoolLearnersNewRouteImport.update({
   path: '/learners/new',
   getParentRoute: () => SchoolRoute,
 } as any)
+const TeachClassroomLessonIdRoute = TeachClassroomLessonIdRouteImport.update({
+  id: '/classroom/$lessonId',
+  path: '/classroom/$lessonId',
+  getParentRoute: () => TeachRoute,
+} as any)
 const TeachLearnersLearnerIdRoute = TeachLearnersLearnerIdRouteImport.update({
   id: '/learners/$learnerId',
   path: '/learners/$learnerId',
@@ -539,6 +575,7 @@ export interface FileRoutesByFullPath {
   '/admin/audit': typeof AdminAuditRoute
   '/admin/institutions': typeof AdminInstitutionsRoute
   '/admin/notices': typeof AdminNoticesRoute
+  '/admin/payments': typeof AdminPaymentsRoute
   '/admin/people': typeof AdminPeopleRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/video': typeof AdminVideoRoute
@@ -546,6 +583,8 @@ export interface FileRoutesByFullPath {
   '/family/live': typeof FamilyLiveRoute
   '/family/meetings': typeof FamilyMeetingsRoute
   '/family/messages': typeof FamilyMessagesRoute
+  '/family/payments': typeof FamilyPaymentsRoute
+  '/family/receipt': typeof FamilyReceiptRoute
   '/family/results': typeof FamilyResultsRoute
   '/family/subscriptions': typeof FamilySubscriptionsRoute
   '/family/timetable': typeof FamilyTimetableRoute
@@ -587,15 +626,18 @@ export interface FileRoutesByFullPath {
   '/learn/': typeof LearnIndexRoute
   '/school/': typeof SchoolIndexRoute
   '/teach/': typeof TeachIndexRoute
+  '/api/cron/billing': typeof ApiCronBillingRoute
   '/api/cron/notifications': typeof ApiCronNotificationsRoute
   '/api/payments/payfast': typeof ApiPaymentsPayfastRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/family/children/$learnerId': typeof FamilyChildrenLearnerIdRoute
+  '/learn/classroom/$lessonId': typeof LearnClassroomLessonIdRoute
   '/learn/exams/$sittingId': typeof LearnExamsSittingIdRoute
   '/school/classes/$classId': typeof SchoolClassesClassIdRoute
   '/school/learners/$learnerId': typeof SchoolLearnersLearnerIdRoute
   '/school/learners/import': typeof SchoolLearnersImportRoute
   '/school/learners/new': typeof SchoolLearnersNewRoute
+  '/teach/classroom/$lessonId': typeof TeachClassroomLessonIdRoute
   '/teach/learners/$learnerId': typeof TeachLearnersLearnerIdRoute
   '/learn/exams/': typeof LearnExamsIndexRoute
   '/school/classes/': typeof SchoolClassesIndexRoute
@@ -620,6 +662,7 @@ export interface FileRoutesByTo {
   '/admin/audit': typeof AdminAuditRoute
   '/admin/institutions': typeof AdminInstitutionsRoute
   '/admin/notices': typeof AdminNoticesRoute
+  '/admin/payments': typeof AdminPaymentsRoute
   '/admin/people': typeof AdminPeopleRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/video': typeof AdminVideoRoute
@@ -627,6 +670,8 @@ export interface FileRoutesByTo {
   '/family/live': typeof FamilyLiveRoute
   '/family/meetings': typeof FamilyMeetingsRoute
   '/family/messages': typeof FamilyMessagesRoute
+  '/family/payments': typeof FamilyPaymentsRoute
+  '/family/receipt': typeof FamilyReceiptRoute
   '/family/results': typeof FamilyResultsRoute
   '/family/subscriptions': typeof FamilySubscriptionsRoute
   '/family/timetable': typeof FamilyTimetableRoute
@@ -668,15 +713,18 @@ export interface FileRoutesByTo {
   '/learn': typeof LearnIndexRoute
   '/school': typeof SchoolIndexRoute
   '/teach': typeof TeachIndexRoute
+  '/api/cron/billing': typeof ApiCronBillingRoute
   '/api/cron/notifications': typeof ApiCronNotificationsRoute
   '/api/payments/payfast': typeof ApiPaymentsPayfastRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/family/children/$learnerId': typeof FamilyChildrenLearnerIdRoute
+  '/learn/classroom/$lessonId': typeof LearnClassroomLessonIdRoute
   '/learn/exams/$sittingId': typeof LearnExamsSittingIdRoute
   '/school/classes/$classId': typeof SchoolClassesClassIdRoute
   '/school/learners/$learnerId': typeof SchoolLearnersLearnerIdRoute
   '/school/learners/import': typeof SchoolLearnersImportRoute
   '/school/learners/new': typeof SchoolLearnersNewRoute
+  '/teach/classroom/$lessonId': typeof TeachClassroomLessonIdRoute
   '/teach/learners/$learnerId': typeof TeachLearnersLearnerIdRoute
   '/learn/exams': typeof LearnExamsIndexRoute
   '/school/classes': typeof SchoolClassesIndexRoute
@@ -707,6 +755,7 @@ export interface FileRoutesById {
   '/admin/audit': typeof AdminAuditRoute
   '/admin/institutions': typeof AdminInstitutionsRoute
   '/admin/notices': typeof AdminNoticesRoute
+  '/admin/payments': typeof AdminPaymentsRoute
   '/admin/people': typeof AdminPeopleRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/video': typeof AdminVideoRoute
@@ -714,6 +763,8 @@ export interface FileRoutesById {
   '/family/live': typeof FamilyLiveRoute
   '/family/meetings': typeof FamilyMeetingsRoute
   '/family/messages': typeof FamilyMessagesRoute
+  '/family/payments': typeof FamilyPaymentsRoute
+  '/family/receipt': typeof FamilyReceiptRoute
   '/family/results': typeof FamilyResultsRoute
   '/family/subscriptions': typeof FamilySubscriptionsRoute
   '/family/timetable': typeof FamilyTimetableRoute
@@ -755,15 +806,18 @@ export interface FileRoutesById {
   '/learn/': typeof LearnIndexRoute
   '/school/': typeof SchoolIndexRoute
   '/teach/': typeof TeachIndexRoute
+  '/api/cron/billing': typeof ApiCronBillingRoute
   '/api/cron/notifications': typeof ApiCronNotificationsRoute
   '/api/payments/payfast': typeof ApiPaymentsPayfastRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/family/children/$learnerId': typeof FamilyChildrenLearnerIdRoute
+  '/learn/classroom/$lessonId': typeof LearnClassroomLessonIdRoute
   '/learn/exams/$sittingId': typeof LearnExamsSittingIdRoute
   '/school/classes/$classId': typeof SchoolClassesClassIdRoute
   '/school/learners/$learnerId': typeof SchoolLearnersLearnerIdRoute
   '/school/learners/import': typeof SchoolLearnersImportRoute
   '/school/learners/new': typeof SchoolLearnersNewRoute
+  '/teach/classroom/$lessonId': typeof TeachClassroomLessonIdRoute
   '/teach/learners/$learnerId': typeof TeachLearnersLearnerIdRoute
   '/learn/exams/': typeof LearnExamsIndexRoute
   '/school/classes/': typeof SchoolClassesIndexRoute
@@ -795,6 +849,7 @@ export interface FileRouteTypes {
     | '/admin/audit'
     | '/admin/institutions'
     | '/admin/notices'
+    | '/admin/payments'
     | '/admin/people'
     | '/admin/plans'
     | '/admin/video'
@@ -802,6 +857,8 @@ export interface FileRouteTypes {
     | '/family/live'
     | '/family/meetings'
     | '/family/messages'
+    | '/family/payments'
+    | '/family/receipt'
     | '/family/results'
     | '/family/subscriptions'
     | '/family/timetable'
@@ -843,15 +900,18 @@ export interface FileRouteTypes {
     | '/learn/'
     | '/school/'
     | '/teach/'
+    | '/api/cron/billing'
     | '/api/cron/notifications'
     | '/api/payments/payfast'
     | '/api/webhooks/resend'
     | '/family/children/$learnerId'
+    | '/learn/classroom/$lessonId'
     | '/learn/exams/$sittingId'
     | '/school/classes/$classId'
     | '/school/learners/$learnerId'
     | '/school/learners/import'
     | '/school/learners/new'
+    | '/teach/classroom/$lessonId'
     | '/teach/learners/$learnerId'
     | '/learn/exams/'
     | '/school/classes/'
@@ -876,6 +936,7 @@ export interface FileRouteTypes {
     | '/admin/audit'
     | '/admin/institutions'
     | '/admin/notices'
+    | '/admin/payments'
     | '/admin/people'
     | '/admin/plans'
     | '/admin/video'
@@ -883,6 +944,8 @@ export interface FileRouteTypes {
     | '/family/live'
     | '/family/meetings'
     | '/family/messages'
+    | '/family/payments'
+    | '/family/receipt'
     | '/family/results'
     | '/family/subscriptions'
     | '/family/timetable'
@@ -924,15 +987,18 @@ export interface FileRouteTypes {
     | '/learn'
     | '/school'
     | '/teach'
+    | '/api/cron/billing'
     | '/api/cron/notifications'
     | '/api/payments/payfast'
     | '/api/webhooks/resend'
     | '/family/children/$learnerId'
+    | '/learn/classroom/$lessonId'
     | '/learn/exams/$sittingId'
     | '/school/classes/$classId'
     | '/school/learners/$learnerId'
     | '/school/learners/import'
     | '/school/learners/new'
+    | '/teach/classroom/$lessonId'
     | '/teach/learners/$learnerId'
     | '/learn/exams'
     | '/school/classes'
@@ -962,6 +1028,7 @@ export interface FileRouteTypes {
     | '/admin/audit'
     | '/admin/institutions'
     | '/admin/notices'
+    | '/admin/payments'
     | '/admin/people'
     | '/admin/plans'
     | '/admin/video'
@@ -969,6 +1036,8 @@ export interface FileRouteTypes {
     | '/family/live'
     | '/family/meetings'
     | '/family/messages'
+    | '/family/payments'
+    | '/family/receipt'
     | '/family/results'
     | '/family/subscriptions'
     | '/family/timetable'
@@ -1010,15 +1079,18 @@ export interface FileRouteTypes {
     | '/learn/'
     | '/school/'
     | '/teach/'
+    | '/api/cron/billing'
     | '/api/cron/notifications'
     | '/api/payments/payfast'
     | '/api/webhooks/resend'
     | '/family/children/$learnerId'
+    | '/learn/classroom/$lessonId'
     | '/learn/exams/$sittingId'
     | '/school/classes/$classId'
     | '/school/learners/$learnerId'
     | '/school/learners/import'
     | '/school/learners/new'
+    | '/teach/classroom/$lessonId'
     | '/teach/learners/$learnerId'
     | '/learn/exams/'
     | '/school/classes/'
@@ -1047,6 +1119,7 @@ export interface RootRouteChildren {
   AccountDisplayRoute: typeof AccountDisplayRoute
   AccountSecurityRoute: typeof AccountSecurityRoute
   AuthMfaRoute: typeof AuthMfaRoute
+  ApiCronBillingRoute: typeof ApiCronBillingRoute
   ApiCronNotificationsRoute: typeof ApiCronNotificationsRoute
   ApiPaymentsPayfastRoute: typeof ApiPaymentsPayfastRoute
   ApiWebhooksResendRoute: typeof ApiWebhooksResendRoute
@@ -1222,6 +1295,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminNoticesRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/payments': {
+      id: '/admin/payments'
+      path: '/payments'
+      fullPath: '/admin/payments'
+      preLoaderRoute: typeof AdminPaymentsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/people': {
       id: '/admin/people'
       path: '/people'
@@ -1276,6 +1356,20 @@ declare module '@tanstack/react-router' {
       path: '/messages'
       fullPath: '/family/messages'
       preLoaderRoute: typeof FamilyMessagesRouteImport
+      parentRoute: typeof FamilyRoute
+    }
+    '/family/payments': {
+      id: '/family/payments'
+      path: '/payments'
+      fullPath: '/family/payments'
+      preLoaderRoute: typeof FamilyPaymentsRouteImport
+      parentRoute: typeof FamilyRoute
+    }
+    '/family/receipt': {
+      id: '/family/receipt'
+      path: '/receipt'
+      fullPath: '/family/receipt'
+      preLoaderRoute: typeof FamilyReceiptRouteImport
       parentRoute: typeof FamilyRoute
     }
     '/family/results': {
@@ -1551,6 +1645,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeachWhiteboardRouteImport
       parentRoute: typeof TeachRoute
     }
+    '/api/cron/billing': {
+      id: '/api/cron/billing'
+      path: '/api/cron/billing'
+      fullPath: '/api/cron/billing'
+      preLoaderRoute: typeof ApiCronBillingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/cron/notifications': {
       id: '/api/cron/notifications'
       path: '/api/cron/notifications'
@@ -1578,6 +1679,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/family/children/$learnerId'
       preLoaderRoute: typeof FamilyChildrenLearnerIdRouteImport
       parentRoute: typeof FamilyRoute
+    }
+    '/learn/classroom/$lessonId': {
+      id: '/learn/classroom/$lessonId'
+      path: '/classroom/$lessonId'
+      fullPath: '/learn/classroom/$lessonId'
+      preLoaderRoute: typeof LearnClassroomLessonIdRouteImport
+      parentRoute: typeof LearnRoute
     }
     '/learn/exams/': {
       id: '/learn/exams/'
@@ -1635,6 +1743,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SchoolLearnersNewRouteImport
       parentRoute: typeof SchoolRoute
     }
+    '/teach/classroom/$lessonId': {
+      id: '/teach/classroom/$lessonId'
+      path: '/classroom/$lessonId'
+      fullPath: '/teach/classroom/$lessonId'
+      preLoaderRoute: typeof TeachClassroomLessonIdRouteImport
+      parentRoute: typeof TeachRoute
+    }
     '/teach/learners/$learnerId': {
       id: '/teach/learners/$learnerId'
       path: '/learners/$learnerId'
@@ -1649,6 +1764,7 @@ interface AdminRouteChildren {
   AdminAuditRoute: typeof AdminAuditRoute
   AdminInstitutionsRoute: typeof AdminInstitutionsRoute
   AdminNoticesRoute: typeof AdminNoticesRoute
+  AdminPaymentsRoute: typeof AdminPaymentsRoute
   AdminPeopleRoute: typeof AdminPeopleRoute
   AdminPlansRoute: typeof AdminPlansRoute
   AdminVideoRoute: typeof AdminVideoRoute
@@ -1659,6 +1775,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminAuditRoute: AdminAuditRoute,
   AdminInstitutionsRoute: AdminInstitutionsRoute,
   AdminNoticesRoute: AdminNoticesRoute,
+  AdminPaymentsRoute: AdminPaymentsRoute,
   AdminPeopleRoute: AdminPeopleRoute,
   AdminPlansRoute: AdminPlansRoute,
   AdminVideoRoute: AdminVideoRoute,
@@ -1671,6 +1788,8 @@ interface FamilyRouteChildren {
   FamilyLiveRoute: typeof FamilyLiveRoute
   FamilyMeetingsRoute: typeof FamilyMeetingsRoute
   FamilyMessagesRoute: typeof FamilyMessagesRoute
+  FamilyPaymentsRoute: typeof FamilyPaymentsRoute
+  FamilyReceiptRoute: typeof FamilyReceiptRoute
   FamilyResultsRoute: typeof FamilyResultsRoute
   FamilySubscriptionsRoute: typeof FamilySubscriptionsRoute
   FamilyTimetableRoute: typeof FamilyTimetableRoute
@@ -1682,6 +1801,8 @@ const FamilyRouteChildren: FamilyRouteChildren = {
   FamilyLiveRoute: FamilyLiveRoute,
   FamilyMeetingsRoute: FamilyMeetingsRoute,
   FamilyMessagesRoute: FamilyMessagesRoute,
+  FamilyPaymentsRoute: FamilyPaymentsRoute,
+  FamilyReceiptRoute: FamilyReceiptRoute,
   FamilyResultsRoute: FamilyResultsRoute,
   FamilySubscriptionsRoute: FamilySubscriptionsRoute,
   FamilyTimetableRoute: FamilyTimetableRoute,
@@ -1702,6 +1823,7 @@ interface LearnRouteChildren {
   LearnResultsRoute: typeof LearnResultsRoute
   LearnTimetableRoute: typeof LearnTimetableRoute
   LearnIndexRoute: typeof LearnIndexRoute
+  LearnClassroomLessonIdRoute: typeof LearnClassroomLessonIdRoute
   LearnExamsSittingIdRoute: typeof LearnExamsSittingIdRoute
   LearnExamsIndexRoute: typeof LearnExamsIndexRoute
 }
@@ -1716,6 +1838,7 @@ const LearnRouteChildren: LearnRouteChildren = {
   LearnResultsRoute: LearnResultsRoute,
   LearnTimetableRoute: LearnTimetableRoute,
   LearnIndexRoute: LearnIndexRoute,
+  LearnClassroomLessonIdRoute: LearnClassroomLessonIdRoute,
   LearnExamsSittingIdRoute: LearnExamsSittingIdRoute,
   LearnExamsIndexRoute: LearnExamsIndexRoute,
 }
@@ -1785,6 +1908,7 @@ interface TeachRouteChildren {
   TeachTimetableRoute: typeof TeachTimetableRoute
   TeachWhiteboardRoute: typeof TeachWhiteboardRoute
   TeachIndexRoute: typeof TeachIndexRoute
+  TeachClassroomLessonIdRoute: typeof TeachClassroomLessonIdRoute
   TeachLearnersLearnerIdRoute: typeof TeachLearnersLearnerIdRoute
 }
 
@@ -1802,6 +1926,7 @@ const TeachRouteChildren: TeachRouteChildren = {
   TeachTimetableRoute: TeachTimetableRoute,
   TeachWhiteboardRoute: TeachWhiteboardRoute,
   TeachIndexRoute: TeachIndexRoute,
+  TeachClassroomLessonIdRoute: TeachClassroomLessonIdRoute,
   TeachLearnersLearnerIdRoute: TeachLearnersLearnerIdRoute,
 }
 
@@ -1829,6 +1954,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccountDisplayRoute: AccountDisplayRoute,
   AccountSecurityRoute: AccountSecurityRoute,
   AuthMfaRoute: AuthMfaRoute,
+  ApiCronBillingRoute: ApiCronBillingRoute,
   ApiCronNotificationsRoute: ApiCronNotificationsRoute,
   ApiPaymentsPayfastRoute: ApiPaymentsPayfastRoute,
   ApiWebhooksResendRoute: ApiWebhooksResendRoute,

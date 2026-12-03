@@ -210,3 +210,17 @@ export function planError(error: unknown): { field: PlanField | null; message: s
       return { field: null, message: "That didn't save. Please try again." };
   }
 }
+
+/** When a paid period that starts at `start` ends (same rule as plan_period_end() in SQL). */
+export function nextPeriodEnd(
+  interval: BillingInterval,
+  durationDays: number | null,
+  start: Date,
+): Date {
+  const end = new Date(start);
+  if (interval === "monthly") end.setMonth(end.getMonth() + 1);
+  else if (interval === "term") end.setMonth(end.getMonth() + 3);
+  else if (interval === "annual") end.setMonth(end.getMonth() + 12);
+  else end.setDate(end.getDate() + (durationDays ?? 30));
+  return end;
+}
