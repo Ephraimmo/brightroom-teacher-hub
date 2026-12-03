@@ -41,6 +41,7 @@ import {
 } from "./demo-messaging-data";
 import { demoMeetings, type DemoMeetingBooking, type DemoMeetingSlot } from "./demo-meetings-data";
 import { demoPlans } from "./demo-plans-data";
+import type { LearnerSuspension } from "@/domain/learner-suspensions";
 import {
   demoSubscriptions,
   type DemoSubscription,
@@ -441,8 +442,26 @@ export interface DemoAssessment {
   updatedAt: string;
 }
 
+export interface DemoSitting {
+  id: string;
+  assessmentId: string;
+  assessmentVersion: number;
+  classId: string;
+  institutionId: string;
+  opensAt: string;
+  closesAt: string;
+  lateEntryMinutes: number | null;
+  cancelled: boolean;
+  adjustments: {
+    learnerId: string;
+    extraMinutes: number;
+    excluded: boolean;
+    note: string | null;
+  }[];
+}
+
 export interface DemoState {
-  version: 26;
+  version: 28;
   users: DemoUser[];
   schools: DemoSchool[];
   memberships: DemoMembership[];
@@ -509,9 +528,13 @@ export interface DemoState {
   plans: Plan[];
   /** P8-02: tests and exams. */
   assessments: DemoAssessment[];
+  /** P8-03: when each class sits an assessment. */
+  sittings: DemoSitting[];
   /** P9-02: each learner's own subscriptions and their billing history. */
   subscriptions: DemoSubscription[];
   subscriptionEvents: DemoSubscriptionEvent[];
+  /** P9-07/P9-08: pauses of a learner's access, by a parent, a school or the platform. */
+  learnerSuspensions: LearnerSuspension[];
   nextId: number;
 }
 
@@ -672,7 +695,7 @@ const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).t
 export function createDemoSeed(): DemoState {
   auditId = 0;
   return {
-    version: 26,
+    version: 28,
     users: [
       user(PLATFORM, "Thandi Nkosi", "thandi.nkosi", ["platform_admin"], { mfaFactors: 1 }),
       user(HEAD, "Lerato Mokoena", "lerato.mokoena", [], {
@@ -967,7 +990,22 @@ export function createDemoSeed(): DemoState {
     ...demoMeetings(),
     ...demoPlans(),
     assessments: demoAssessments(),
+    sittings: [
+      {
+        id: "demo-sitting-1",
+        assessmentId: "demo-assessment-1",
+        assessmentVersion: 1,
+        classId: "demo-class-9a",
+        institutionId: GREENRIDGE,
+        opensAt: daysFromNow(-1 / 24),
+        closesAt: daysFromNow(2),
+        lateEntryMinutes: null,
+        cancelled: false,
+        adjustments: [],
+      },
+    ],
     ...demoSubscriptions(),
+    learnerSuspensions: [],
     nextId: 100,
   };
 }

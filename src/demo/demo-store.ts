@@ -77,6 +77,8 @@ import type { Marking, Result } from "@/lib/marking";
 import type { AssignmentProgress, HomeworkItem } from "@/lib/homework";
 import type { Question, QuestionFilter } from "@/lib/questions";
 import type { Assessment } from "@/lib/assessments";
+import type { MySitting, Sitting } from "@/lib/sittings";
+import { sittingAccess } from "@/domain/sittings";
 import { validateAssessment, type AssessmentForm } from "@/domain/assessments";
 import {
   bodyFromForm,
@@ -119,6 +121,14 @@ import type { DemoCalendarEvent, DemoSlot } from "./demo-timetable-data";
 import type { DemoConversation } from "./demo-messaging-data";
 import type { DemoMeetingSlot } from "./demo-meetings-data";
 import type { DemoSubscription } from "./demo-subscriptions-data";
+import { evaluateLearnerAccess } from "@/domain/learner-access";
+import {
+  canLiftSuspension,
+  createSuspension,
+  openSuspensionsFor,
+  type LearnerSuspension,
+} from "@/domain/learner-suspensions";
+import type { LearnerAccessView, SuspensionHistoryEntry } from "@/domain/parent-suspension";
 import {
   isLive,
   type LearnerSubscriptionView,
@@ -205,7 +215,7 @@ function state(): DemoState {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.version === 26) return (cache = parsed);
+      if (parsed.version === 28) return (cache = parsed);
     } catch {
       // Unreadable: start again from the sample data.
     }
@@ -7982,6 +7992,414 @@ export const subscriptionHistory = async (learnerId: string): Promise<Subscripti
           periodStart: e.periodStart,
           periodEnd: e.periodEnd,
           note: e.note,
+        };
+      });
+  });
+
+// ---------------------------------------------------------------------------
+// A parent pauses and restores one child's access (P9-07, P9-08)
+
+/** is_verified_parent(): an active guardian linked to this child (demo emails are confirmed). */
+function requireVerifiedParent(s: DemoState, learnerId: string): DemoUser {
+  const u = me(s);
+  const linked = s.guardians.some(
+    (g) =>
+      g.userId === u.id &&
+      g.status === "active" &&
+      s.learnerGuardians.some((lg) => lg.learnerId === learnerId && lg.guardianId === g.id),
+  );
+  if (!isActive(u) || !linked) notFound();
+  return u;
+}
+
+function accessOf(s: DemoState, learnerId: string): LearnerAccessView {
+  const decision = evaluateLearnerAccess({
+    learnerId,
+    subscriptions: s.subscriptions
+      .filter((x) => x.learnerId === learnerId)
+      .map((x) => ({
+        learnerId: x.learnerId,
+        status: x.status,
+        startsAt: x.periodStart ?? x.createdAt,
+        endsAt: x.periodEnd,
+      })),
+    suspensions: s.learnerSuspensions,
+  });
+  const by = [
+    ...new Set(openSuspensionsFor(learnerId, s.learnerSuspensions).map((x) => x.source)),
+  ].sort();
+  return {
+    scope: decision.scope,
+    subscribed: !decision.reasons.includes("no_active_subscription"),
+    suspended: by.length > 0,
+    suspendedBy: by,
+  };
+}
+
+/** Tell the learner (if they have a login) and the school's admins. */
+function notifySuspensionChange(s: DemoState, learnerId: string, title: string, body: string) {
+  const l = s.learners.find((x) => x.id === learnerId);
+  if (l?.userId)
+    notifyDemo(s, l.userId, "learning", title, body, {
+      link: "/learn",
+      entityType: "learner",
+      entityId: learnerId,
+    });
+  const schools = [
+    ...new Set(
+      s.enrolments
+        .filter((e) => e.learnerId === learnerId && e.status === "active")
+        .map((e) => e.institutionId),
+    ),
+  ];
+  for (const schoolId of schools) {
+    for (const admin of roleRecipients(s, ["school_admin"], schoolId)) {
+      notifyDemo(
+        s,
+        admin,
+        "school",
+        `${title}: ${l?.preferredName ?? l?.firstName} ${l?.lastName}`,
+        body,
+        {
+          link: `/school/learners/${learnerId}`,
+          entityType: "learner",
+          entityId: learnerId,
+          institutionId: schoolId,
+          audienceRoles: ["school_admin"],
+        },
+      );
+    }
+  }
+}
+
+export const getLearnerAccess = async (learnerId: string): Promise<LearnerAccessView> =>
+  read((s) => {
+    const u = me(s);
+    const isLearner = s.learners.some((l) => l.id === learnerId && l.userId === u.id);
+    if (!isLearner && !canManageSubscription(s, u, learnerId)) notFound();
+    return accessOf(s, learnerId);
+  });
+
+export const suspendMyChild = async (learnerId: string, reason: string): Promise<string> =>
+  change((s) => {
+    const u = requireVerifiedParent(s, learnerId);
+    needReason(reason);
+    if (reason.trim().length > 500) fail("LBR02", "Reason too long");
+    const made = createSuspension(
+      {
+        id: newId(s, "suspension"),
+        learnerId,
+        actor: { kind: "guardian", userId: u.id },
+        reason,
+      },
+      s.learnerSuspensions,
+    );
+    if (!made.ok) fail("LBRU1", made.error);
+    s.learnerSuspensions.push(made.suspension);
+    log(
+      s,
+      { u, actorRole: "self" },
+      {
+        action: "learner.suspend",
+        entityType: "learner",
+        entityId: learnerId,
+        targetEmail: null,
+        before: null,
+        after: { source: "guardian", suspension: made.suspension.id },
+        reason: reason.trim(),
+        institutionId: null,
+      },
+    );
+    notifySuspensionChange(
+      s,
+      learnerId,
+      "Learning access paused",
+      "A parent paused learning access. Records and work are kept, and a parent can restore access.",
+    );
+    return made.suspension.id;
+  });
+
+export const reactivateMyChild = async (
+  learnerId: string,
+  note: string,
+): Promise<LearnerAccessView> =>
+  change((s) => {
+    const u = requireVerifiedParent(s, learnerId);
+    const open = openSuspensionsFor(learnerId, s.learnerSuspensions).find(
+      (x) => x.source === "guardian",
+    );
+    if (!open || !canLiftSuspension({ kind: "guardian", userId: u.id }, open)) {
+      fail("LBRU2", "Nothing to lift");
+    }
+    open!.liftedAt = new Date().toISOString();
+    (open as LearnerSuspension & { liftNote?: string | null }).liftNote = note.trim() || null;
+    log(
+      s,
+      { u, actorRole: "self" },
+      {
+        action: "learner.reactivate",
+        entityType: "learner",
+        entityId: learnerId,
+        targetEmail: null,
+        before: null,
+        after: { source: "guardian", suspension: open!.id },
+        reason: note.trim() || null,
+        institutionId: null,
+      },
+    );
+    notifySuspensionChange(
+      s,
+      learnerId,
+      "Learning access restored",
+      "A parent restored learning access, if nothing else is holding it back.",
+    );
+    return accessOf(s, learnerId);
+  });
+
+export const listSuspensionHistory = async (learnerId: string): Promise<SuspensionHistoryEntry[]> =>
+  read((s) => {
+    const u = me(s);
+    if (!canManageSubscription(s, u, learnerId)) notFound();
+    const parent = s.guardians.some(
+      (g) =>
+        g.userId === u.id &&
+        s.learnerGuardians.some((lg) => lg.learnerId === learnerId && lg.guardianId === g.id),
+    );
+    return s.learnerSuspensions
+      .filter((x) => x.learnerId === learnerId)
+      .sort((a, b) => b.startsAt.localeCompare(a.startsAt))
+      .map((x) => ({
+        id: x.id,
+        source: x.source,
+        mine: x.imposedBy === u.id || (x.source === "guardian" && parent),
+        reason: x.source === "guardian" ? x.reason : null,
+        startsAt: x.startsAt,
+        liftedAt: x.liftedAt,
+        liftNote:
+          x.source === "guardian"
+            ? ((x as LearnerSuspension & { liftNote?: string | null }).liftNote ?? null)
+            : null,
+        open: x.liftedAt === null,
+      }));
+  });
+
+// ---------------------------------------------------------------------------
+// Exam scheduling (P8-03)
+
+type DemoSittingRow = DemoState["sittings"][number];
+
+function canScheduleSitting(s: DemoState, u: DemoUser, a: DemoAssessmentRow, classId: string) {
+  const c = s.classes.find((x) => x.id === classId);
+  if (!c || c.institutionId !== a.institutionId || c.gradeCode !== a.gradeCode) return false;
+  if (schoolRoleOf(s, u, a.institutionId) === "school_admin") return true;
+  return canManageAssessment(s, u, a) && teachesClassSubject(s, u.id, classId, a.subjectCode);
+}
+
+const localDay = (instant: string) =>
+  new Date(Date.parse(instant) + 2 * 3_600_000).toISOString().slice(0, 10);
+
+function sittingEligible(s: DemoState, st: DemoSittingRow, learnerId: string) {
+  const inClass = s.classMemberships.some(
+    (m) =>
+      m.classId === st.classId &&
+      m.learnerId === learnerId &&
+      m.startedOn <= localDay(st.closesAt) &&
+      (!m.endedOn || m.endedOn >= localDay(st.opensAt)),
+  );
+  const adj = st.adjustments.find((x) => x.learnerId === learnerId);
+  return inClass && !adj?.excluded;
+}
+
+function sittingAssessment(s: DemoState, st: DemoSittingRow) {
+  const a = s.assessments.find((x) => x.id === st.assessmentId)!;
+  const v = a.versions.find((x) => x.version === st.assessmentVersion);
+  return { a, content: (v?.content ?? {}) as Record<string, unknown> };
+}
+
+function managedSitting(s: DemoState, id: string) {
+  const st = s.sittings.find((x) => x.id === id);
+  const a = st && s.assessments.find((x) => x.id === st.assessmentId);
+  if (!st || !a || !canScheduleSitting(s, me(s), a, st.classId)) return notFound();
+  return { st, a };
+}
+
+export const listSittings = async (assessmentId: string): Promise<Sitting[]> =>
+  read((s) => {
+    const a = s.assessments.find((x) => x.id === assessmentId);
+    if (!a) return notFound();
+    const { u } = requireStaff(s, a.institutionId);
+    if (!canAddResource(s, a.institutionId, a.gradeCode, a.subjectCode)) return notFound();
+    return s.sittings
+      .filter((st) => st.assessmentId === assessmentId)
+      .sort((x, y) => x.opensAt.localeCompare(y.opensAt))
+      .map((st) => ({
+        id: st.id,
+        classId: st.classId,
+        className: s.classes.find((c) => c.id === st.classId)?.name ?? "",
+        version: st.assessmentVersion,
+        opensAt: st.opensAt,
+        closesAt: st.closesAt,
+        lateEntryMinutes: st.lateEntryMinutes,
+        cancelled: st.cancelled,
+        canManage: canScheduleSitting(s, u, a, st.classId),
+        learners: s.classMemberships
+          .filter((m) => m.classId === st.classId && !m.endedOn)
+          .map((m) => {
+            const l = s.learners.find((x) => x.id === m.learnerId)!;
+            const adj = st.adjustments.find((x) => x.learnerId === l.id);
+            return {
+              learnerId: l.id,
+              name: `${l.preferredName || l.firstName} ${l.lastName}`,
+              extraMinutes: adj?.extraMinutes ?? 0,
+              excluded: adj?.excluded ?? false,
+              note: adj?.note ?? null,
+            };
+          })
+          .sort((x, y) => x.name.localeCompare(y.name)),
+      }));
+  });
+
+export const listSittingClasses = async (
+  assessmentId: string,
+): Promise<{ id: string; name: string }[]> =>
+  read((s) => {
+    const a = s.assessments.find((x) => x.id === assessmentId);
+    if (!a) return [];
+    const u = me(s);
+    return s.classes
+      .filter((c) => c.status === "active" && canScheduleSitting(s, u, a, c.id))
+      .map((c) => ({ id: c.id, name: c.name }))
+      .sort((x, y) => x.name.localeCompare(y.name));
+  });
+
+export const scheduleSitting = async (
+  assessmentId: string,
+  id: string | null,
+  classId: string,
+  w: { opensAt: string; closesAt: string; lateEntryMinutes: number | null },
+): Promise<string> =>
+  change((s) => {
+    const u = me(s);
+    const a = s.assessments.find((x) => x.id === assessmentId);
+    if (!a || !schoolRoleOf(s, u, a.institutionId)) return notFound();
+    const now = Date.now();
+    const old = id ? s.sittings.find((x) => x.id === id) : undefined;
+    if (id) {
+      if (!old || old.assessmentId !== assessmentId || !canScheduleSitting(s, u, a, old.classId)) {
+        return notFound();
+      }
+      if (old.cancelled) fail("LBRS4", "Cancelled");
+      if (
+        Date.parse(old.opensAt) <= now &&
+        (classId !== old.classId ||
+          w.opensAt !== old.opensAt ||
+          w.lateEntryMinutes !== old.lateEntryMinutes ||
+          Date.parse(w.closesAt) < Date.parse(old.closesAt))
+      ) {
+        fail("LBRS4", "Started");
+      }
+    } else if (a.status !== "published" || a.version === 0) {
+      fail("LBRS2", "Publish it first");
+    }
+    if (!canScheduleSitting(s, u, a, classId)) fail("LBRS3", "Not your class");
+    const opens = Date.parse(w.opensAt);
+    const closes = Date.parse(w.closesAt);
+    if (!(closes > opens) || closes - opens > 30 * 86_400_000 || (!id && closes <= now)) {
+      fail("LBRS1", "Bad window", "closes_at");
+    }
+    if (w.lateEntryMinutes !== null && (w.lateEntryMinutes < 0 || w.lateEntryMinutes > 1440)) {
+      fail("LBRS1", "Bad late entry", "late_entry");
+    }
+    if (old) {
+      Object.assign(old, {
+        classId,
+        opensAt: w.opensAt,
+        closesAt: w.closesAt,
+        lateEntryMinutes: w.lateEntryMinutes,
+      });
+      return old.id;
+    }
+    const st: DemoSittingRow = {
+      id: newId(s, "sitting"),
+      assessmentId,
+      assessmentVersion: a.version,
+      classId,
+      institutionId: a.institutionId,
+      opensAt: w.opensAt,
+      closesAt: w.closesAt,
+      lateEntryMinutes: w.lateEntryMinutes,
+      cancelled: false,
+      adjustments: [],
+    };
+    s.sittings.push(st);
+    return st.id;
+  });
+
+export const cancelSitting = async (id: string): Promise<boolean> =>
+  change((s) => {
+    const { st } = managedSitting(s, id);
+    if (st.cancelled) return false;
+    st.cancelled = true;
+    return true;
+  });
+
+export const setSittingAdjustment = async (
+  sittingId: string,
+  learnerId: string,
+  extraMinutes: number,
+  excluded: boolean,
+  note: string,
+): Promise<boolean> =>
+  change((s) => {
+    const { st } = managedSitting(s, sittingId);
+    if (!s.classMemberships.some((m) => m.classId === st.classId && m.learnerId === learnerId)) {
+      fail("LBRS1", "Not in class", "learner");
+    }
+    if (!Number.isInteger(extraMinutes) || extraMinutes < 0 || extraMinutes > 600) {
+      fail("LBRS1", "Bad extra time", "extra_minutes");
+    }
+    const adj = { learnerId, extraMinutes, excluded, note: note.trim() || null };
+    const i = st.adjustments.findIndex((x) => x.learnerId === learnerId);
+    if (i >= 0) st.adjustments[i] = adj;
+    else st.adjustments.push(adj);
+    return true;
+  });
+
+/** Minutes this learner gets for a sitting. */
+function sittingMinutes(s: DemoState, st: DemoSittingRow, learnerId: string) {
+  const { content } = sittingAssessment(s, st);
+  const extra = st.adjustments.find((x) => x.learnerId === learnerId)?.extraMinutes ?? 0;
+  return Number(content["duration_minutes"] ?? 0) + extra;
+}
+
+function myLearnerRow(s: DemoState) {
+  const u = me(s);
+  return isActive(u) ? s.learners.find((l) => l.userId === u.id) : undefined;
+}
+
+export const listMySittings = async (): Promise<MySitting[]> =>
+  read((s) => {
+    const l = myLearnerRow(s);
+    if (!l) return [];
+    const cutoff = Date.now() - 30 * 86_400_000;
+    return s.sittings
+      .filter((st) => sittingEligible(s, st, l.id) && Date.parse(st.closesAt) > cutoff)
+      .sort((x, y) => x.opensAt.localeCompare(y.opensAt))
+      .map((st) => {
+        const { a, content } = sittingAssessment(s, st);
+        return {
+          id: st.id,
+          title: String(content["title"] ?? a.title),
+          kind: (content["kind"] as MySitting["kind"]) ?? a.kind,
+          subjectName: subjectNameAt(s, a.institutionId, a.subjectCode),
+          instructions: String(content["instructions"] ?? ""),
+          durationMinutes: sittingMinutes(s, st, l.id),
+          totalMarks: Number(content["total_marks"] ?? 0),
+          questionCount: ((content["questions"] as unknown[]) ?? []).length,
+          opensAt: st.opensAt,
+          closesAt: st.closesAt,
+          lateEntryMinutes: st.lateEntryMinutes,
+          access: sittingAccess(st, true),
         };
       });
   });

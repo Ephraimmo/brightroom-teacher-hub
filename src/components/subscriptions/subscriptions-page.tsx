@@ -8,6 +8,7 @@ import { SectionHeader } from "@/components/design/page-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/design/states";
 import { StatusPill } from "@/components/design/status-pill";
 import { Button } from "@/components/ui/button";
+import { AccessPanel } from "./access-panel";
 import { Input } from "@/components/ui/input";
 import { featureSummary, formatPrice, intervalLabel, planError, type Plan } from "@/domain/plans";
 import {
@@ -107,6 +108,7 @@ function ChildSubscriptions({ child }: { child: MyChild }) {
           ))}
         </ul>
       )}
+      <AccessPanel learnerId={child.id} childName={child.preferredName ?? child.firstName} />
       <PlanChooser child={child} liveIds={live.map((x) => x.planId)} onStarted={refresh} />
       {history ? <History learnerId={child.id} /> : null}
     </section>
