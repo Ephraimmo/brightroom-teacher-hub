@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 
 import { FormField } from "@/components/design/form-field";
 import { SectionHeader } from "@/components/design/page-header";
@@ -7,6 +7,7 @@ import { ErrorState, LoadingState } from "@/components/design/states";
 import { StatusPill } from "@/components/design/status-pill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SittingResults } from "@/components/assessments/sitting-results";
 import { localFromInstant, whenText } from "@/domain/assignments";
 import {
   EMPTY_SITTING,
@@ -16,6 +17,7 @@ import {
   type SittingForm,
 } from "@/domain/sittings";
 import type { Assessment } from "@/lib/assessments";
+import type { SittingResult } from "@/lib/exam-results";
 import {
   cancelSitting,
   listSittingClasses,
@@ -31,14 +33,18 @@ import {
 export function SittingsPanel({
   assessment,
   onClose,
+  resultAction,
 }: {
   assessment: Assessment;
   onClose: () => void;
+  /** Per-learner buttons in the results table (P8-07). */
+  resultAction?: ((row: SittingResult) => ReactNode) | undefined;
 }) {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<{ id: string | null; form: SittingForm } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [openLearners, setOpenLearners] = useState<string | null>(null);
+  const [openResults, setOpenResults] = useState<string | null>(null);
   const sittings = useQuery({
     queryKey: sittingsKey(assessment.id),
     queryFn: () => listSittings(assessment.id),
@@ -169,6 +175,20 @@ export function SittingsPanel({
                     </span>
                   ) : null}
                 </div>
+                {Date.parse(s.opensAt) <= Date.now() && !s.cancelled ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="sitting-results-toggle"
+                    aria-expanded={openResults === s.id}
+                    onClick={() => setOpenResults(openResults === s.id ? null : s.id)}
+                  >
+                    {openResults === s.id ? "Hide results" : "Results"}
+                  </Button>
+                ) : null}
+                {openResults === s.id ? (
+                  <SittingResults sittingId={s.id} action={resultAction} />
+                ) : null}
                 {openLearners === s.id ? (
                   <ul className="sitting-learners" aria-label={`Learners in ${s.className}`}>
                     {s.learners.map((l) => (

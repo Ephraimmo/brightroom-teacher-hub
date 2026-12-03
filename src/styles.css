@@ -4941,3 +4941,39 @@ html[data-contrast="high"] textarea {
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* ------------------------------------------------------------------------ */
+/* Exam results (P8-06)                                                      */
+
+.sitting-results {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+
+.sitting-results-toggle {
+  justify-self: start;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.data-table th,
+.data-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.data-table thead th {
+  font-weight: 600;
+  color: var(--muted-foreground);
+}

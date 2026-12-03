@@ -79,6 +79,8 @@ import type { Question, QuestionFilter } from "@/lib/questions";
 import type { Assessment } from "@/lib/assessments";
 import type { MySitting, Sitting } from "@/lib/sittings";
 import type { ExamAnswer, ExamPaper, PaperQuestion } from "@/domain/exams";
+import { autoMark } from "@/domain/auto-marking";
+import type { SittingResult } from "@/lib/exam-results";
 import { sittingAccess } from "@/domain/sittings";
 import { validateAssessment, type AssessmentForm } from "@/domain/assessments";
 import {
@@ -8571,6 +8573,7 @@ export const submitAttempt = async (attemptId: string): Promise<string> =>
     const deadline = Date.parse(t.deadlineAt);
     t.submittedAt = new Date(now > deadline + GRACE_MS ? deadline : now).toISOString();
     t.submitReason = now > deadline ? "time_up" : "learner";
+    autoMarkAttempt(s, t);
     return t.submittedAt;
   });
 
@@ -9049,4 +9052,99 @@ export const liveLessonRoomAccess = async (lessonId: string): Promise<LessonRoom
       expiresAt: new Date(Date.now() + 3 * 3_600_000).toISOString(),
       simulated: true,
     };
+  });
+
+// ---------------------------------------------------------------------------
+// Automatic marking (P8-06)
+
+type DemoAttemptRow = DemoState["attempts"][number];
+
+function attemptQuestions(s: DemoState, t: DemoAttemptRow) {
+  const st = s.sittings.find((x) => x.id === t.sittingId)!;
+  return (sittingAssessment(s, st).content["questions"] ?? []) as {
+    id: string;
+    type: PaperQuestion["type"];
+    prompt: string;
+    marks: number;
+    body: QuestionBody;
+  }[];
+}
+
+/** Marks (or re-marks) a handed-in attempt; teacher marks stay. */
+function autoMarkAttempt(s: DemoState, t: DemoAttemptRow) {
+  if (!t.submittedAt) return;
+  const marks = { ...(t.marks ?? {}) };
+  for (const q of attemptQuestions(s, t)) {
+    const m = autoMark(q.type, q.body, q.marks, t.answers[q.id]?.answer as unknown as ExamAnswer);
+    const old = marks[q.id];
+    marks[q.id] = {
+      maxMarks: q.marks,
+      autoMarks: m.marks,
+      needsReview: m.review && (old?.manualMarks ?? null) === null,
+      manualMarks: old?.manualMarks ?? null,
+      feedback: old?.feedback ?? null,
+      markedBy: old?.markedBy ?? null,
+      markedAt: old?.markedAt ?? null,
+    };
+  }
+  t.marks = marks;
+}
+
+function canMarkSitting(s: DemoState, u: DemoUser, st: DemoSittingRow) {
+  const a = s.assessments.find((x) => x.id === st.assessmentId);
+  if (!a) return false;
+  return (
+    schoolRoleOf(s, u, a.institutionId) === "school_admin" ||
+    teachesClassSubject(s, u.id, st.classId, a.subjectCode)
+  );
+}
+
+const attemptScore = (t: DemoAttemptRow) => {
+  const rows = Object.values(t.marks ?? {});
+  if (rows.length === 0) return null;
+  return rows.reduce((n, m) => n + (m.manualMarks ?? m.autoMarks ?? 0), 0);
+};
+
+const attemptToReview = (t: DemoAttemptRow) =>
+  Object.values(t.marks ?? {}).filter(
+    (m) => m.manualMarks === null && (m.needsReview || m.autoMarks === null),
+  ).length;
+
+export const sittingResults = async (sittingId: string): Promise<SittingResult[]> =>
+  change((s) => {
+    const st = s.sittings.find((x) => x.id === sittingId);
+    if (!st || !canMarkSitting(s, me(s), st)) return notFound();
+    const now = Date.now();
+    for (const t of s.attempts.filter((x) => x.sittingId === sittingId)) {
+      if (!t.submittedAt && now > Date.parse(t.deadlineAt) + GRACE_MS) {
+        t.submittedAt = t.deadlineAt;
+        t.submitReason = "time_up";
+      }
+      if (t.submittedAt && !t.marks) autoMarkAttempt(s, t);
+    }
+    const total = Number(sittingAssessment(s, st).content["total_marks"] ?? 0);
+    return s.classMemberships
+      .filter((m) => m.classId === st.classId)
+      .map((m) => m.learnerId)
+      .filter((id, i, all) => all.indexOf(id) === i)
+      .map((learnerId) => ({
+        learnerId,
+        t: s.attempts.find((x) => x.sittingId === sittingId && x.learnerId === learnerId),
+      }))
+      .filter(({ learnerId, t }) => t || sittingEligible(s, st, learnerId))
+      .map(({ learnerId, t }) => {
+        const l = s.learners.find((x) => x.id === learnerId)!;
+        return {
+          learnerId,
+          name: `${l.preferredName || l.firstName} ${l.lastName}`,
+          attemptId: t?.id ?? null,
+          startedAt: t?.startedAt ?? null,
+          submittedAt: t?.submittedAt ?? null,
+          submitReason: t?.submitReason ?? null,
+          totalMarks: total,
+          score: t ? attemptScore(t) : null,
+          toReview: t ? attemptToReview(t) : 0,
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
   });

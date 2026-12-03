@@ -476,6 +476,19 @@ export interface DemoAttempt {
   answers: Record<string, { answer: Record<string, unknown>; savedAt: string; seq?: number }>;
   /** P8-05: the server's last save. */
   lastSavedAt?: string | null;
+  /** P8-06/P8-07: each question's marks once handed in. */
+  marks?: Record<
+    string,
+    {
+      maxMarks: number;
+      autoMarks: number | null;
+      needsReview: boolean;
+      manualMarks: number | null;
+      feedback: string | null;
+      markedBy: string | null;
+      markedAt: string | null;
+    }
+  >;
 }
 
 export interface DemoState {
