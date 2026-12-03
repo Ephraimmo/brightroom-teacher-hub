@@ -35,6 +35,9 @@ export interface DemoLiveParticipant {
   requestedAt: string;
   admittedAt: string | null;
   joinCount: number;
+  /** P6-06: allowed to publish audio and video (learners start without it). */
+  canSpeak?: boolean;
+  mutedAt?: string | null;
 }
 
 export function demoLiveLessons(): { liveLessons: DemoLiveLesson[] } {

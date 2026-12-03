@@ -138,6 +138,7 @@ import {
   type RosterEntry,
 } from "@/domain/join-lesson";
 import type { LessonRoomAccess } from "@/lib/join-lesson";
+import type { ModerationAction } from "@/lib/video.functions";
 import {
   lessonStart,
   overlaps,
@@ -8978,6 +8979,8 @@ export const liveLessonRoster = async (lessonId: string): Promise<RosterEntry[]>
         late:
           new Date(p.requestedAt).getTime() >
           new Date(lesson.startsAt).getTime() + LATE_AFTER_MINUTES * 60_000,
+        canSpeak: p.role === "host" || p.canSpeak === true,
+        muted: Boolean(p.mutedAt),
       }))
       .sort(
         (a, b) =>
@@ -9546,4 +9549,63 @@ export const listReconciliation = async (): Promise<ReconciliationRow[]> =>
       notices: 0,
       lastOutcome: "demo",
     }));
+  });
+
+// ---------------------------------------------------------------------------
+// Moderating a live lesson (P6-06)
+
+export const moderateLiveLesson = async (
+  lessonId: string,
+  userId: string | null,
+  action: ModerationAction,
+  reason: string,
+): Promise<{ people: number; applied: boolean }> =>
+  change((s) => {
+    const { u, lesson } = requireHost(s, lessonId);
+    if ((action === "mute_all") !== (userId === null) || userId === u.id)
+      fail("LBRJ4", "That action needs a learner");
+    if (action === "remove") needReason(reason);
+    const now = new Date().toISOString();
+    let targets: DemoLiveParticipant[];
+    if (action === "mute_all") {
+      targets = s.liveParticipants.filter(
+        (p) => p.lessonId === lessonId && p.role === "learner" && p.status === "admitted",
+      );
+      for (const p of targets) p.mutedAt = now;
+    } else {
+      const p = s.liveParticipants.find(
+        (x) =>
+          x.lessonId === lessonId &&
+          x.userId === userId &&
+          x.role === "learner" &&
+          (x.status === "admitted" || x.status === "waiting"),
+      );
+      if (!p) fail("LBRJ4", "No such learner in this lesson");
+      if (action !== "remove" && p!.status !== "admitted")
+        fail("LBRJ4", "That learner isn't in the room yet");
+      if (action === "allow_speaking") {
+        p!.canSpeak = true;
+        p!.mutedAt = null;
+      } else if (action === "revoke_speaking") {
+        p!.canSpeak = false;
+        p!.mutedAt = now;
+      } else if (action === "mute") p!.mutedAt = now;
+      else p!.status = "removed";
+      targets = [p!];
+    }
+    log(
+      s,
+      { u, actorRole: "teacher" },
+      {
+        action: `live_lesson.${action}`,
+        entityType: "live_lesson",
+        entityId: lessonId,
+        targetEmail: null,
+        before: null,
+        after: { user_id: userId },
+        reason: reason.trim() || null,
+        institutionId: lesson.institutionId,
+      },
+    );
+    return { people: targets.length, applied: false };
   });

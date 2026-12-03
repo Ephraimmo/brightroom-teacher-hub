@@ -19,7 +19,8 @@ import {
   getRoster,
   joinLesson,
   leaveLesson,
-  removeFromLesson,
+  moderateParticipant,
+  type ModerationAction,
 } from "@/lib/join-lesson";
 import type { LiveLesson } from "@/lib/live-lessons";
 
@@ -126,33 +127,40 @@ function OpenLesson({ lesson, teacher }: { lesson: LiveLesson; teacher: boolean 
           {joinError(failure)}
         </p>
       ) : null}
-      {teacher && inLesson ? <WaitingRoom lesson={lesson} /> : null}
+      {teacher && inLesson ? <WaitingRoom lessonId={lesson.id} /> : null}
     </div>
   );
 }
 
-function WaitingRoom({ lesson }: { lesson: LiveLesson }) {
+/** Who is waiting and who is in, with the teacher's controls (P6-03 admit and remove, P6-06 speaking and muting). */
+export function WaitingRoom({ lessonId }: { lessonId: string }) {
   const queryClient = useQueryClient();
-  const key = ["roster", lesson.id];
+  const key = ["roster", lessonId];
   const roster = useQuery({
     queryKey: key,
     retry: false,
     refetchInterval: 4_000,
-    queryFn: () => getRoster(lesson.id),
+    queryFn: () => getRoster(lessonId),
   });
   const refresh = () => void queryClient.invalidateQueries({ queryKey: key });
   const admit = useMutation({
-    mutationFn: (userId: string | null) => admitToLesson(lesson.id, userId),
+    mutationFn: (userId: string | null) => admitToLesson(lessonId, userId),
+    onSuccess: refresh,
+  });
+  const moderate = useMutation({
+    mutationFn: (v: { userId: string | null; action: ModerationAction; reason?: string }) =>
+      moderateParticipant(lessonId, v.userId, v.action, v.reason ?? ""),
     onSuccess: refresh,
   });
   const end = useMutation({
-    mutationFn: () => endLesson(lesson.id),
+    mutationFn: () => endLesson(lessonId),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["live-lessons"] }),
   });
   const waiting = (roster.data ?? []).filter((p) => p.status === "waiting");
   const inside = (roster.data ?? []).filter((p) => p.status === "admitted");
+  const failure = admit.error ?? moderate.error ?? end.error;
   return (
-    <div className="waiting-room" role="region" aria-label="Waiting room">
+    <div className="waiting-room" role="region" aria-label="Waiting room and people">
       <div className="sent-notice-head">
         <strong>Waiting room ({waiting.length})</strong>
         {waiting.length > 1 ? (
@@ -173,27 +181,44 @@ function WaitingRoom({ lesson }: { lesson: LiveLesson }) {
           <RosterRow
             key={p.userId}
             entry={p}
-            lessonId={lesson.id}
-            onChanged={refresh}
             onAdmit={() => admit.mutate(p.userId)}
+            onModerate={(action, reason) =>
+              moderate.mutate({ userId: p.userId, action, ...(reason ? { reason } : {}) })
+            }
+            busy={moderate.isPending}
           />
         ))}
       </ul>
-      <strong>In the lesson ({inside.length})</strong>
+      <div className="sent-notice-head">
+        <strong>In the lesson ({inside.length})</strong>
+        {inside.filter((p) => p.role === "learner").length > 1 ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={moderate.isPending}
+            onClick={() => moderate.mutate({ userId: null, action: "mute_all" })}
+          >
+            Mute all learners
+          </Button>
+        ) : null}
+      </div>
       <ul className="calendar-list" aria-label="In the lesson">
         {inside.map((p) => (
           <RosterRow
             key={p.userId}
             entry={p}
-            lessonId={lesson.id}
-            onChanged={refresh}
             onAdmit={null}
+            onModerate={(action, reason) =>
+              moderate.mutate({ userId: p.userId, action, ...(reason ? { reason } : {}) })
+            }
+            busy={moderate.isPending}
           />
         ))}
       </ul>
-      {admit.error || end.error ? (
+      {failure ? (
         <p className="form-error" role="alert">
-          {joinError(admit.error ?? end.error)}
+          {joinError(failure)}
         </p>
       ) : null}
       <Button
@@ -211,37 +236,59 @@ function WaitingRoom({ lesson }: { lesson: LiveLesson }) {
 
 function RosterRow({
   entry: p,
-  lessonId,
-  onChanged,
   onAdmit,
+  onModerate,
+  busy,
 }: {
   entry: RosterEntry;
-  lessonId: string;
-  onChanged: () => void;
   onAdmit: (() => void) | null;
+  onModerate: (action: ModerationAction, reason?: string) => void;
+  busy: boolean;
 }) {
   const [removing, setRemoving] = useState(false);
   const [reason, setReason] = useState("");
-  const remove = useMutation({
-    mutationFn: () => removeFromLesson(lessonId, p.userId, reason),
-    onSuccess: () => {
-      setRemoving(false);
-      onChanged();
-    },
-  });
+  const learner = p.role === "learner";
   return (
     <li>
       <div>
         <strong>{p.name}</strong>
-        <small>{p.role === "host" ? "Teacher" : "Learner"}</small>
+        <small>
+          {p.role === "host" ? "Teacher" : "Learner"}
+          {learner && p.status === "admitted" ? (p.canSpeak ? " · may speak" : " · listening") : ""}
+          {p.muted ? " · muted" : ""}
+        </small>
       </div>
       {p.late ? <StatusPill tone="warning">Late</StatusPill> : null}
-      {p.role === "learner" && !removing ? (
+      {learner && !removing ? (
         <div className="timetable-slot-actions">
           {onAdmit ? (
             <Button type="button" size="sm" onClick={onAdmit} aria-label={`Let ${p.name} in`}>
               Let in
             </Button>
+          ) : null}
+          {p.status === "admitted" ? (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => onModerate(p.canSpeak ? "revoke_speaking" : "allow_speaking")}
+                aria-label={`${p.canSpeak ? "Stop" : "Allow"} ${p.name} speaking`}
+              >
+                {p.canSpeak ? "Stop speaking" : "Allow to speak"}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={busy}
+                onClick={() => onModerate("mute")}
+                aria-label={`Mute ${p.name}`}
+              >
+                Mute
+              </Button>
+            </>
           ) : null}
           <Button
             type="button"
@@ -259,7 +306,9 @@ function RosterRow({
           className="lesson-cancel-form"
           onSubmit={(e) => {
             e.preventDefault();
-            remove.mutate();
+            onModerate("remove", reason);
+            setRemoving(false);
+            setReason("");
           }}
         >
           <label htmlFor={`remove-${p.userId}`}>Why? They can't rejoin this lesson.</label>
@@ -268,13 +317,8 @@ function RosterRow({
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
-          {remove.error ? (
-            <p className="form-error" role="alert">
-              {joinError(remove.error)}
-            </p>
-          ) : null}
           <div>
-            <Button type="submit" size="sm" disabled={remove.isPending}>
+            <Button type="submit" size="sm" disabled={busy}>
               Remove from the lesson
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => setRemoving(false)}>

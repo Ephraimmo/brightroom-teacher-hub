@@ -27,6 +27,10 @@ export interface RosterEntry {
   status: JoinStatus;
   requestedAt: string;
   late: boolean;
+  /** May publish audio and video (hosts always; learners once the teacher allows it). */
+  canSpeak: boolean;
+  /** The teacher muted them. */
+  muted: boolean;
 }
 
 export type JoinWindow = "early" | "open" | "closed" | "cancelled";

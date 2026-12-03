@@ -5,8 +5,11 @@
  * into whatever the provider expects.
  */
 
-/** host: the teacher. participant: a learner (listens until allowed to speak). observer: watches only. */
-export type VideoRole = "host" | "participant" | "observer";
+/**
+ * host: the teacher. participant: a learner (listens until allowed to speak).
+ * speaker: a learner the teacher has allowed to speak. observer: watches only.
+ */
+export type VideoRole = "host" | "participant" | "speaker" | "observer";
 
 export interface RoomGrants {
   room: string;
@@ -49,6 +52,15 @@ export function grantsFor(role: VideoRole, room: string): RoomGrants {
         room,
         canJoin: true,
         canPublish: false,
+        canSubscribe: true,
+        canPublishData: true,
+        isAdmin: false,
+      };
+    case "speaker":
+      return {
+        room,
+        canJoin: true,
+        canPublish: true,
         canSubscribe: true,
         canPublishData: true,
         isAdmin: false,

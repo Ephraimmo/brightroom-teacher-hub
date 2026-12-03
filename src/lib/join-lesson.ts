@@ -67,6 +67,8 @@ export async function getRoster(lessonId: string): Promise<RosterEntry[]> {
     status: String(r["status"]) as JoinStatus,
     requestedAt: String(r["requested_at"]),
     late: Boolean(r["late"]),
+    canSpeak: Boolean(r["can_speak"]),
+    muted: Boolean(r["muted"]),
   }));
 }
 
@@ -116,4 +118,18 @@ export async function getLessonRoomAccess(lessonId: string): Promise<LessonRoomA
   const { createLessonToken } = await import("@/lib/video.functions");
   const result = await createLessonToken({ data: { lessonId } });
   return { ...result, simulated: false };
+}
+
+export type { ModerationAction } from "@/lib/video.functions";
+
+/** A host's moderation: allow or stop speaking, mute one or everyone, or remove a learner (audited). */
+export async function moderateParticipant(
+  lessonId: string,
+  userId: string | null,
+  action: import("@/lib/video.functions").ModerationAction,
+  reason = "",
+): Promise<{ people: number; applied: boolean }> {
+  if (isDemo()) return demo.moderateLiveLesson(lessonId, userId, action, reason);
+  const { moderateLessonParticipant } = await import("@/lib/video.functions");
+  return moderateLessonParticipant({ data: { lessonId, userId, action, reason } });
 }
