@@ -4,7 +4,8 @@
  */
 import type { PlatformRole } from "./permissions";
 
-export type NotificationCategory = "account" | "school" | "family" | "learning" | "announcements";
+export type NotificationCategory =
+  "account" | "school" | "family" | "learning" | "announcements" | "messages";
 export type NotificationChannel = "in_app" | "email" | "sms" | "whatsapp";
 export type DeliveryStatus = "delivered" | "queued" | "sent" | "failed" | "skipped";
 export type SkipReason = "preference_off" | "contact_off" | "account_inactive";
@@ -52,6 +53,14 @@ export const NOTIFICATION_CATEGORIES: readonly CategoryInfo[] = [
     code: "announcements",
     label: "Notices",
     description: "Notices from your school or from LearnBridge.",
+    mandatory: false,
+    defaultEmail: true,
+  },
+  // Added by P7-05 (messaging).
+  {
+    code: "messages",
+    label: "Messages",
+    description: "Messages from teachers, parents and learners.",
     mandatory: false,
     defaultEmail: true,
   },

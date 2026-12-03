@@ -3,6 +3,7 @@ import {
   GraduationCap,
   HeartHandshake,
   Megaphone,
+  MessageSquare,
   School,
   ShieldCheck,
   type LucideIcon,
@@ -24,6 +25,7 @@ const CATEGORY_ICONS: Record<NotificationCategory, { icon: LucideIcon; tone: str
   family: { icon: HeartHandshake, tone: "coral" },
   learning: { icon: GraduationCap, tone: "amber" },
   announcements: { icon: Megaphone, tone: "violet" },
+  messages: { icon: MessageSquare, tone: "blue" },
 };
 
 export function NotificationSymbol({ category }: { category: NotificationCategory }) {

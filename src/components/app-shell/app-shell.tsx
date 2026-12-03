@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LogOut,
   Megaphone,
+  MessageSquare,
   School,
   Settings,
   ScrollText,
@@ -49,6 +50,7 @@ const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   learners: GraduationCap,
   family: HeartHandshake,
   notices: Megaphone,
+  messages: MessageSquare,
 };
 
 export interface AppShellProps {

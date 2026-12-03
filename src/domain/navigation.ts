@@ -157,7 +157,13 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
       phone: false,
     },
     { id: "notices", label: "Notices", to: "/school/notices", icon: "notices", phone: false },
-    { id: "safeguarding", label: "Safeguarding", to: "/school/safeguarding", icon: "audit", phone: false },
+    {
+      id: "safeguarding",
+      label: "Safeguarding",
+      to: "/school/safeguarding",
+      icon: "audit",
+      phone: false,
+    },
     { id: "settings", label: "Settings", to: "/school/settings", icon: "settings", phone: false },
     {
       id: "questions",

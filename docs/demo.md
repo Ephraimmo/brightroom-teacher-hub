@@ -46,6 +46,7 @@ The data is in `src/demo/demo-data.ts`:
 - **Calendar:** the 2026 school year with four terms, plus 2027.
 - **Notifications** (`src/demo/demo-notification-data.ts`): each person has a few, some unread, and three notices have been sent: planned maintenance (platform, to school admins), a staff meeting (to Greenridge's teachers) and sports day (to Greenridge's parents and learners). New invitations, roles, parent records, child links and class placements made in the demo notify the person, as they do for real.
 - **Timetable** (`src/demo/demo-timetable-data.ts`): Greenridge's 2026 weekly lessons for Amina (Mathematics, 8A, 9A, 9B) and Sibusiso (Physical Sciences, 10A, 11A), plus calendar events: end-of-year exams, prize-giving (no lessons) and Heritage Day.
+- **Messages** (`src/demo/demo-messaging-data.ts`): one announcement to 9A (Algebra test) and one conversation between Amina and Mpho about Ayanda. Learner messaging is switched off at Greenridge, as in a new school; the teacher can post announcements, parents can report a message, and the school admin reviews reports under Safeguarding.
 - **Audit history:** a short one.
 
 The emails end in `@demo.learnbridge.test`, which can't receive mail. Every name, EMIS number and phone number is made up. The dataset is meant to be replaced or extended: as new features arrive (classes, subjects, homework), add their sample records and demo store functions in the same way.
