@@ -3297,6 +3297,13 @@ form.workspace-panel.resource-search {
   color: var(--destructive, #b42318);
 }
 
+/* Library (P5-11) */
+.library-tabs {
+  display: inline-flex;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
 /* Whiteboard (P5-08) and tablets (P5-09) */
 .whiteboard {
   display: grid;

@@ -35,6 +35,8 @@ import type { ClassPublication, PublicationSummary } from "@/lib/publishing";
 import type { QuestionPaper } from "@/lib/question-papers";
 import type { AnnotationLayer, PageRef } from "@/lib/annotations";
 import type { Whiteboard, WhiteboardPage } from "@/lib/whiteboards";
+import type { ItemKind, LibraryFilter, LibraryItem } from "@/lib/library";
+import { licenceProblems, type LicenceForm } from "@/domain/library";
 import { parseItems, type DrawItem } from "@/domain/drawing";
 import { paperFilesProblem, validatePaper, type PaperForm } from "@/domain/question-papers";
 import { normalizeSaMobile, validateProfile, type ProfileForm } from "@/domain/profile";
@@ -112,6 +114,14 @@ import type {
 import type { DemoNotification } from "./demo-notification-data";
 import type { DemoCalendarEvent, DemoSlot } from "./demo-timetable-data";
 import type { DemoConversation } from "./demo-messaging-data";
+import type { DemoMeetingSlot } from "./demo-meetings-data";
+import {
+  rangesOverlap,
+  slotInstant,
+  validateMeetingSlot,
+  type MeetingSlotForm,
+} from "@/domain/meetings";
+import type { AvailableMeeting, MeetingSlot, MyMeeting } from "@/lib/meetings";
 import {
   hasContactDetails,
   MESSAGE_MAX,
@@ -177,7 +187,7 @@ function state(): DemoState {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.version === 22) return (cache = parsed);
+      if (parsed.version === 23) return (cache = parsed);
     } catch {
       // Unreadable: start again from the sample data.
     }
@@ -7012,4 +7022,414 @@ export const saveWhiteboardPage = async (
     page.version = version + 1;
     b.updatedAt = new Date().toISOString();
     return page.version;
+  });
+
+// ---------------------------------------------------------------------------
+// Library and past-paper catalogue (P5-11)
+
+export const listLibrary = async (
+  institutionId: string,
+  filter: LibraryFilter,
+): Promise<LibraryItem[]> =>
+  read((s) => {
+    const { u, admin } = requireStaff(s, institutionId);
+    const waiting = filter.status === "waiting";
+    const shows = (approvedAt: string | undefined, owner: string | null) =>
+      waiting ? !approvedAt && (admin || owner === u.id) : Boolean(approvedAt);
+    const items: LibraryItem[] = [
+      ...s.resources
+        .filter(
+          (r) =>
+            r.institutionId === institutionId &&
+            !r.archived &&
+            shows(r.approvedAt, r.ownerUserId) &&
+            resourceMatches(filter.query, r.title, r.description, r.topic),
+        )
+        .map((r) => ({
+          itemKind: "resource" as const,
+          id: r.id,
+          title: r.title,
+          kind: r.kind,
+          gradeCode: r.gradeCode,
+          gradeLabel: resourceGradeLabel(r.gradeCode),
+          subjectCode: r.subjectCode,
+          subjectName: resourceSubjectName(s, institutionId, r.subjectCode),
+          topic: r.topic,
+          examYear: null,
+          paperLabel: null,
+          licence: r.licence ?? null,
+          copyrightHolder: r.copyrightHolder ?? null,
+          licenceNote: r.licenceNote ?? null,
+          ownerName: resourceOwnerName(s, r.ownerUserId, "A colleague"),
+          isMine: r.ownerUserId === u.id,
+          approvedAt: r.approvedAt ?? null,
+          fileCount: r.file ? 1 : 0,
+        })),
+      ...s.questionPapers
+        .filter(
+          (q) =>
+            q.institutionId === institutionId &&
+            !q.archived &&
+            shows(q.approvedAt, q.ownerUserId) &&
+            resourceMatches(filter.query, q.title, q.source, q.paperLabel),
+        )
+        .map((q) => ({
+          itemKind: "paper" as const,
+          id: q.id,
+          title: q.title,
+          kind: "past_paper",
+          gradeCode: q.gradeCode,
+          gradeLabel: resourceGradeLabel(q.gradeCode),
+          subjectCode: q.subjectCode,
+          subjectName: resourceSubjectName(s, institutionId, q.subjectCode),
+          topic: null,
+          examYear: q.examYear,
+          paperLabel: q.paperLabel,
+          licence: q.licence ?? null,
+          copyrightHolder: q.copyrightHolder ?? null,
+          licenceNote: q.licenceNote ?? null,
+          ownerName: resourceOwnerName(s, q.ownerUserId, "A colleague"),
+          isMine: q.ownerUserId === u.id,
+          approvedAt: q.approvedAt ?? null,
+          fileCount: q.files.length,
+        })),
+    ];
+    return items
+      .filter(
+        (i) =>
+          (!filter.gradeCode || i.gradeCode === filter.gradeCode) &&
+          (!filter.subjectCode || i.subjectCode === filter.subjectCode) &&
+          (!filter.kind || i.kind === filter.kind) &&
+          (!filter.year || i.examYear === filter.year),
+      )
+      .sort(
+        (a, b) =>
+          a.subjectName.localeCompare(b.subjectName) ||
+          a.gradeCode.localeCompare(b.gradeCode) ||
+          (b.examYear ?? 0) - (a.examYear ?? 0) ||
+          a.title.localeCompare(b.title),
+      );
+  });
+
+function libraryItem(s: DemoState, kind: ItemKind, id: string) {
+  const item =
+    kind === "resource"
+      ? s.resources.find((r) => r.id === id && !r.archived)
+      : s.questionPapers.find((q) => q.id === id && !q.archived);
+  return item ?? notFound();
+}
+
+export const setItemLicence = async (
+  kind: ItemKind,
+  id: string,
+  form: LicenceForm,
+): Promise<void> =>
+  change((s) => {
+    const item = libraryItem(s, kind, id);
+    const u = me(s);
+    const role = schoolRoleOf(s, u, item.institutionId);
+    if (!(role === "school_admin" || (role && item.ownerUserId === u.id))) notFound();
+    const first = Object.keys(licenceProblems(form))[0];
+    if (first) fail("LBRL1", "Invalid licence", first);
+    item.licence = form.licence as ContentLicenceValue;
+    item.copyrightHolder = form.holder.trim();
+    if (form.note.trim()) item.licenceNote = form.note.trim();
+    else delete item.licenceNote;
+    delete item.approvedAt;
+  });
+
+export const setItemApproved = async (
+  kind: ItemKind,
+  id: string,
+  approved: boolean,
+): Promise<void> =>
+  change((s) => {
+    const item = libraryItem(s, kind, id);
+    const u = me(s);
+    if (schoolRoleOf(s, u, item.institutionId) !== "school_admin") notFound();
+    if (approved && (!item.licence || !item.copyrightHolder)) {
+      fail("LBRL1", "Licence details are needed first", "licence");
+    }
+    if (approved) item.approvedAt = new Date().toISOString();
+    else delete item.approvedAt;
+    log(
+      s,
+      { u, actorRole: "school_admin" },
+      {
+        action: approved ? "library.approve" : "library.withdraw",
+        entityType: kind === "resource" ? "resource" : "question_paper",
+        entityId: id,
+        targetEmail: null,
+        before: null,
+        after: null,
+        reason: null,
+        institutionId: item.institutionId,
+      },
+    );
+  });
+
+type ContentLicenceValue = NonNullable<LibraryItem["licence"]>;
+
+// ---------------------------------------------------------------------------
+// Parent-teacher meetings (P7-06)
+
+const meetingTimezone = (_s: DemoState, _schoolId: string) => DEFAULT_TIMEZONE;
+
+const meetingTeacher = (s: DemoState, slot: DemoMeetingSlot) =>
+  s.memberships.find((m) => m.id === slot.membershipId);
+
+const liveBooking = (s: DemoState, slotId: string) =>
+  s.meetingBookings.find((b) => b.slotId === slotId && b.status === "booked");
+
+function notifyMeeting(
+  s: DemoState,
+  userId: string | undefined,
+  title: string,
+  body: string,
+  link: string,
+  slot: DemoMeetingSlot,
+) {
+  notifyDemo(s, userId ?? null, "messages", title, body, {
+    link,
+    entityType: "meeting",
+    entityId: slot.id,
+    institutionId: slot.institutionId,
+  });
+}
+
+export const listMyMeetingSlots = async (): Promise<MeetingSlot[]> =>
+  read((s) => {
+    const u = me(s);
+    if (!isActive(u)) return [];
+    const mine = new Set(s.memberships.filter((m) => m.userId === u.id).map((m) => m.id));
+    const since = new Date(Date.now() - 86_400_000).toISOString();
+    return s.meetingSlots
+      .filter((x) => mine.has(x.membershipId) && x.endsAt > since)
+      .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+      .map((x) => {
+        const b = liveBooking(s, x.id);
+        return {
+          slotId: x.id,
+          institutionName: s.schools.find((k) => k.id === x.institutionId)?.name ?? "",
+          startsAt: x.startsAt,
+          endsAt: x.endsAt,
+          mode: x.mode,
+          location: x.location,
+          timezone: meetingTimezone(s, x.institutionId),
+          cancelled: x.cancelledAt !== null,
+          bookingId: b?.id ?? null,
+          parentName: b ? nameOf(s, b.parentUserId) : null,
+          learnerName: b ? learnerFullName(s, b.learnerId) : null,
+          note: b?.note ?? null,
+        };
+      });
+  });
+
+export const addMeetingSlot = async (form: MeetingSlotForm): Promise<string> =>
+  change((s) => {
+    const u = me(s);
+    const m = s.memberships.find(
+      (x) =>
+        x.userId === u.id &&
+        x.institutionId === form.institutionId &&
+        x.role === "teacher" &&
+        x.status === "active",
+    );
+    if (!m || !isActive(u)) notAllowed();
+    const errors = validateMeetingSlot(form);
+    const first = (["time", "minutes", "mode", "location"] as const).find((f) => errors[f]);
+    if (first) fail("LBRP1", "Invalid meeting", first);
+    const start = slotInstant(form)!;
+    const end = new Date(new Date(start).getTime() + Number(form.minutes) * 60_000).toISOString();
+    const mine = new Set(s.memberships.filter((x) => x.userId === u.id).map((x) => x.id));
+    const clash = s.meetingSlots.some(
+      (x) =>
+        mine.has(x.membershipId) &&
+        x.cancelledAt === null &&
+        rangesOverlap(x.startsAt, x.endsAt, start, end),
+    );
+    if (clash) fail("LBRP2", "You already have a slot then");
+    const id = newId(s, "meeting-slot");
+    s.meetingSlots.push({
+      id,
+      institutionId: form.institutionId,
+      membershipId: m!.id,
+      startsAt: start,
+      endsAt: end,
+      mode: form.mode,
+      location: form.location.trim() || null,
+      cancelledAt: null,
+    });
+    return id;
+  });
+
+export const cancelMeetingSlot = async (slotId: string, reason: string): Promise<void> =>
+  change((s) => {
+    const u = me(s);
+    const x = s.meetingSlots.find((k) => k.id === slotId && k.cancelledAt === null) ?? notFound();
+    if (meetingTeacher(s, x)?.userId !== u.id || !isActive(u)) notFound();
+    needReason(reason);
+    x.cancelledAt = new Date().toISOString();
+    const b = liveBooking(s, slotId);
+    if (b) {
+      b.status = "cancelled";
+      b.cancelledReason = reason.trim();
+      notifyMeeting(
+        s,
+        b.parentUserId,
+        "Your meeting was cancelled",
+        `${nameOf(s, u.id)} cancelled the meeting: ${reason.trim()}`,
+        "/family/meetings",
+        x,
+      );
+    }
+  });
+
+export const listAvailableMeetings = async (): Promise<AvailableMeeting[]> =>
+  read((s) => {
+    const u = me(s);
+    if (!isActive(u)) return [];
+    const now = new Date().toISOString();
+    const out: AvailableMeeting[] = [];
+    for (const x of s.meetingSlots) {
+      if (x.cancelledAt !== null || x.startsAt <= now || liveBooking(s, x.id)) continue;
+      if (!policyOn(s, x.institutionId, "parent_messaging", true)) continue;
+      if (s.schools.find((k) => k.id === x.institutionId)?.status !== "active") continue;
+      const children = s.guardians
+        .filter(
+          (g) => g.userId === u.id && g.status === "active" && g.institutionId === x.institutionId,
+        )
+        .flatMap((g) =>
+          s.learnerGuardians.filter((lg) => lg.guardianId === g.id).map((lg) => lg.learnerId),
+        );
+      for (const learnerId of [...new Set(children)]) {
+        if (!membershipTeaches(s, x.membershipId, learnerId)) continue;
+        out.push({
+          slotId: x.id,
+          learnerId,
+          learnerName: learnerFullName(s, learnerId),
+          teacherName: nameOf(s, meetingTeacher(s, x)?.userId ?? ""),
+          institutionName: s.schools.find((k) => k.id === x.institutionId)?.name ?? "",
+          startsAt: x.startsAt,
+          endsAt: x.endsAt,
+          mode: x.mode,
+          location: x.location,
+          timezone: meetingTimezone(s, x.institutionId),
+        });
+      }
+    }
+    return out.sort(
+      (a, b) => a.startsAt.localeCompare(b.startsAt) || a.learnerName.localeCompare(b.learnerName),
+    );
+  });
+
+export const bookMeeting = async (
+  slotId: string,
+  learnerId: string,
+  note: string,
+): Promise<string> =>
+  change((s) => {
+    const u = me(s);
+    if (!isActive(u)) notAllowed();
+    if (note.trim().length > 300) fail("LBRP1", "Note too long", "note");
+    const x = s.meetingSlots.find((k) => k.id === slotId);
+    if (!x || x.cancelledAt !== null || x.startsAt <= new Date().toISOString()) {
+      fail("LBRP5", "That meeting isn't open");
+    }
+    const isMyChild = s.guardians.some(
+      (g) =>
+        g.userId === u.id &&
+        g.status === "active" &&
+        g.institutionId === x!.institutionId &&
+        s.learnerGuardians.some((lg) => lg.guardianId === g.id && lg.learnerId === learnerId),
+    );
+    if (
+      !isMyChild ||
+      !membershipTeaches(s, x!.membershipId, learnerId) ||
+      !policyOn(s, x!.institutionId, "parent_messaging", true)
+    ) {
+      fail("LBRP5", "You can't book this meeting");
+    }
+    if (liveBooking(s, slotId)) fail("LBRP3", "Already booked");
+    const clash = s.meetingBookings.some((b) => {
+      if (b.parentUserId !== u.id || b.status !== "booked") return false;
+      const other = s.meetingSlots.find((k) => k.id === b.slotId);
+      return other ? rangesOverlap(other.startsAt, other.endsAt, x!.startsAt, x!.endsAt) : false;
+    });
+    if (clash) fail("LBRP4", "You already have a meeting then");
+    const id = newId(s, "meeting-booking");
+    s.meetingBookings.push({
+      id,
+      slotId,
+      parentUserId: u.id,
+      learnerId,
+      status: "booked",
+      note: note.trim() || null,
+      cancelledReason: null,
+    });
+    const child = s.learners.find((l) => l.id === learnerId);
+    notifyMeeting(
+      s,
+      meetingTeacher(s, x!)?.userId,
+      "New meeting booked",
+      `${nameOf(s, u.id)} booked a meeting about ${child?.preferredName ?? child?.firstName ?? "a learner"}.`,
+      "/teach/meetings",
+      x!,
+    );
+    return id;
+  });
+
+export const cancelMeetingBooking = async (bookingId: string, reason: string): Promise<void> =>
+  change((s) => {
+    const u = me(s);
+    const b = s.meetingBookings.find(
+      (k) => k.id === bookingId && k.parentUserId === u.id && k.status === "booked",
+    );
+    if (!b || !isActive(u)) notFound();
+    needReason(reason);
+    b!.status = "cancelled";
+    b!.cancelledReason = reason.trim();
+    const x = s.meetingSlots.find((k) => k.id === b!.slotId);
+    if (x) {
+      notifyMeeting(
+        s,
+        meetingTeacher(s, x)?.userId,
+        "A meeting was cancelled",
+        `${nameOf(s, u.id)} cancelled: ${reason.trim()}`,
+        "/teach/meetings",
+        x,
+      );
+    }
+  });
+
+export const listMyMeetings = async (): Promise<MyMeeting[]> =>
+  read((s) => {
+    const u = me(s);
+    if (!isActive(u)) return [];
+    const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+    return s.meetingBookings
+      .filter((b) => b.parentUserId === u.id)
+      .flatMap((b) => {
+        const x = s.meetingSlots.find((k) => k.id === b.slotId);
+        if (!x || x.endsAt <= since) return [];
+        return [
+          {
+            bookingId: b.id,
+            slotId: x.id,
+            institutionName: s.schools.find((k) => k.id === x.institutionId)?.name ?? "",
+            teacherName: nameOf(s, meetingTeacher(s, x)?.userId ?? ""),
+            learnerName: learnerFullName(s, b.learnerId),
+            startsAt: x.startsAt,
+            endsAt: x.endsAt,
+            mode: x.mode,
+            location: x.location,
+            timezone: meetingTimezone(s, x.institutionId),
+            cancelled: b.status === "cancelled",
+            cancelledReason: b.cancelledReason,
+          },
+        ];
+      })
+      .sort(
+        (a, b) => Number(a.cancelled) - Number(b.cancelled) || a.startsAt.localeCompare(b.startsAt),
+      );
   });

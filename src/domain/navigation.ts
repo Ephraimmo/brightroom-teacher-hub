@@ -97,6 +97,14 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
     { id: "resources", label: "Resources", to: "/teach/resources", icon: "resources" },
     { id: "homework", label: "Homework & tests", to: "/teach/homework", icon: "homework" },
     { id: "messages", label: "Messages", to: "/teach/messages", icon: "messages", phone: false },
+    { id: "meetings", label: "Parent meetings", to: "/teach/meetings", icon: "timetable", phone: false },
+    {
+      id: "library",
+      label: "Library",
+      to: "/teach/library",
+      icon: "resources",
+      phone: false,
+    },
     {
       id: "whiteboard",
       label: "Whiteboard",
@@ -150,6 +158,13 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
       phone: false,
     },
     {
+      id: "library",
+      label: "Library",
+      to: "/school/library",
+      icon: "resources",
+      phone: false,
+    },
+    {
       id: "papers",
       label: "Question papers",
       to: "/school/papers",
@@ -185,6 +200,7 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
     { id: "home", label: "Home", to: "/family", icon: "home" },
     { id: "timetable", label: "Timetable", to: "/family/timetable", icon: "timetable" },
     { id: "messages", label: "Messages", to: "/family/messages", icon: "messages", phone: false },
+    { id: "meetings", label: "Meetings", to: "/family/meetings", icon: "timetable", phone: false },
   ],
 };
 

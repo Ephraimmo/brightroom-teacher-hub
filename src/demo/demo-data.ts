@@ -17,6 +17,7 @@ import type { LanguageCode } from "@/domain/profile";
 import type { InstitutionStatus, InstitutionType, MembershipRole } from "@/domain/schools";
 import type { StaffStatus } from "@/domain/staff";
 import type { DrawItem } from "@/domain/drawing";
+import type { ContentLicence } from "@/domain/library";
 import type { ResourceAudience, ResourceKind } from "@/domain/resources";
 
 import {
@@ -38,6 +39,7 @@ import {
   type DemoMessage,
   type DemoMessageReport,
 } from "./demo-messaging-data";
+import { demoMeetings, type DemoMeetingBooking, type DemoMeetingSlot } from "./demo-meetings-data";
 
 export type DemoRole = Extract<
   PlatformRole,
@@ -263,6 +265,11 @@ export interface DemoQuestionPaper {
   archived: boolean;
   ownerUserId: string | null;
   createdAt: string;
+  /** P5-11: licence and library approval. */
+  licence?: ContentLicence;
+  copyrightHolder?: string;
+  licenceNote?: string;
+  approvedAt?: string;
   /** The originals in page order; never changed. */
   files: { path: string; name: string; type: string; size: number }[];
 }
@@ -300,6 +307,11 @@ export interface DemoResource {
   updatedAt: string;
   /** P5-04: notes written in the app. */
   notes?: string;
+  /** P5-11: licence and library approval. */
+  licence?: ContentLicence;
+  copyrightHolder?: string;
+  licenceNote?: string;
+  approvedAt?: string;
   /** P5-02: the attached file. Sample files open a generated PDF in the demo. */
   file?: { id: string; path: string; name: string; type: string; size: number };
 }
@@ -394,7 +406,7 @@ export interface DemoQuestion {
 }
 
 export interface DemoState {
-  version: 22;
+  version: 23;
   users: DemoUser[];
   schools: DemoSchool[];
   memberships: DemoMembership[];
@@ -454,6 +466,9 @@ export interface DemoState {
   questions: DemoQuestion[];
   /** P5-08: whiteboards and their pages. */
   whiteboards: DemoWhiteboard[];
+  /** P7-06: parent-teacher meeting slots and bookings. */
+  meetingSlots: DemoMeetingSlot[];
+  meetingBookings: DemoMeetingBooking[];
   nextId: number;
 }
 
@@ -614,7 +629,7 @@ const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).t
 export function createDemoSeed(): DemoState {
   auditId = 0;
   return {
-    version: 22,
+    version: 23,
     users: [
       user(PLATFORM, "Thandi Nkosi", "thandi.nkosi", ["platform_admin"], { mfaFactors: 1 }),
       user(HEAD, "Lerato Mokoena", "lerato.mokoena", [], {
@@ -906,6 +921,7 @@ export function createDemoSeed(): DemoState {
     paperAnnotations: [],
     questions: demoQuestions(),
     whiteboards: demoWhiteboards(),
+    ...demoMeetings(),
     nextId: 100,
   };
 }
@@ -1445,6 +1461,9 @@ function demoResources(): Pick<DemoState, "resources" | "resourceFolders"> {
     ],
     resources: [
       r("demo-resource-1", "Algebraic expressions: lesson notes", {
+        licence: "own_work",
+        copyrightHolder: "Greenridge Learning Centre",
+        approvedAt: "2026-11-28T08:00:00Z",
         notes: "Expand brackets first, then collect like terms.\n\nExample: 3(x + 2) = 3x + 6.",
         file: {
           id: "demo-file-1",
@@ -1533,6 +1552,9 @@ function demoQuestionPapers(): DemoQuestionPaper[] {
       examYear: 2026,
       paperLabel: "Paper 1",
       source: "Greenridge Learning Centre",
+      licence: "own_work",
+      copyrightHolder: "Greenridge Learning Centre",
+      approvedAt: "2026-06-10T08:00:00Z",
       pageCount: 1,
       archived: false,
       ownerUserId: TEACHER,
