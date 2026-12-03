@@ -40,6 +40,13 @@ import {
   type DemoMessageReport,
 } from "./demo-messaging-data";
 import { demoMeetings, type DemoMeetingBooking, type DemoMeetingSlot } from "./demo-meetings-data";
+import { demoPlans } from "./demo-plans-data";
+import {
+  demoSubscriptions,
+  type DemoSubscription,
+  type DemoSubscriptionEvent,
+} from "./demo-subscriptions-data";
+import type { Plan } from "@/domain/plans";
 
 export type DemoRole = Extract<
   PlatformRole,
@@ -405,8 +412,37 @@ export interface DemoQuestion {
   updatedAt: string;
 }
 
+export interface DemoAssessmentQuestion {
+  id: string;
+  sourceQuestionId: string | null;
+  type: DemoQuestion["type"];
+  prompt: string;
+  marks: number;
+  body: Record<string, unknown>;
+}
+
+export interface DemoAssessment {
+  id: string;
+  institutionId: string;
+  gradeCode: string;
+  subjectCode: string;
+  kind: "quiz" | "test" | "exam";
+  title: string;
+  instructions: string;
+  durationMinutes: number;
+  rules: Record<string, unknown>;
+  status: "draft" | "published" | "archived";
+  version: number;
+  publishedAt: string | null;
+  ownerUserId: string;
+  questions: DemoAssessmentQuestion[];
+  /** Frozen copies, one per published version. */
+  versions: { version: number; publishedAt: string; content: Record<string, unknown> }[];
+  updatedAt: string;
+}
+
 export interface DemoState {
-  version: 23;
+  version: 26;
   users: DemoUser[];
   schools: DemoSchool[];
   memberships: DemoMembership[];
@@ -469,6 +505,13 @@ export interface DemoState {
   /** P7-06: parent-teacher meeting slots and bookings. */
   meetingSlots: DemoMeetingSlot[];
   meetingBookings: DemoMeetingBooking[];
+  /** P9-01: subscription plans (platform plans and schools' own packages). */
+  plans: Plan[];
+  /** P8-02: tests and exams. */
+  assessments: DemoAssessment[];
+  /** P9-02: each learner's own subscriptions and their billing history. */
+  subscriptions: DemoSubscription[];
+  subscriptionEvents: DemoSubscriptionEvent[];
   nextId: number;
 }
 
@@ -629,7 +672,7 @@ const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).t
 export function createDemoSeed(): DemoState {
   auditId = 0;
   return {
-    version: 23,
+    version: 26,
     users: [
       user(PLATFORM, "Thandi Nkosi", "thandi.nkosi", ["platform_admin"], { mfaFactors: 1 }),
       user(HEAD, "Lerato Mokoena", "lerato.mokoena", [], {
@@ -922,6 +965,9 @@ export function createDemoSeed(): DemoState {
     questions: demoQuestions(),
     whiteboards: demoWhiteboards(),
     ...demoMeetings(),
+    ...demoPlans(),
+    assessments: demoAssessments(),
+    ...demoSubscriptions(),
     nextId: 100,
   };
 }
@@ -1156,6 +1202,82 @@ function demoSubmissions(): DemoSubmission[] {
       submittedAt,
       late: false,
       versions: [{ version: 1, submittedAt, late: false, text, files: [] }],
+    },
+  ];
+}
+
+/** A published Grade 9 Mathematics test and a draft quiz (P8-02). */
+function demoAssessments(): DemoAssessment[] {
+  const bank = demoQuestions();
+  const copy = (ids: number[]): DemoAssessmentQuestion[] =>
+    ids.map((n, i) => {
+      const q = bank.find((b) => b.id === `demo-question-${n}`)!;
+      return {
+        id: `demo-aq-${n}-${i}`,
+        sourceQuestionId: q.id,
+        type: q.type,
+        prompt: q.prompt,
+        marks: q.marks,
+        body: q.body,
+      };
+    });
+  const testQuestions = copy([1, 2, 3, 4, 5, 6]);
+  const instructions =
+    "Answer every question. Show your working for the long answer. Calculators are allowed.";
+  return [
+    {
+      id: "demo-assessment-1",
+      institutionId: GREENRIDGE,
+      gradeCode: "G09",
+      subjectCode: "MATH",
+      kind: "test",
+      title: "Term 4 test: algebra and geometry",
+      instructions,
+      durationMinutes: 45,
+      rules: {
+        allow_back: true,
+        shuffle_questions: false,
+        shuffle_options: true,
+        release: "manual",
+      },
+      status: "published",
+      version: 1,
+      publishedAt: daysFromNow(-2),
+      ownerUserId: TEACHER,
+      questions: testQuestions,
+      versions: [
+        {
+          version: 1,
+          publishedAt: daysFromNow(-2),
+          content: {
+            title: "Term 4 test: algebra and geometry",
+            kind: "test",
+            instructions,
+            duration_minutes: 45,
+            total_marks: testQuestions.reduce((n, q) => n + q.marks, 0),
+            questions: testQuestions,
+          },
+        },
+      ],
+      updatedAt: daysFromNow(-2),
+    },
+    {
+      id: "demo-assessment-2",
+      institutionId: GREENRIDGE,
+      gradeCode: "G09",
+      subjectCode: "MATH",
+      kind: "quiz",
+      title: "Number warm-up quiz",
+      instructions: "",
+      durationMinutes: 15,
+      rules: { allow_back: true, release: "on_submit" },
+      status: "draft",
+      version: 0,
+      publishedAt: null,
+      ownerUserId: TEACHER,
+      questions: copy([3, 5]),
+      versions: [],
+      updatedAt: daysFromNow(-1),
     },
   ];
 }

@@ -225,6 +225,13 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
     { id: "timetable", label: "Timetable", to: "/family/timetable", icon: "timetable" },
     { id: "messages", label: "Messages", to: "/family/messages", icon: "messages", phone: false },
     { id: "meetings", label: "Meetings", to: "/family/meetings", icon: "timetable", phone: false },
+    {
+      id: "subscriptions",
+      label: "Subscriptions",
+      to: "/family/subscriptions",
+      icon: "plans",
+      phone: false,
+    },
   ],
 };
 

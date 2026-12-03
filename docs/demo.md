@@ -48,6 +48,8 @@ The data is in `src/demo/demo-data.ts`:
 - **Timetable** (`src/demo/demo-timetable-data.ts`): Greenridge's 2026 weekly lessons for Amina (Mathematics, 8A, 9A, 9B) and Sibusiso (Physical Sciences, 10A, 11A), plus calendar events: end-of-year exams, prize-giving (no lessons) and Heritage Day.
 - **Messages** (`src/demo/demo-messaging-data.ts`): one announcement to 9A (Algebra test) and one conversation between Amina and Mpho about Ayanda. Learner messaging is switched off at Greenridge, as in a new school; the teacher can post announcements, parents can report a message, and the school admin reviews reports under Safeguarding.
 - **Meetings** (`src/demo/demo-meetings-data.ts`): four open meeting times from Amina in the coming days (one already booked by Mpho), so a parent can book or cancel and the teacher sees it.
+- **Plans** (`src/demo/demo-plans-data.ts`): the platform's Monthly (R299), Term (R799) and Annual (R2 490) plans, and a Greenridge "Maths booster" package for Grades 8 to 10.
+- **Subscriptions** (`src/demo/demo-subscriptions-data.ts`): Mpho's children have separate situations: Ayanda is active on Monthly, Lwazi's Term subscription is waiting for payment, and Thando has none. Payments themselves arrive later with the payment gateway.
 - **Audit history:** a short one.
 
 The emails end in `@demo.learnbridge.test`, which can't receive mail. Every name, EMIS number and phone number is made up. The dataset is meant to be replaced or extended: as new features arrive (classes, subjects, homework), add their sample records and demo store functions in the same way.

@@ -118,6 +118,13 @@ import type { DemoNotification } from "./demo-notification-data";
 import type { DemoCalendarEvent, DemoSlot } from "./demo-timetable-data";
 import type { DemoConversation } from "./demo-messaging-data";
 import type { DemoMeetingSlot } from "./demo-meetings-data";
+import type { DemoSubscription } from "./demo-subscriptions-data";
+import {
+  isLive,
+  type LearnerSubscriptionView,
+  type SubscriptionEventType,
+  type SubscriptionHistoryEntry,
+} from "@/domain/subscriptions";
 import {
   featuresOf,
   parsePriceCents,
@@ -198,7 +205,7 @@ function state(): DemoState {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.version === 25) return (cache = parsed);
+      if (parsed.version === 26) return (cache = parsed);
     } catch {
       // Unreadable: start again from the sample data.
     }
@@ -7513,7 +7520,7 @@ export const savePlan = async (
       ["name", "description", "interval", "duration", "price", "features"] as const
     ).find((f) => errors[f]);
     if (first) fail("LBRB1", "Invalid plan", first);
-    const known = new Set(DEMO_GRADE_LEVELS.map((g) => g.code));
+    const known = new Set<string>(DEMO_GRADE_LEVELS.map((g) => g.code));
     if (form.gradeCodes.some((g) => !known.has(g))) fail("LBRB1", "Unknown grade", "grades");
     const name = form.name.trim();
     if (
@@ -7787,4 +7794,194 @@ export const setAssessmentStatus = async (
     a.status = status;
     a.updatedAt = new Date().toISOString();
     return true;
+  });
+
+// ---------------------------------------------------------------------------
+// Per-learner subscriptions (P9-02)
+
+/** can_manage_subscription(): a linked parent, an admin of a school the learner attends, or a platform admin. */
+function canManageSubscription(s: DemoState, u: DemoUser, learnerId: string): boolean {
+  if (!isActive(u)) return false;
+  if (isPlatformAdmin(u)) return true;
+  const parent = s.guardians.some(
+    (g) =>
+      g.userId === u.id &&
+      g.status === "active" &&
+      s.learnerGuardians.some((lg) => lg.learnerId === learnerId && lg.guardianId === g.id),
+  );
+  if (parent) return true;
+  return s.enrolments.some(
+    (e) =>
+      e.learnerId === learnerId &&
+      e.status === "active" &&
+      schoolRoleOf(s, u, e.institutionId) === "school_admin",
+  );
+}
+
+function manageableLearner(s: DemoState, learnerId: string): DemoUser {
+  const u = me(s);
+  if (!s.learners.some((l) => l.id === learnerId) || !canManageSubscription(s, u, learnerId))
+    notFound();
+  return u;
+}
+
+function logSubscriptionEvent(
+  s: DemoState,
+  sub: DemoSubscription,
+  event: SubscriptionEventType,
+  from: string | null,
+  note: string | null = null,
+) {
+  s.subscriptionEvents.push({
+    id: newId(s, "sub-event"),
+    subscriptionId: sub.id,
+    learnerId: sub.learnerId,
+    occurredAt: new Date().toISOString(),
+    event,
+    fromStatus: from,
+    toStatus: sub.status,
+    periodStart: sub.periodStart,
+    periodEnd: sub.periodEnd,
+    note,
+  });
+}
+
+export const listLearnerSubscriptions = async (
+  learnerId: string,
+): Promise<LearnerSubscriptionView[]> =>
+  read((s) => {
+    const u = manageableLearner(s, learnerId);
+    return s.subscriptions
+      .filter((x) => x.learnerId === learnerId)
+      .flatMap((x) => {
+        const plan = s.plans.find((p) => p.id === x.planId);
+        if (!plan) return [];
+        return [
+          {
+            id: x.id,
+            planId: plan.id,
+            planName: plan.name,
+            priceCents: plan.priceCents,
+            interval: plan.interval,
+            durationDays: plan.durationDays,
+            status: x.status,
+            periodStart: x.periodStart,
+            periodEnd: x.periodEnd,
+            autoRenew: x.autoRenew,
+            payerIsMe: x.payerUserId === u.id,
+            createdAt: x.createdAt,
+            institutionName: x.institutionId
+              ? (s.schools.find((k) => k.id === x.institutionId)?.name ?? null)
+              : null,
+          },
+        ];
+      })
+      .sort(
+        (a, b) =>
+          Number(a.status === "cancelled" || a.status === "expired") -
+            Number(b.status === "cancelled" || b.status === "expired") ||
+          b.createdAt.localeCompare(a.createdAt),
+      );
+  });
+
+export const startSubscription = async (learnerId: string, planId: string): Promise<string> =>
+  change((s) => {
+    const u = manageableLearner(s, learnerId);
+    const l = s.learners.find((x) => x.id === learnerId)!;
+    const plan = s.plans.find((p) => p.id === planId);
+    const enrolledAt = s.enrolments
+      .filter((e) => e.learnerId === learnerId && e.status === "active")
+      .map((e) => e.institutionId);
+    if (
+      !plan ||
+      !plan.isActive ||
+      !planCoversGrade(plan, l.gradeCode) ||
+      (plan.institutionId !== null && !enrolledAt.includes(plan.institutionId))
+    ) {
+      fail("LBRS3", "That plan isn't open to this learner");
+    }
+    if (
+      s.subscriptions.some(
+        (x) => x.learnerId === learnerId && x.planId === planId && isLive(x.status),
+      )
+    ) {
+      fail("LBRS2", "Already subscribed");
+    }
+    const id = newId(s, "subscription");
+    const sub: DemoSubscription = {
+      id,
+      learnerId,
+      planId,
+      institutionId: plan!.institutionId,
+      payerUserId: u.id,
+      status: "pending_payment",
+      periodStart: null,
+      periodEnd: null,
+      autoRenew: false,
+      createdAt: new Date().toISOString(),
+    };
+    s.subscriptions.push(sub);
+    logSubscriptionEvent(s, sub, "started", null);
+    log(
+      s,
+      { u, actorRole: "self" },
+      {
+        action: "subscription.start",
+        entityType: "subscription",
+        entityId: id,
+        targetEmail: null,
+        before: null,
+        after: { learner_id: learnerId, plan_id: planId },
+        reason: null,
+        institutionId: null,
+      },
+    );
+    return id;
+  });
+
+export const cancelSubscription = async (subscriptionId: string, reason: string): Promise<void> =>
+  change((s) => {
+    const sub = s.subscriptions.find((x) => x.id === subscriptionId) ?? notFound();
+    const u = manageableLearner(s, sub.learnerId);
+    if (sub.status === "cancelled") fail("LBRS5", "Already cancelled");
+    needReason(reason);
+    const from = sub.status;
+    sub.status = "cancelled";
+    sub.autoRenew = false;
+    logSubscriptionEvent(s, sub, "cancelled", from, reason.trim());
+    log(
+      s,
+      { u, actorRole: "self" },
+      {
+        action: "subscription.cancel",
+        entityType: "subscription",
+        entityId: sub.id,
+        targetEmail: null,
+        before: { status: from },
+        after: null,
+        reason: reason.trim(),
+        institutionId: null,
+      },
+    );
+  });
+
+export const subscriptionHistory = async (learnerId: string): Promise<SubscriptionHistoryEntry[]> =>
+  read((s) => {
+    manageableLearner(s, learnerId);
+    return s.subscriptionEvents
+      .filter((e) => e.learnerId === learnerId)
+      .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt) || b.id.localeCompare(a.id))
+      .map((e) => {
+        const sub = s.subscriptions.find((x) => x.id === e.subscriptionId);
+        return {
+          occurredAt: e.occurredAt,
+          planName: s.plans.find((p) => p.id === sub?.planId)?.name ?? "",
+          event: e.event,
+          fromStatus: e.fromStatus,
+          toStatus: e.toStatus,
+          periodStart: e.periodStart,
+          periodEnd: e.periodEnd,
+          note: e.note,
+        };
+      });
   });
