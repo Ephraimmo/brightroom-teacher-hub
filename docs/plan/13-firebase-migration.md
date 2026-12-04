@@ -256,10 +256,10 @@ Developed only, not tested, and **not run**. The owner runs it once, from their 
 
 Developed only, not tested. All of P6-02 to P6-13 and P5-10.
 
-| SQL it replaces                                             | Handler file (`functions/src/rpc/`) |
-| ----------------------------------------------------------- | ----------------------------------- |
-| P6-02 schedule, change, cancel, lists; P6-03 join, waiting room | `live-lessons.ts`               |
-| P6-06 moderation, P6-07 hands, P6-08 chat, P6-09 attendance, P6-11 hybrid room, P5-10 board, P6-13 recordings | `live-room.ts` |
+| SQL it replaces                                                                                               | Handler file (`functions/src/rpc/`) |
+| ------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| P6-02 schedule, change, cancel, lists; P6-03 join, waiting room                                               | `live-lessons.ts`                   |
+| P6-06 moderation, P6-07 hands, P6-08 chat, P6-09 attendance, P6-11 hybrid room, P5-10 board, P6-13 recordings | `live-room.ts`                      |
 
 - **Collections:** `live_lessons`, `live_lesson_participants/{lesson}_{user}`, `live_lesson_chat` (numeric ids that rise with time, so the app pages with "after id"), `live_lesson_inroom`, `live_presence`, `live_presence_events` (LiveKit event ids, so a repeat delivery changes nothing), `live_recordings`, `live_host_locks/{user}`.
 - **Locks replace Postgres rules.** A host's overlapping lessons are stopped by every schedule and change reading and writing `live_host_locks/{user}` in one transaction. One active recording per lesson is checked inside a transaction.
@@ -294,11 +294,10 @@ Developed only, not tested. The owner chose to flip **before F5 (live lessons) a
 
 These screens show "isn't switched on yet" (PGRST202):
 
-| Area                                                                                                    | Stage  | Owner      |
-| ------------------------------------------------------------------------------------------------------- | ------ | ---------- |
-| Question bank, assessments, sittings, attempts, marking, results, integrity                             | F7     | session 5e |
-| Offline progress sync (`my_resource_progress`, `sync_resource_progress`)                                | P10-07 | unassigned |
-| Academic summaries                                                                                      | P9-09  | unassigned |
+| Area                                                                        | Stage | Owner      |
+| --------------------------------------------------------------------------- | ----- | ---------- |
+| Question bank, assessments, sittings, attempts, marking, results, integrity | F7    | session 5e |
+| Academic summaries                                                          | P9-09 | unassigned |
 
 ### Owner steps before publishing
 
@@ -316,3 +315,16 @@ The order matters, because the published app depends on all of it.
 7. **Disconnect Lovable Cloud** in the Lovable editor, so it doesn't regenerate `src/integrations/supabase/` or re-add `attachSupabaseAuth` to `src/start.ts`. If it does, delete them again.
 8. **Turn on backups.** Switch on Firestore scheduled backups and point-in-time recovery ([deployment](09-deployment.md)).
 9. **Publish.** Push to GitHub, then publish in Lovable.
+
+## Done in P10-07 (offline progress)
+
+Developed only, not tested. Port of `P10-07-offline-progress.sql` (in git history before F10) to [`functions/src/rpc/offline-progress.ts`](../../functions/src/rpc/offline-progress.ts):
+
+- `sync_resource_progress(p_items)` takes up to 500 ticks `{ resource_id, status: "opened" | "done", at }`. It returns how many were accepted.
+  - A malformed tick, or one for a resource the learner can't see now, is skipped rather than refused.
+  - A time in the future is capped at now.
+  - "done" is never replaced by "opened", and the later time is kept.
+  - The batch is written in one transaction, so two devices syncing at once can't step back.
+- `my_resource_progress()` returns the caller's progress on resources they can still see.
+- **Collection:** `resource_progress/{user_id}_{resource_id}`. No new index (a single-field query).
+- The learner's resource view is worked out once per call, not once per tick.

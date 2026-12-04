@@ -20,6 +20,7 @@ import { LINK_CHILDREN_HANDLERS } from "./link-children.js";
 import { MEETING_HANDLERS } from "./meetings.js";
 import { MESSAGING_HANDLERS } from "./messaging.js";
 import { NOTIFICATION_HANDLERS } from "./notifications.js";
+import { OFFLINE_PROGRESS_HANDLERS } from "./offline-progress.js";
 import { PAPER_HANDLERS } from "./papers.js";
 import { RESOURCE_HANDLERS } from "./resources.js";
 import { SCHOOL_SETTINGS_HANDLERS } from "./school-settings.js";
@@ -68,4 +69,6 @@ export const HANDLERS: Record<string, RpcHandler> = {
   // F5: live lessons, joining, moderation, chat, attendance, board, recordings (P6-02 to P6-13)
   ...LIVE_LESSON_HANDLERS,
   ...LIVE_ROOM_HANDLERS,
+  // P10-07: offline resource progress
+  ...OFFLINE_PROGRESS_HANDLERS,
 };
