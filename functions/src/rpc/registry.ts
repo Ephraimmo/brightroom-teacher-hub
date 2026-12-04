@@ -15,6 +15,8 @@ import { LEARNER_PROFILE_HANDLERS } from "./learner-profile.js";
 import { LEARNER_HANDLERS } from "./learners.js";
 import { LINK_CHILDREN_HANDLERS } from "./link-children.js";
 import { NOTIFICATION_HANDLERS } from "./notifications.js";
+import { PAPER_HANDLERS } from "./papers.js";
+import { RESOURCE_HANDLERS } from "./resources.js";
 import { SCHOOL_SETTINGS_HANDLERS } from "./school-settings.js";
 import { STAFF_HANDLERS } from "./staff.js";
 import { SUBJECT_HANDLERS } from "./subjects.js";
@@ -22,6 +24,7 @@ import { installTeachingAccess, TEACHING_HANDLERS } from "./teaching.js";
 import { TENANCY_HANDLERS } from "./tenancy.js";
 import { TIMETABLE_HANDLERS } from "./timetable.js";
 import type { RpcHandler } from "./types.js";
+import { WHITEBOARD_HANDLERS } from "./whiteboards.js";
 
 // Teachers may read the class lists they teach (P3-10).
 installTeachingAccess();
@@ -49,4 +52,8 @@ export const HANDLERS: Record<string, RpcHandler> = {
   ...NOTIFICATION_HANDLERS,
   // F8: plans, subscriptions, payments, parent suspension (P9-01 to P9-08; not P9-09)
   ...BILLING_HANDLERS,
+  // F4: resources, files, publishing, papers, annotations, whiteboards, library (P5)
+  ...RESOURCE_HANDLERS,
+  ...PAPER_HANDLERS,
+  ...WHITEBOARD_HANDLERS,
 };

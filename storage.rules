@@ -14,6 +14,13 @@ service firebase.storage {
         && request.resource.contentType.matches('image/(jpeg|png|webp)');
     }
 
+    // Learning files (F4, P5-02): no direct access at all. The rpc Cloud
+    // Function checks who may upload or read a file and hands out signed
+    // links (upload: 15 minutes, download: 5 minutes); see functions/src/rpc/storage.ts.
+    match /learning-files/{allPaths=**} {
+      allow read, write: if false;
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }

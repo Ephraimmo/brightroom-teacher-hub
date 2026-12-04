@@ -186,3 +186,28 @@ Not tested (developed only). P9-09 (academic summaries) is a separate task.
 
 1. `firebase functions:secrets:set BILLING_SERVER_KEY` with a random value of at least 32 characters. Put the same value in the Workers secrets as `BILLING_SERVER_KEY`.
 2. Deploy the functions. `billingDay` needs Cloud Scheduler, which the Blaze plan includes.
+
+## Done in F4 (resources, files, publishing, papers, whiteboards, library)
+
+Not tested (developed only).
+
+- **Handlers:**
+  - [`functions/src/rpc/resources.ts`](../../functions/src/rpc/resources.ts) ports P5-01 (library, folders), P5-02 (file upload and attach) and P5-04 (notes, publishing to classes).
+  - [`papers.ts`](../../functions/src/rpc/papers.ts) ports P5-05 (question papers), P5-07 (annotations) and P5-11 (licences, approval, catalogue).
+  - [`whiteboards.ts`](../../functions/src/rpc/whiteboards.ts) ports P5-08.
+  - Names, arguments and error codes are the same as the SQL. Where a later file replaced a function, the later version was ported (`my_resources` and `can_read_file` follow P5-04's "published to your class" rule).
+- **Client modules:** `src/lib/resources.ts`, `publishing.ts`, `question-papers.ts`, `annotations.ts`, `whiteboards.ts` and `library.ts` use the shared `rpc()`.
+- **Files:** [`functions/src/rpc/storage.ts`](../../functions/src/rpc/storage.ts) holds the shared helpers: `checkUploadRequest`, `signedUploadUrl`, `signedReadUrl`, `storedObjectMatches` and `deleteStoredObject`.
+  - Objects live in the default bucket under `learning-files/<school>/<upload id>/<name>`. `storage.rules` denies all direct access there.
+  - `begin_file_upload` also returns a signed PUT link (15 minutes). The declared type and exact size are part of the signature, and existing objects can't be overwritten.
+  - `finish_file_upload` checks Cloud Storage's own record of the size and type, and deletes the object on a mismatch.
+  - New handler `learning_file_link(p_path, p_download_as)`: after the `can_read_file` check, it returns a 5-minute signed download link. On Supabase the storage policy did this.
+  - `src/lib/files.ts` exports `putFileInSlot` and `removeUnfinishedUpload` for other upload flows, such as F6 submissions.
+- **Uniqueness and ordering** (folder names, one annotation layer per person and page, page positions) are checked inside Firestore transactions. Annotation layers and publications use composite document ids, so they're unique by construction.
+
+### Set-up needed before switching (owner)
+
+1. **Signing links:** give the Cloud Functions service account the **Service Account Token Creator** role on itself (`roles/iam.serviceAccountTokenCreator`). Without it, signed links fail.
+2. **Bucket CORS:** let the site PUT and GET learning files, for example `gsutil cors set cors.json gs://<bucket>` with origin `https://<site>`, methods `GET` and `PUT`, and response headers `Content-Type`, `x-goog-content-length-range` and `x-goog-if-generation-match`.
+3. `firebase deploy --only storage` for the updated `storage.rules`.
+4. **Existing files:** the F9 data copy moves the Supabase `learning-files` bucket objects to the same paths under `learning-files/`.

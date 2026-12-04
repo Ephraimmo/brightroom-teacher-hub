@@ -2,16 +2,10 @@
  * Whiteboards (P5-08, db/pending/P5-08-whiteboards.sql). Staff own their
  * boards; shared boards are read-only for colleagues.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
-
 import { parseItems, type DrawItem } from "@/domain/drawing";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
-
-// Not in the generated types until Lovable applies the SQL.
-// TODO(P5-08): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+import { rpc } from "@/lib/rpc";
 
 export interface Whiteboard {
   id: string;
@@ -38,7 +32,7 @@ export async function listWhiteboards(
   archived: boolean,
 ): Promise<Whiteboard[]> {
   if (isDemo()) return demo.listWhiteboards(institutionId, archived);
-  const { data, error } = await db.rpc("school_whiteboards", {
+  const { data, error } = await rpc("school_whiteboards", {
     p_institution_id: institutionId,
     p_archived: archived,
   });
@@ -57,7 +51,7 @@ export async function listWhiteboards(
 
 export async function createWhiteboard(institutionId: string, title: string): Promise<string> {
   if (isDemo()) return demo.createWhiteboard(institutionId, title);
-  const { data, error } = await db.rpc("create_whiteboard", {
+  const { data, error } = await rpc("create_whiteboard", {
     p_institution_id: institutionId,
     p_title: title.trim(),
   });
@@ -72,7 +66,7 @@ export async function updateWhiteboard(
   archived: boolean,
 ): Promise<void> {
   if (isDemo()) return demo.updateWhiteboard(boardId, title, shared, archived);
-  const { error } = await db.rpc("update_whiteboard", {
+  const { error } = await rpc("update_whiteboard", {
     p_board_id: boardId,
     p_title: title.trim(),
     p_shared: shared,
@@ -83,7 +77,7 @@ export async function updateWhiteboard(
 
 export async function listWhiteboardPages(boardId: string): Promise<WhiteboardPage[]> {
   if (isDemo()) return demo.listWhiteboardPages(boardId);
-  const { data, error } = await db.rpc("whiteboard_page_list", { p_board_id: boardId });
+  const { data, error } = await rpc("whiteboard_page_list", { p_board_id: boardId });
   if (error) throw error;
   return ((data as Row[] | null) ?? []).map((r) => ({
     id: String(r["id"]),
@@ -95,7 +89,7 @@ export async function listWhiteboardPages(boardId: string): Promise<WhiteboardPa
 
 export async function addWhiteboardPage(boardId: string, after: number): Promise<string> {
   if (isDemo()) return demo.addWhiteboardPage(boardId, after);
-  const { data, error } = await db.rpc("add_whiteboard_page", {
+  const { data, error } = await rpc("add_whiteboard_page", {
     p_board_id: boardId,
     p_after: after,
   });
@@ -105,7 +99,7 @@ export async function addWhiteboardPage(boardId: string, after: number): Promise
 
 export async function deleteWhiteboardPage(pageId: string): Promise<void> {
   if (isDemo()) return demo.deleteWhiteboardPage(pageId);
-  const { error } = await db.rpc("delete_whiteboard_page", { p_page_id: pageId });
+  const { error } = await rpc("delete_whiteboard_page", { p_page_id: pageId });
   if (error) throw error;
 }
 
@@ -115,7 +109,7 @@ export async function saveWhiteboardPage(
   version: number,
 ): Promise<number> {
   if (isDemo()) return demo.saveWhiteboardPage(pageId, items, version);
-  const { data, error } = await db.rpc("save_whiteboard_page", {
+  const { data, error } = await rpc("save_whiteboard_page", {
     p_page_id: pageId,
     p_items: items,
     p_version: version,

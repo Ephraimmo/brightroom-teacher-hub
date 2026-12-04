@@ -2,8 +2,6 @@
  * The learning resource library (P5-01, db/pending/P5-01-resource-library.sql).
  * Every check happens in the database; demo mode answers from the demo store.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
-
 import {
   splitTarget,
   type ResourceAudience,
@@ -13,11 +11,7 @@ import {
 } from "@/domain/resources";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
-
-// Not in the generated types until Lovable applies the SQL.
-// TODO(P5-01): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+import { rpc } from "@/lib/rpc";
 
 export interface SchoolResource {
   id: string;
@@ -105,7 +99,7 @@ export async function listSchoolResources(
   filter: ResourceFilter,
 ): Promise<SchoolResource[]> {
   if (isDemo()) return demo.listSchoolResources(institutionId, filter);
-  const { data, error } = await db.rpc("school_resources", {
+  const { data, error } = await rpc("school_resources", {
     p_institution_id: institutionId,
     p_query: filter.query.trim() || null,
     p_grade: filter.gradeCode,
@@ -139,7 +133,7 @@ export async function listSchoolResources(
 
 export async function listResourceFolders(institutionId: string): Promise<ResourceFolder[]> {
   if (isDemo()) return demo.listResourceFolders(institutionId);
-  const { data, error } = await db.rpc("school_resource_folders", {
+  const { data, error } = await rpc("school_resource_folders", {
     p_institution_id: institutionId,
   });
   if (error) throw error;
@@ -155,7 +149,7 @@ export async function listResourceFolders(institutionId: string): Promise<Resour
 
 export async function listResourceTargets(institutionId: string): Promise<ResourceTarget[]> {
   if (isDemo()) return demo.listResourceTargets(institutionId);
-  const { data, error } = await db.rpc("resource_targets", { p_institution_id: institutionId });
+  const { data, error } = await rpc("resource_targets", { p_institution_id: institutionId });
   if (error) throw error;
   return ((data as Row[] | null) ?? []).map((r) => ({
     gradeCode: String(r["grade_code"]),
@@ -172,7 +166,7 @@ export async function saveResource(
 ): Promise<string> {
   if (isDemo()) return demo.saveResource(institutionId, id, form);
   const target = splitTarget(form.target);
-  const { data, error } = await db.rpc("save_resource", {
+  const { data, error } = await rpc("save_resource", {
     p_institution_id: institutionId,
     p_id: id,
     p_title: form.title.trim(),
@@ -191,7 +185,7 @@ export async function saveResource(
 
 export async function setResourceArchived(id: string, archived: boolean): Promise<boolean> {
   if (isDemo()) return demo.setResourceArchived(id, archived);
-  const { data, error } = await db.rpc("set_resource_archived", {
+  const { data, error } = await rpc("set_resource_archived", {
     p_id: id,
     p_archived: archived,
   });
@@ -206,7 +200,7 @@ export async function saveResourceFolder(
 ): Promise<string> {
   if (isDemo()) return demo.saveResourceFolder(institutionId, name, target);
   const t = splitTarget(target);
-  const { data, error } = await db.rpc("save_resource_folder", {
+  const { data, error } = await rpc("save_resource_folder", {
     p_institution_id: institutionId,
     p_id: null,
     p_name: name.trim(),
@@ -219,7 +213,7 @@ export async function saveResourceFolder(
 
 export async function listMyResources(query: string): Promise<MyResource[]> {
   if (isDemo()) return demo.listMyResources(query);
-  const { data, error } = await db.rpc("my_resources", { p_query: query.trim() || null });
+  const { data, error } = await rpc("my_resources", { p_query: query.trim() || null });
   if (error) throw error;
   return ((data as Row[] | null) ?? []).map((r) => ({
     id: String(r["id"]),

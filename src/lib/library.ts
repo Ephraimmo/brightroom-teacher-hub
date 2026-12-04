@@ -1,16 +1,10 @@
 /**
  * The library catalogue (P5-11, db/pending/P5-11-library-catalogue.sql).
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
-
 import type { ContentLicence, LicenceForm } from "@/domain/library";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
-
-// Not in the generated types until Lovable applies the SQL.
-// TODO(P5-11): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+import { rpc } from "@/lib/rpc";
 
 export type ItemKind = "resource" | "paper";
 
@@ -52,7 +46,7 @@ export async function listLibrary(
   filter: LibraryFilter,
 ): Promise<LibraryItem[]> {
   if (isDemo()) return demo.listLibrary(institutionId, filter);
-  const { data, error } = await db.rpc("library_catalogue", {
+  const { data, error } = await rpc("library_catalogue", {
     p_institution_id: institutionId,
     p_status: filter.status,
     p_query: filter.query.trim() || null,
@@ -87,7 +81,7 @@ export async function listLibrary(
 
 export async function setItemLicence(kind: ItemKind, id: string, form: LicenceForm): Promise<void> {
   if (isDemo()) return demo.setItemLicence(kind, id, form);
-  const { error } = await db.rpc("set_item_licence", {
+  const { error } = await rpc("set_item_licence", {
     p_kind: kind,
     p_id: id,
     p_licence: form.licence || null,
@@ -103,7 +97,7 @@ export async function setItemApproved(
   approved: boolean,
 ): Promise<void> {
   if (isDemo()) return demo.setItemApproved(kind, id, approved);
-  const { error } = await db.rpc("set_item_approved", {
+  const { error } = await rpc("set_item_approved", {
     p_kind: kind,
     p_id: id,
     p_approved: approved,

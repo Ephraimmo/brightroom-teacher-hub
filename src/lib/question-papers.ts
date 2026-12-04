@@ -2,19 +2,13 @@
  * Question papers (P5-05, db/pending/P5-05-question-papers.sql). The originals
  * are uploaded through P5-02 and never changed.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
-
 import type { PaperForm } from "@/domain/question-papers";
 import { splitTarget } from "@/domain/resources";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 import { uploadLearningFile } from "@/lib/files";
 import type { ResourceFile } from "@/lib/resources";
-
-// Not in the generated types until Lovable applies the SQL.
-// TODO(P5-05): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
 
 export interface QuestionPaper {
   id: string;
@@ -45,7 +39,7 @@ export async function listQuestionPapers(
   archived: boolean,
 ): Promise<QuestionPaper[]> {
   if (isDemo()) return demo.listQuestionPapers(institutionId, query, archived);
-  const { data, error } = await db.rpc("school_question_papers", {
+  const { data, error } = await rpc("school_question_papers", {
     p_institution_id: institutionId,
     p_query: query.trim() || null,
     p_archived: archived,
@@ -95,7 +89,7 @@ export async function importQuestionPaper(
   const target = splitTarget(form.target);
   const year = form.examYear.trim() ? Number(form.examYear.trim()) : null;
   if (isDemo()) return demo.createQuestionPaper(institutionId, form, ids, pageCount);
-  const { data, error } = await db.rpc("create_question_paper", {
+  const { data, error } = await rpc("create_question_paper", {
     p_institution_id: institutionId,
     p_title: form.title.trim(),
     p_grade: target?.gradeCode ?? null,
@@ -116,7 +110,7 @@ export async function updateQuestionPaper(
   archived: boolean,
 ): Promise<void> {
   if (isDemo()) return demo.updateQuestionPaper(id, form, archived);
-  const { error } = await db.rpc("update_question_paper", {
+  const { error } = await rpc("update_question_paper", {
     p_id: id,
     p_title: form.title.trim(),
     p_exam_year: form.examYear.trim() ? Number(form.examYear.trim()) : null,

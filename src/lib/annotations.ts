@@ -2,16 +2,10 @@
  * Annotation layers on question papers (P5-07,
  * db/pending/P5-07-paper-annotations.sql). Saved apart from the original file.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
-
 import { parseItems, type DrawItem } from "@/domain/drawing";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
-
-// Not in the generated types until Lovable applies the SQL.
-// TODO(P5-07): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+import { rpc } from "@/lib/rpc";
 
 export interface PageRef {
   paperId: string;
@@ -32,7 +26,7 @@ type Row = Record<string, unknown>;
 
 export async function loadAnnotations(ref: PageRef): Promise<AnnotationLayer[]> {
   if (isDemo()) return demo.loadAnnotations(ref);
-  const { data, error } = await db.rpc("paper_page_annotations", {
+  const { data, error } = await rpc("paper_page_annotations", {
     p_paper_id: ref.paperId,
     p_file_position: ref.filePosition,
     p_page: ref.page,
@@ -56,7 +50,7 @@ export async function saveAnnotations(
   version: number,
 ): Promise<number> {
   if (isDemo()) return demo.saveAnnotations(ref, items, shared, version);
-  const { data, error } = await db.rpc("save_paper_annotations", {
+  const { data, error } = await rpc("save_paper_annotations", {
     p_paper_id: ref.paperId,
     p_file_position: ref.filePosition,
     p_page: ref.page,
