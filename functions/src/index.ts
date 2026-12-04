@@ -51,3 +51,6 @@ export {
 
 // F5: LiveKit webhook endpoint for the app server, and the daily recording retention job.
 export { liveServer, purgeRecordings } from "./live-functions.js";
+
+// P9-09: parents' weekly academic summary (Sunday) and daily alerts.
+export { academicAlerts, weeklySummaries } from "./summary-functions.js";

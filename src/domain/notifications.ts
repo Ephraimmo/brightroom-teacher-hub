@@ -5,7 +5,7 @@
 import type { PlatformRole } from "./permissions";
 
 export type NotificationCategory =
-  "account" | "school" | "family" | "learning" | "announcements" | "messages";
+  "account" | "school" | "family" | "learning" | "announcements" | "messages" | "summaries";
 export type NotificationChannel = "in_app" | "email" | "sms" | "whatsapp";
 export type DeliveryStatus = "delivered" | "queued" | "sent" | "failed" | "skipped";
 export type SkipReason = "preference_off" | "contact_off" | "account_inactive";
@@ -61,6 +61,14 @@ export const NOTIFICATION_CATEGORIES: readonly CategoryInfo[] = [
     code: "messages",
     label: "Messages",
     description: "Messages from teachers, parents and learners.",
+    mandatory: false,
+    defaultEmail: true,
+  },
+  // Added by P9-09 (parent academic summaries and alerts).
+  {
+    code: "summaries",
+    label: "Weekly summaries and alerts",
+    description: "Each child's week at school, missed homework and low marks.",
     mandatory: false,
     defaultEmail: true,
   },

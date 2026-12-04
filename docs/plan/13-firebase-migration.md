@@ -297,7 +297,6 @@ These screens show "isn't switched on yet" (PGRST202):
 | Area                                                                        | Stage | Owner      |
 | --------------------------------------------------------------------------- | ----- | ---------- |
 | Question bank, assessments, sittings, attempts, marking, results, integrity | F7    | session 5e |
-| Academic summaries                                                          | P9-09 | unassigned |
 
 ### Owner steps before publishing
 
@@ -328,3 +327,27 @@ Developed only, not tested. Port of `P10-07-offline-progress.sql` (in git histor
 - `my_resource_progress()` returns the caller's progress on resources they can still see.
 - **Collection:** `resource_progress/{user_id}_{resource_id}`. No new index (a single-field query).
 - The learner's resource view is worked out once per call, not once per tick.
+
+## Done in P9-09 (parent academic summary and alerts)
+
+Developed only, not tested. There was no SQL version; this is new, in [`functions/src/rpc/academic-summary.ts`](../../functions/src/rpc/academic-summary.ts) and [`functions/src/summary-functions.ts`](../../functions/src/summary-functions.ts).
+
+- **What a parent gets, per linked child:**
+  - **Weekly summary** (`weeklySummaries`, Sundays 17:00 South African time) covering the last seven days:
+    - live-lesson attendance (on time, late, under half, missed), using the same rule as the teacher's attendance list;
+    - homework due that week (handed in, late, not handed in);
+    - marks released that week, with the average.
+    - A quiet week sends nothing.
+  - **Alerts** (`academicAlerts`, daily 18:00): homework that has just become overdue, and a released mark under 40% (CAPS levels 1 and 2).
+  - **In the app:** a "This week" panel on My family, from `child_academic_summary(p_learner_id, p_days)`. The child or a linked parent can call it; anyone else gets "Learner not found".
+- **Preferences and consent:**
+  - Sent through `notifyUser()` in a new category, **"Weekly summaries and alerts"** (`summaries`, email on by default). The parent's in-app, email, SMS and WhatsApp choices apply, and they can switch it off.
+  - Nothing is sent for a learner whose latest data-processing consent is refused.
+  - Only claimed, active guardian records at active schools, to active accounts.
+- **Records it keeps:** only what was sent, so a retried job never repeats a message:
+  - `academic_summaries/{parent}_{learner}_{week}`
+  - `academic_alerts/{parent}_{learner}_{kind}_{item}`
+- **Tests (F7):** test results are read from session 5e's planned names (`assessment_attempts`, `assessment_sittings`, `attempt_question_marks`, `assessments`). Until F7 is ported they are empty.
+- **Attendance** is only known for children with their own login, since it comes from live-lesson presence. Class registers aren't recorded yet.
+- `presenceStatus()` was moved out of `live_lesson_attendance` in `live-room.ts` so both use one rule.
+- **Owner step:** none beyond deploying the functions; the two jobs use Cloud Scheduler (Blaze plan).

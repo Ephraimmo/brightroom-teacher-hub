@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import {
+  ClipboardList,
   GraduationCap,
   HeartHandshake,
   Megaphone,
@@ -26,6 +27,7 @@ const CATEGORY_ICONS: Record<NotificationCategory, { icon: LucideIcon; tone: str
   learning: { icon: GraduationCap, tone: "amber" },
   announcements: { icon: Megaphone, tone: "violet" },
   messages: { icon: MessageSquare, tone: "blue" },
+  summaries: { icon: ClipboardList, tone: "green" },
 };
 
 export function NotificationSymbol({ category }: { category: NotificationCategory }) {

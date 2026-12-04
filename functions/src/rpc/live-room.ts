@@ -114,14 +114,19 @@ const ACTIONS = ["allow_speaking", "revoke_speaking", "mute", "mute_all", "remov
 
 async function hasRecordingConsent(learnerId: string): Promise<boolean> {
   const list = (
-    await rows(col("consents").where("learner_id", "==", learnerId).where("type", "==", "lesson_recording"))
+    await rows(
+      col("consents").where("learner_id", "==", learnerId).where("type", "==", "lesson_recording"),
+    )
   ).sort((a, b) => (millis(b["recorded_at"]) ?? 0) - (millis(a["recorded_at"]) ?? 0));
   return list[0]?.["granted"] === true;
 }
 
 const activeRecording = async (id: string) =>
-  (await rows(col("live_recordings").where("lesson_id", "==", id).where("status", "==", "recording")))[0] ??
-  null;
+  (
+    await rows(
+      col("live_recordings").where("lesson_id", "==", id).where("status", "==", "recording"),
+    )
+  )[0] ?? null;
 
 const moderateLiveLesson: RpcHandler = async (ctx) => {
   const lesson = await requireHost(ctx, ctx.args["p_lesson_id"]);
@@ -137,10 +142,15 @@ const moderateLiveLesson: RpcHandler = async (ctx) => {
 
   if (action === "mute_all") {
     const admitted = (
-      await rows(col("live_lesson_participants").where("lesson_id", "==", id).where("status", "==", "admitted"))
+      await rows(
+        col("live_lesson_participants")
+          .where("lesson_id", "==", id)
+          .where("status", "==", "admitted"),
+      )
     ).filter((p) => p["role"] === "learner");
     const batch = db().batch();
-    for (const p of admitted) batch.update(ref("live_lesson_participants", String(p.id)), { muted_at: now() });
+    for (const p of admitted)
+      batch.update(ref("live_lesson_participants", String(p.id)), { muted_at: now() });
     await writeAuditFor(ctx, lesson, action, target, reason, batch);
     await batch.commit();
     return admitted.map((p) => ({ user_id: p["user_id"] }));
@@ -275,9 +285,13 @@ const myHand: RpcHandler = async (ctx) => {
   let position: number | null = null;
   if (at !== null) {
     const others = await rows(
-      col("live_lesson_participants").where("lesson_id", "==", id).where("status", "==", "admitted"),
+      col("live_lesson_participants")
+        .where("lesson_id", "==", id)
+        .where("status", "==", "admitted"),
     );
-    position = others.filter((q) => q["hand_raised_at"] && (millis(q["hand_raised_at"]) ?? 0) <= at).length;
+    position = others.filter(
+      (q) => q["hand_raised_at"] && (millis(q["hand_raised_at"]) ?? 0) <= at,
+    ).length;
   }
   return [{ raised: at !== null, queue_position: position, can_speak: p["can_speak"] === true }];
 };
@@ -289,7 +303,8 @@ const sendLiveChat: RpcHandler = async (ctx) => {
   const id = lessonId(ctx);
   const l = await liveLessonRow(id);
   if (!uid || !(await inLiveLesson(ctx, l))) return fail("LBRJ2", "You're not in this lesson");
-  if (!["scheduled", "live"].includes(String(l!["status"]))) return fail("LBRJ2", "This lesson is over");
+  if (!["scheduled", "live"].includes(String(l!["status"])))
+    return fail("LBRJ2", "This lesson is over");
   let kind = str(ctx.args["p_kind"]);
   const body = trimmed(ctx.args["p_body"]);
   if (!kind || !["chat", "question"].includes(kind) || body.length < 1 || body.length > 400) {
@@ -300,7 +315,9 @@ const sendLiveChat: RpcHandler = async (ctx) => {
     if (kind === "chat" && l!["chat_enabled"] === false) return fail("LBRC2", "Chat is off");
     if (hasContactDetails(body)) return fail("LBRC4", "No contact details or links");
     const since = Timestamp.fromMillis(Date.now() - MINUTE);
-    const recent = await rows(col("live_lesson_chat").where("user_id", "==", uid).where("created_at", ">", since));
+    const recent = await rows(
+      col("live_lesson_chat").where("user_id", "==", uid).where("created_at", ">", since),
+    );
     if (recent.length >= 12) return fail("LBRC3", "Too many messages");
   } else if (kind === "question") {
     kind = "chat";
@@ -330,7 +347,11 @@ const liveChatMessages: RpcHandler = async (ctx) => {
   const host = await hostsLiveLesson(ctx, l);
   const after = Number(ctx.args["p_after_id"] ?? 0) || 0;
   const list = await rows(
-    col("live_lesson_chat").where("lesson_id", "==", id).where("id", ">", after).orderBy("id").limit(300),
+    col("live_lesson_chat")
+      .where("lesson_id", "==", id)
+      .where("id", ">", after)
+      .orderBy("id")
+      .limit(300),
   );
   const out = [];
   for (const c of list) {
@@ -378,7 +399,8 @@ const hideLiveChat: RpcHandler = async (ctx) => {
   await db().runTransaction(async (tx) => {
     const m = await tx.get(docRef);
     const d = m.data();
-    if (!d || d["lesson_id"] !== lesson.id || d["hidden_at"]) return fail("LBR03", "Message not found");
+    if (!d || d["lesson_id"] !== lesson.id || d["hidden_at"])
+      return fail("LBR03", "Message not found");
     tx.update(docRef, { hidden_at: now(), hidden_by: ctx.uid, hidden_reason: reason });
     writeAudit(
       {
@@ -412,7 +434,8 @@ const schoolLiveChat: RpcHandler = async (ctx) => {
   const lesson = await liveLessonRow(ctx.args["p_lesson_id"]);
   const school = lesson ? String(lesson["institution_id"]) : "";
   const platform = await isPlatformAdmin(ctx);
-  if (!lesson || !(platform || (await isSchoolAdmin(ctx, school)))) return fail("LBR03", "Lesson not found");
+  if (!lesson || !(platform || (await isSchoolAdmin(ctx, school))))
+    return fail("LBR03", "Lesson not found");
   await writeAudit({
     actor_user_id: ctx.uid,
     actor_role: platform ? "platform_admin" : "school_admin",
@@ -421,7 +444,9 @@ const schoolLiveChat: RpcHandler = async (ctx) => {
     entity_type: "live_lesson",
     entity_id: String(lesson.id),
   });
-  const list = await rows(col("live_lesson_chat").where("lesson_id", "==", lesson.id).orderBy("id"));
+  const list = await rows(
+    col("live_lesson_chat").where("lesson_id", "==", lesson.id).orderBy("id"),
+  );
   const out = [];
   for (const c of list) {
     out.push({
@@ -442,7 +467,10 @@ const schoolLiveChat: RpcHandler = async (ctx) => {
 
 const setInroomLearners: RpcHandler = async (ctx) => {
   const lesson = await requireHost(ctx, ctx.args["p_lesson_id"]);
-  if (lesson["status"] === "cancelled" || Date.now() > (millis(lesson["ends_at"]) ?? 0) + 120 * MINUTE) {
+  if (
+    lesson["status"] === "cancelled" ||
+    Date.now() > (millis(lesson["ends_at"]) ?? 0) + 120 * MINUTE
+  ) {
     return fail("LBRH1", "That lesson can't be changed");
   }
   const wanted = [
@@ -451,7 +479,9 @@ const setInroomLearners: RpcHandler = async (ctx) => {
   const members = new Set(
     (
       await rows(
-        col("class_memberships").where("class_id", "==", lesson["class_id"]).where("ended_on", "==", null),
+        col("class_memberships")
+          .where("class_id", "==", lesson["class_id"])
+          .where("ended_on", "==", null),
       )
     ).map((m) => String(m["learner_id"])),
   );
@@ -459,7 +489,8 @@ const setInroomLearners: RpcHandler = async (ctx) => {
   const current = await rows(col("live_lesson_inroom").where("lesson_id", "==", lesson.id));
   const batch = db().batch();
   for (const c of current) {
-    if (!wanted.includes(String(c["learner_id"]))) batch.delete(ref("live_lesson_inroom", String(c.id)));
+    if (!wanted.includes(String(c["learner_id"])))
+      batch.delete(ref("live_lesson_inroom", String(c.id)));
   }
   const have = new Set(current.map((c) => String(c["learner_id"])));
   for (const l of wanted) {
@@ -574,6 +605,40 @@ export async function closeLessonPresence(lessonId_: string, at: string): Promis
   return open.length;
 }
 
+/**
+ * One learner's attendance at one lesson from their presence rows (also used
+ * by the weekly academic summary, P9-09). Each interval is clipped to the
+ * lesson and overlaps are merged so time counts once.
+ */
+export function presenceStatus(start: number, end: number, mine: Row[]) {
+  const spans = mine
+    .map((p) => [
+      Math.max(millis(p["joined_at"]) ?? 0, start),
+      Math.min(millis(p["left_at"]) ?? Date.now(), end),
+    ])
+    .filter(([a, b]) => b! > a!)
+    .sort((x, y) => x[0]! - y[0]! || x[1]! - y[1]!);
+  const merged: number[][] = [];
+  for (const s of spans) {
+    const last = merged[merged.length - 1];
+    if (last && s[0]! <= last[1]!) last[1] = Math.max(last[1]!, s[1]!);
+    else merged.push([...s]);
+  }
+  const secs = merged.reduce((t, s) => t + (s[1]! - s[0]!) / 1000, 0);
+  const first = mine.length
+    ? Math.min(...mine.map((p) => millis(p["joined_at"]) ?? Infinity))
+    : null;
+  const status: "absent" | "partial" | "late" | "present" =
+    merged.length === 0
+      ? "absent"
+      : secs / Math.max((end - start) / 1000, 1) < 0.5
+        ? "partial"
+        : first! > start + 5 * MINUTE
+          ? "late"
+          : "present";
+  return { status, secs, merged, first };
+}
+
 const liveLessonAttendance: RpcHandler = async (ctx) => {
   const lesson = await liveLessonRow(ctx.args["p_lesson_id"]);
   if (!(await canSeeLesson(ctx, lesson))) return fail("LBR03", "Lesson not found");
@@ -583,7 +648,9 @@ const liveLessonAttendance: RpcHandler = async (ctx) => {
   const presence = await rows(col("live_presence").where("lesson_id", "==", id));
   const chat = await rows(col("live_lesson_chat").where("lesson_id", "==", id));
   const members = await rows(
-    col("class_memberships").where("class_id", "==", lesson!["class_id"]).where("ended_on", "==", null),
+    col("class_memberships")
+      .where("class_id", "==", lesson!["class_id"])
+      .where("ended_on", "==", null),
   );
   const out = [];
   for (const m of members) {
@@ -591,30 +658,7 @@ const liveLessonAttendance: RpcHandler = async (ctx) => {
     if (!le) continue;
     const uid = le["user_id"] as string | undefined;
     const mine = uid ? presence.filter((p) => p["user_id"] === uid) : [];
-    // Clip each interval to the lesson, then merge overlaps so time counts once.
-    const spans = mine
-      .map((p) => [
-        Math.max(millis(p["joined_at"]) ?? 0, start),
-        Math.min(millis(p["left_at"]) ?? Date.now(), end),
-      ])
-      .filter(([a, b]) => b! > a!)
-      .sort((x, y) => x[0]! - y[0]! || x[1]! - y[1]!);
-    const merged: number[][] = [];
-    for (const s of spans) {
-      const last = merged[merged.length - 1];
-      if (last && s[0]! <= last[1]!) last[1] = Math.max(last[1]!, s[1]!);
-      else merged.push([...s]);
-    }
-    const secs = merged.reduce((t, s) => t + (s[1]! - s[0]!) / 1000, 0);
-    const first = mine.length ? Math.min(...mine.map((p) => millis(p["joined_at"]) ?? Infinity)) : null;
-    const status =
-      merged.length === 0
-        ? "absent"
-        : secs / Math.max((end - start) / 1000, 1) < 0.5
-          ? "partial"
-          : first! > start + 5 * MINUTE
-            ? "late"
-            : "present";
+    const { status, secs, merged, first } = presenceStatus(start, end, mine);
     out.push({
       learner_id: le.id,
       name: learnerName(le),
@@ -742,10 +786,15 @@ const beginLessonRecording: RpcHandler = async (ctx) => {
   const lesson = await requireHost(ctx, ctx.args["p_lesson_id"]);
   const id = String(lesson.id);
   if (!(await recordingAllowed(lesson))) return fail("LBRR1", "Recording is off at this school");
-  if (lesson["status"] !== "live" || (await activeRecording(id))) return fail("LBRR2", "Not possible now");
+  if (lesson["status"] !== "live" || (await activeRecording(id)))
+    return fail("LBRR2", "Not possible now");
   // Learners already allowed to speak without consent must stop first.
   const speakers = (
-    await rows(col("live_lesson_participants").where("lesson_id", "==", id).where("status", "==", "admitted"))
+    await rows(
+      col("live_lesson_participants")
+        .where("lesson_id", "==", id)
+        .where("status", "==", "admitted"),
+    )
   ).filter((p) => p["role"] === "learner" && p["can_speak"] === true);
   for (const p of speakers) {
     if (!(p["learner_id"] && (await hasRecordingConsent(String(p["learner_id"]))))) {
@@ -756,7 +805,14 @@ const beginLessonRecording: RpcHandler = async (ctx) => {
   const path = `${String(lesson["institution_id"])}/${id}/${recordingId}.mp4`;
   await db().runTransaction(async (tx) => {
     // The one-active-recording rule: read first, so two starts at once can't both win.
-    if ((await rows(col("live_recordings").where("lesson_id", "==", id).where("status", "==", "recording"), tx)).length > 0) {
+    if (
+      (
+        await rows(
+          col("live_recordings").where("lesson_id", "==", id).where("status", "==", "recording"),
+          tx,
+        )
+      ).length > 0
+    ) {
       return fail("LBRR2", "Not possible now");
     }
     tx.create(ref("live_recordings", recordingId), {
@@ -793,7 +849,8 @@ const attachRecordingEgress: RpcHandler = async (ctx) => {
   const recordingId = trimmed(ctx.args["p_recording_id"]);
   const r = await getRow("live_recordings", recordingId);
   const lesson = r ? await liveLessonRow(r["lesson_id"]) : null;
-  if (!r || !lesson || !(await hostsLiveLesson(ctx, lesson))) return fail("LBR03", "Recording not found");
+  if (!r || !lesson || !(await hostsLiveLesson(ctx, lesson)))
+    return fail("LBR03", "Recording not found");
   const failure = str(ctx.args["p_failure"]);
   if (r["status"] !== "recording") return null;
   await ref("live_recordings", recordingId).update(
@@ -856,7 +913,8 @@ export async function recordEgressEvent(a: {
 
 const liveRecordingActive: RpcHandler = async (ctx) => {
   const lesson = await liveLessonRow(ctx.args["p_lesson_id"]);
-  if (!lesson || !((await inLiveLesson(ctx, lesson)) || (await hostsLiveLesson(ctx, lesson)))) return [];
+  if (!lesson || !((await inLiveLesson(ctx, lesson)) || (await hostsLiveLesson(ctx, lesson))))
+    return [];
   const active = await activeRecording(String(lesson.id));
   return [
     {
@@ -880,7 +938,8 @@ async function canWatchRecordings(ctx: RpcContext, lesson: Row): Promise<boolean
 
 const lessonRecordings: RpcHandler = async (ctx) => {
   const lesson = await liveLessonRow(ctx.args["p_lesson_id"]);
-  if (!lesson || !(await canWatchRecordings(ctx, lesson))) return fail("LBRR4", "Recording not available");
+  if (!lesson || !(await canWatchRecordings(ctx, lesson)))
+    return fail("LBRR4", "Recording not available");
   const seeAll = (await hostsLiveLesson(ctx, lesson)) || (await isPlatformAdmin(ctx));
   const list = (await rows(col("live_recordings").where("lesson_id", "==", lesson.id)))
     .filter((r) => r["status"] !== "deleted" && (r["status"] === "ready" || seeAll))
@@ -924,7 +983,8 @@ export async function purgeExpiredRecordings(): Promise<string[]> {
   const out: string[] = [];
   const cutoff = Date.now();
   for (const r of await rows(col("live_recordings").where("status", "in", ["ready", "failed"]))) {
-    const until = millis(r["retention_until"]) ?? (millis(r["started_at"]) ?? 0) + RETENTION_DAYS * 86_400_000;
+    const until =
+      millis(r["retention_until"]) ?? (millis(r["started_at"]) ?? 0) + RETENTION_DAYS * 86_400_000;
     if (until < cutoff) {
       await ref("live_recordings", String(r.id)).update({ status: "deleted" });
       if (r["file_path"]) out.push(String(r["file_path"]));

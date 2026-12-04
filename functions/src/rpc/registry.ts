@@ -4,6 +4,7 @@
  * docs/plan/13-firebase-migration.md). An unknown name returns PGRST202,
  * which the app already shows as "isn't switched on yet".
  */
+import { ACADEMIC_SUMMARY_HANDLERS } from "./academic-summary.js";
 import { ACCOUNT_HANDLERS } from "./accounts.js";
 import { ASSIGNMENT_HANDLERS } from "./assignments.js";
 import { requireUser } from "./auth.js";
@@ -60,7 +61,7 @@ export const HANDLERS: Record<string, RpcHandler> = {
   ...ASSIGNMENT_HANDLERS,
   ...MESSAGING_HANDLERS,
   ...MEETING_HANDLERS,
-  // F8: plans, subscriptions, payments, parent suspension (P9-01 to P9-08; not P9-09)
+  // F8: plans, subscriptions, payments, parent suspension (P9-01 to P9-08)
   ...BILLING_HANDLERS,
   // F4: resources, files, publishing, papers, annotations, whiteboards, library (P5)
   ...RESOURCE_HANDLERS,
@@ -71,4 +72,6 @@ export const HANDLERS: Record<string, RpcHandler> = {
   ...LIVE_ROOM_HANDLERS,
   // P10-07: offline resource progress
   ...OFFLINE_PROGRESS_HANDLERS,
+  // P9-09: parent academic summary (the weekly and daily jobs are in ../summary-functions.ts)
+  ...ACADEMIC_SUMMARY_HANDLERS,
 };

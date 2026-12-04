@@ -7,6 +7,7 @@ import { AppShell } from "@/components/app-shell/app-shell";
 import { useAuth } from "@/components/auth/auth-provider";
 import { LinkChildPanel } from "@/components/account/link-child-panel";
 import { ChildHomeworkPanel } from "@/components/assignments/homework-progress";
+import { ChildWeekPanel } from "@/components/family/child-week-panel";
 import { DashboardPanel, Figures } from "@/components/dashboard/dashboard-parts";
 import { FormField } from "@/components/design/form-field";
 import { SectionHeader } from "@/components/design/page-header";
@@ -151,6 +152,8 @@ function ChildDashboard({ child }: { child: FamilyChild }) {
           ]}
         />
       </DashboardPanel>
+
+      <ChildWeekPanel learnerId={child.learnerId} name={name} />
 
       <ChildHomeworkPanel learnerId={child.learnerId} name={name} />
 

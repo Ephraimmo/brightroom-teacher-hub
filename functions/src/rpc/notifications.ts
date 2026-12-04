@@ -92,6 +92,15 @@ export const NOTIFICATION_CATEGORIES = [
     default_email: true,
     sort_order: 6,
   },
+  // P9-09
+  {
+    code: "summaries",
+    label: "Weekly summaries and alerts",
+    description: "Each child's week at school, missed homework and low marks.",
+    mandatory: false,
+    default_email: true,
+    sort_order: 7,
+  },
 ] as const;
 export const CHANNELS = ["in_app", "email", "sms", "whatsapp"] as const;
 const EXTERNAL = ["email", "sms", "whatsapp"] as const;
