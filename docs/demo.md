@@ -72,3 +72,4 @@ The emails end in `@demo.learnbridge.test`, which can't receive mail. Every name
 4. Add a case to `src/test/demo.test.tsx`.
 
 Changing the shape of `DemoState`? Bump `version` in three places: the `DemoState` type, `createDemoSeed()`, and the check in `state()` in the demo store. Tabs holding old saved data then start afresh.
+- Lesson recording (P6-13): the sample school has recording on. The teacher can record; Watch shows a note because the demo makes no video.

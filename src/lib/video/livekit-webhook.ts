@@ -75,6 +75,33 @@ export interface LiveKitWebhookEvent {
   createdAt?: number | string;
   room?: { name?: string };
   participant?: { identity?: string; joinedAt?: number | string };
+  /** Sent with egress_started / egress_ended (P6-13). Durations are nanoseconds. */
+  egressInfo?: {
+    egressId?: string;
+    roomName?: string;
+    status?: string | number;
+    error?: string;
+    fileResults?: { size?: number | string; duration?: number | string }[];
+    file?: { size?: number | string; duration?: number | string };
+  };
+}
+
+/** What a finished recording amounts to: size in bytes, length in seconds, or why it failed. */
+export function egressOutcome(info: NonNullable<LiveKitWebhookEvent["egressInfo"]>): {
+  sizeBytes: number;
+  durationSeconds: number;
+  failure: string | null;
+} {
+  const file = info.fileResults?.[0] ?? info.file;
+  const sizeBytes = Math.max(0, Math.round(Number(file?.size ?? 0)) || 0);
+  const durationSeconds = Math.max(0, Math.round((Number(file?.duration ?? 0) || 0) / 1e9));
+  const status = String(info.status ?? "");
+  const failed = /FAIL|ABORT|LIMIT/i.test(status) || Boolean(info.error);
+  return {
+    sizeBytes,
+    durationSeconds,
+    failure: failed ? (info.error || status || "Recording failed").slice(0, 300) : null,
+  };
 }
 
 /** The lesson id in a room called "lesson-<uuid>", or null for any other room. */

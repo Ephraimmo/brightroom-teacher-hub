@@ -64,6 +64,16 @@ export interface DemoLiveParticipant {
   leftAt?: string | null;
 }
 
+/** P6-13: a recording of a live lesson (the demo makes no real file). */
+export interface DemoLiveRecording {
+  id: string;
+  lessonId: string;
+  status: "recording" | "ready";
+  startedAt: string;
+  endedAt: string | null;
+  startedBy: string;
+}
+
 export function demoLiveLessons(): { liveLessons: DemoLiveLesson[] } {
   const lesson = (
     n: number,

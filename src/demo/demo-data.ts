@@ -47,6 +47,7 @@ import {
   type DemoLiveLesson,
   type DemoLiveParticipant,
   type DemoLiveChatMessage,
+  type DemoLiveRecording,
 } from "./demo-live-lessons-data";
 import type { LearnerSuspension } from "@/domain/learner-suspensions";
 import {
@@ -514,7 +515,7 @@ export interface DemoAttempt {
 }
 
 export interface DemoState {
-  version: 33;
+  version: 34;
   users: DemoUser[];
   schools: DemoSchool[];
   memberships: DemoMembership[];
@@ -598,6 +599,8 @@ export interface DemoState {
   liveChat: DemoLiveChatMessage[];
   /** P6-11: learners marked as physically in the room for a hybrid lesson. */
   liveInRoom: { lessonId: string; learnerId: string }[];
+  /** P6-13: recordings of live lessons. */
+  liveRecordings: DemoLiveRecording[];
   nextId: number;
 }
 
@@ -758,7 +761,7 @@ const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).t
 export function createDemoSeed(): DemoState {
   auditId = 0;
   return {
-    version: 33,
+    version: 34,
     users: [
       user(PLATFORM, "Thandi Nkosi", "thandi.nkosi", ["platform_admin"], { mfaFactors: 1 }),
       user(HEAD, "Lerato Mokoena", "lerato.mokoena", [], {
@@ -1074,6 +1077,7 @@ export function createDemoSeed(): DemoState {
     liveParticipants: demoLiveParticipants(),
     liveChat: [],
     liveInRoom: [],
+    liveRecordings: [],
     nextId: 100,
   };
 }

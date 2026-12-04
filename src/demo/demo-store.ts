@@ -142,6 +142,7 @@ import type { LessonRoomAccess } from "@/lib/join-lesson";
 import type { ModerationAction } from "@/lib/video.functions";
 import { summarizeAttendance, type AttendanceRow } from "@/domain/attendance";
 import type { LessonBoardChoice, LiveBoardState } from "@/lib/live-board";
+import type { LessonRecording, RecordingState } from "@/domain/recording";
 import {
   ANSWER_MAX,
   CHAT_MAX,
@@ -253,7 +254,7 @@ function state(): DemoState {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.version === 33) return (cache = parsed);
+      if (parsed.version === 34) return (cache = parsed);
     } catch {
       // Unreadable: start again from the sample data.
     }
@@ -10000,4 +10001,93 @@ export const getLiveBoardState = async (lessonId: string): Promise<LiveBoardStat
       version: page.version,
       pageCount: b.pages.length,
     };
+  });
+
+// ---------------------------------------------------------------------------
+// Lesson recording (P6-13). The demo keeps the list and the rules but makes no real video.
+
+const recordingAllowed = (s: DemoState, lesson: DemoLiveLesson) =>
+  policyOn(s, lesson.institutionId, "lesson_recording", false);
+
+const canWatch = (s: DemoState, lesson: DemoLiveLesson) => {
+  const u = me(s);
+  return (
+    isActive(u) &&
+    (hostsLesson(s, u.id, lesson) ||
+      isPlatformAdmin(u) ||
+      s.liveParticipants.some((p) => p.lessonId === lesson.id && p.userId === u.id))
+  );
+};
+
+export const getRecordingState = async (lessonId: string): Promise<RecordingState> =>
+  read((s) => {
+    const u = me(s);
+    const lesson = liveLessonById(s, lessonId);
+    const host = hostsLesson(s, u.id, lesson);
+    const inRoom = participantOf(s, lessonId, u.id)?.status === "admitted";
+    if (!isActive(u) || (!host && !inRoom)) fail("LBRJ2", "You're not in this lesson");
+    const active = s.liveRecordings.find((r) => r.lessonId === lessonId && r.status === "recording");
+    return {
+      allowed: recordingAllowed(s, lesson),
+      active: Boolean(active),
+      since: active?.startedAt ?? null,
+    };
+  });
+
+export const startRecording = async (lessonId: string): Promise<void> =>
+  change((s) => {
+    const { u, lesson } = requireHost(s, lessonId);
+    if (!recordingAllowed(s, lesson)) fail("LBRR1", "Recording is off at this school");
+    if (
+      lesson.status !== "live" ||
+      s.liveRecordings.some((r) => r.lessonId === lessonId && r.status === "recording")
+    )
+      fail("LBRR2", "Not possible now");
+    const unconsented = s.liveParticipants.find((p) => {
+      if (p.lessonId !== lessonId || p.role !== "learner" || p.status !== "admitted" || !p.canSpeak)
+        return false;
+      const consent = s.consents
+        .filter((c) => c.learnerId === p.learnerId)
+        .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))[0];
+      return !(consent?.granted ?? false);
+    });
+    if (unconsented) fail("LBRR3", "A speaker has not consented");
+    s.liveRecordings.push({
+      id: `demo-recording-${s.nextId++}`,
+      lessonId,
+      status: "recording",
+      startedAt: new Date().toISOString(),
+      endedAt: null,
+      startedBy: u.id,
+    });
+  });
+
+export const stopRecording = async (lessonId: string): Promise<void> =>
+  change((s) => {
+    requireHost(s, lessonId);
+    const r = s.liveRecordings.find((x) => x.lessonId === lessonId && x.status === "recording");
+    if (!r) fail("LBRR2", "Not recording");
+    r.status = "ready";
+    r.endedAt = new Date().toISOString();
+  });
+
+export const listLessonRecordings = async (lessonId: string): Promise<LessonRecording[]> =>
+  read((s) => {
+    const lesson = liveLessonById(s, lessonId);
+    if (!canWatch(s, lesson)) fail("LBRR4", "Recording not available");
+    const u = me(s);
+    return s.liveRecordings
+      .filter((r) => r.lessonId === lessonId && r.status === "ready")
+      .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+      .map((r) => ({
+        id: r.id,
+        status: r.status,
+        startedAt: r.startedAt,
+        durationSeconds: Math.max(
+          1,
+          Math.round((new Date(r.endedAt ?? r.startedAt).getTime() - new Date(r.startedAt).getTime()) / 1000),
+        ),
+        retentionUntil: new Date(new Date(r.endedAt ?? r.startedAt).getTime() + 90 * 86_400_000).toISOString(),
+        mine: r.startedBy === u.id,
+      }));
   });

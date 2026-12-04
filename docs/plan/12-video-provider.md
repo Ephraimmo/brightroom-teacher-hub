@@ -33,3 +33,9 @@ Agora stays the fallback: the plan says to compare both on real South African co
 ## Attendance webhook (P6-09)
 
 Attendance is recorded from LiveKit's own join and leave reports. In the LiveKit Cloud dashboard add a webhook (Project settings, Webhooks) pointing at `https://<your site>/api/webhooks/livekit`, signed with the same API key and secret as above. Without it the classroom still works but attendance stays empty. The endpoint only accepts calls signed with the project's API secret.
+
+## Recording lessons (P6-13)
+
+Recording is **off by default** and is a school choice (Settings, "Lesson recordings"). When it is on, the teacher presses "Record lesson"; everyone in the room sees a red banner while it runs, and learners read a notice first. A learner whose parent hasn't consented to lesson recording can't be allowed to speak while a recording is running. The recording is made by LiveKit's recorder (egress) straight into a **private** S3-compatible bucket and is kept 90 days. Only the lesson's teacher, the school's admins and the learners in the class can watch it, through a ten-minute signed link issued after the database agrees; each view is audited.
+
+Secrets (server only, Lovable Secrets): `RECORDING_S3_BUCKET`, `RECORDING_S3_ACCESS_KEY`, `RECORDING_S3_SECRET`, and for non-Amazon storage `RECORDING_S3_ENDPOINT` and `RECORDING_S3_REGION`. In LiveKit Cloud, add the `egress_ended` event to the webhook set up for attendance. A daily job should call `purge_expired_recordings()` (service role) and delete the files it returns.

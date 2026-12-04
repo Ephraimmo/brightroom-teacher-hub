@@ -32,6 +32,23 @@ export const Route = createFileRoute("/api/webhooks/livekit")({
         } catch {
           return new Response("Bad request", { status: 400 });
         }
+        if (payload.event === "egress_ended" && payload.egressInfo?.egressId) {
+          const { egressOutcome } = await import("@/lib/video/livekit-webhook");
+          const out = egressOutcome(payload.egressInfo);
+          const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
+          const call = admin.rpc.bind(admin) as unknown as (
+            name: string,
+            args: Record<string, unknown>,
+          ) => PromiseLike<{ error: unknown }>;
+          const done = await call("record_egress_event", {
+            p_egress_id: payload.egressInfo.egressId,
+            p_event: "ended",
+            p_duration_seconds: out.durationSeconds,
+            p_size_bytes: out.sizeBytes,
+            p_failure: out.failure,
+          });
+          return done.error ? new Response("Retry later", { status: 500 }) : new Response("OK");
+        }
         const lessonId = lessonIdFromRoom(payload.room?.name);
         if (!lessonId) return new Response("Ignored", { status: 200 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

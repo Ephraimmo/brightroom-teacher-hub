@@ -12,6 +12,7 @@ import { leaveLesson } from "@/lib/join-lesson";
 
 import { BoardPanel } from "./board-panel";
 import { ChatPanel } from "./chat-panel";
+import { RecordingBanner, RecordingsList } from "./recording-panel";
 import { HybridPanel } from "./hybrid-panel";
 import { HandControl } from "./hand-control";
 import { WaitingRoom } from "./join-panel";
@@ -94,6 +95,7 @@ function Classroom({ lessonId, audience }: { lessonId: string; audience: Audienc
 
       {room.status === "connected" || room.status === "reconnecting" ? (
         <>
+          <RecordingBanner lessonId={lessonId} host={audience === "teacher"} />
           <BoardPanel lessonId={lessonId} host={audience === "teacher"} room={room} />
           <SharedScreen
             tile={activeSharer(room.tiles) ?? room.tiles.find((t) => t.sharing) ?? null}
@@ -173,6 +175,7 @@ function Classroom({ lessonId, audience }: { lessonId: string; audience: Audienc
           ) : (
             <HandControl lessonId={lessonId} refreshKey={room.pings} onChanged={room.notifyHands} />
           )}
+          <RecordingsList lessonId={lessonId} />
           <ChatPanel
             lessonId={lessonId}
             host={audience === "teacher"}
