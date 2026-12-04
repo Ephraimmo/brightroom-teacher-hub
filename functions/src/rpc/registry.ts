@@ -11,6 +11,8 @@ import { BILLING_HANDLERS } from "./billing.js";
 import { CLASS_HANDLERS } from "./classes.js";
 import { DASHBOARD_HANDLERS } from "./dashboards.js";
 import { GUARDIAN_HANDLERS } from "./guardians.js";
+import { LIVE_LESSON_HANDLERS } from "./live-lessons.js";
+import { LIVE_ROOM_HANDLERS } from "./live-room.js";
 import { LEARNER_IMPORT_HANDLERS } from "./learner-import.js";
 import { LEARNER_PROFILE_HANDLERS } from "./learner-profile.js";
 import { LEARNER_HANDLERS } from "./learners.js";
@@ -63,4 +65,7 @@ export const HANDLERS: Record<string, RpcHandler> = {
   ...RESOURCE_HANDLERS,
   ...PAPER_HANDLERS,
   ...WHITEBOARD_HANDLERS,
+  // F5: live lessons, joining, moderation, chat, attendance, board, recordings (P6-02 to P6-13)
+  ...LIVE_LESSON_HANDLERS,
+  ...LIVE_ROOM_HANDLERS,
 };

@@ -252,6 +252,22 @@ Developed only, not tested, and **not run**. The owner runs it once, from their 
 5. **Invite.** Run `node scripts/copy-from-lovable.ts --project <id> --send-invites`. Each person gets one email; `migration_invites/{uid}` records it.
 6. **Try one account first.** Add `--only <email>` to any step. Copy and invite right before F10, so accounts made on Lovable Cloud in between aren't missed. Running it again picks them up.
 
+## Done in F5 (live lessons)
+
+Developed only, not tested. All of P6-02 to P6-13 and P5-10.
+
+| SQL it replaces                                             | Handler file (`functions/src/rpc/`) |
+| ----------------------------------------------------------- | ----------------------------------- |
+| P6-02 schedule, change, cancel, lists; P6-03 join, waiting room | `live-lessons.ts`               |
+| P6-06 moderation, P6-07 hands, P6-08 chat, P6-09 attendance, P6-11 hybrid room, P5-10 board, P6-13 recordings | `live-room.ts` |
+
+- **Collections:** `live_lessons`, `live_lesson_participants/{lesson}_{user}`, `live_lesson_chat` (numeric ids that rise with time, so the app pages with "after id"), `live_lesson_inroom`, `live_presence`, `live_presence_events` (LiveKit event ids, so a repeat delivery changes nothing), `live_recordings`, `live_host_locks/{user}`.
+- **Locks replace Postgres rules.** A host's overlapping lessons are stopped by every schedule and change reading and writing `live_host_locks/{user}` in one transaction. One active recording per lesson is checked inside a transaction.
+- **liveServer** (`functions/src/live-functions.ts`) takes LiveKit's webhook events from the app server: `record_lesson_presence`, `close_lesson_presence`, `record_egress_event`. Key: `LIVE_SERVER_KEY` (header `x-live-key`). These three are not rpc handlers.
+- **purgeRecordings** runs daily and marks recordings past 90 days as deleted. The files are in the S3-compatible recordings bucket (not Firebase Storage), so add a lifecycle rule of 95 days there.
+- **Indexes** added for lessons by class and by school over time, and for chat paging and the per-person rate limit.
+- Room names stay `lesson-<id>`, so lesson ids must remain `newId()` uuids (the webhook reads them back).
+
 ## Done in F10 (switch to Firebase, Supabase removed)
 
 Developed only, not tested. The owner chose to flip **before F5 (live lessons) and F7 (exams) were ported**.
@@ -280,7 +296,6 @@ These screens show "isn't switched on yet" (PGRST202):
 
 | Area                                                                                                    | Stage  | Owner      |
 | ------------------------------------------------------------------------------------------------------- | ------ | ---------- |
-| Live lessons: schedule, join, waiting room, moderation, hands, chat, attendance, recordings, live board | F5     | session 99 |
 | Question bank, assessments, sittings, attempts, marking, results, integrity                             | F7     | session 5e |
 | Offline progress sync (`my_resource_progress`, `sync_resource_progress`)                                | P10-07 | unassigned |
 | Academic summaries                                                                                      | P9-09  | unassigned |
