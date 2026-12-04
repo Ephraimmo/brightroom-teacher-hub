@@ -13,6 +13,7 @@ import {
   type DeviceKind,
 } from "@/domain/classroom";
 import { PERSONAL_MIC, ROOM_MIC } from "@/domain/hybrid";
+import { BOARD_TOPIC } from "@/domain/live-board";
 import { getLessonRoomAccess } from "@/lib/join-lesson";
 
 type Track = RemoteTrack | LocalTrack;
@@ -69,6 +70,7 @@ export function useClassroom(lessonId: string) {
   const [canPublish, setCanPublish] = useState(false);
   const [screenProblem, setScreenProblem] = useState<string | null>(null);
   const [pings, setPings] = useState(0);
+  const boardHandlers = useRef(new Set<(payload: Uint8Array) => void>());
   const [roomMode, setRoomModeState] = useState(false);
   const [roomVolume, setRoomVolume] = useState(0.8);
   const [autoDuck, setAutoDuck] = useState(true);
@@ -160,7 +162,16 @@ export function useClassroom(lessonId: string) {
         const listen = room as unknown as { on: (event: string, handler: () => void) => void };
         for (const e of events) listen.on(e, refresh);
         // A small message from anyone in the room: the hands or people changed, so re-read them.
-        room.on(RoomEvent.DataReceived, () => setPings((n) => n + 1));
+        room.on(
+          RoomEvent.DataReceived,
+          (payload: Uint8Array, _from?: unknown, _kind?: unknown, topic?: string) => {
+            if (topic === BOARD_TOPIC) {
+              for (const handler of boardHandlers.current) handler(payload);
+              return;
+            }
+            setPings((n) => n + 1);
+          },
+        );
         room.on(RoomEvent.Reconnecting, () => setStatus("reconnecting"));
         room.on(RoomEvent.Reconnected, () => {
           setStatus("connected");
@@ -292,6 +303,23 @@ export function useClassroom(lessonId: string) {
     [simulated, refresh],
   );
 
+  /** Sends a whiteboard message to everyone in the room (P5-10). */
+  const sendBoard = useCallback((payload: Uint8Array<ArrayBuffer>) => {
+    const room = roomRef.current;
+    if (!room) return;
+    void room.localParticipant
+      .publishData(payload, { reliable: true, topic: BOARD_TOPIC })
+      .catch(() => undefined);
+  }, []);
+
+  /** Listens for whiteboard messages; returns a function that stops listening. */
+  const subscribeBoard = useCallback((handler: (payload: Uint8Array) => void) => {
+    boardHandlers.current.add(handler);
+    return () => {
+      boardHandlers.current.delete(handler);
+    };
+  }, []);
+
   /** Uses a different microphone or camera. */
   const chooseDevice = useCallback(async (kind: DeviceKind, deviceId: string) => {
     const room = roomRef.current;
@@ -322,6 +350,8 @@ export function useClassroom(lessonId: string) {
     screenProblem,
     pings,
     notifyHands,
+    sendBoard,
+    subscribeBoard,
     roomMode,
     setRoomMode,
     roomVolume,

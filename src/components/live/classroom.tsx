@@ -10,6 +10,7 @@ import { remoteVolume } from "@/domain/hybrid";
 import { activeSharer, deviceLabel, orderPeople, statusText } from "@/domain/classroom";
 import { leaveLesson } from "@/lib/join-lesson";
 
+import { BoardPanel } from "./board-panel";
 import { ChatPanel } from "./chat-panel";
 import { HybridPanel } from "./hybrid-panel";
 import { HandControl } from "./hand-control";
@@ -93,6 +94,7 @@ function Classroom({ lessonId, audience }: { lessonId: string; audience: Audienc
 
       {room.status === "connected" || room.status === "reconnecting" ? (
         <>
+          <BoardPanel lessonId={lessonId} host={audience === "teacher"} room={room} />
           <SharedScreen
             tile={activeSharer(room.tiles) ?? room.tiles.find((t) => t.sharing) ?? null}
           />

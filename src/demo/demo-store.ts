@@ -141,6 +141,7 @@ import {
 import type { LessonRoomAccess } from "@/lib/join-lesson";
 import type { ModerationAction } from "@/lib/video.functions";
 import { summarizeAttendance, type AttendanceRow } from "@/domain/attendance";
+import type { LessonBoardChoice, LiveBoardState } from "@/lib/live-board";
 import {
   ANSWER_MAX,
   CHAT_MAX,
@@ -9940,4 +9941,63 @@ export const setInRoomLearners = async (lessonId: string, learnerIds: string[]):
       },
     );
     return ids.length;
+  });
+
+// ---------------------------------------------------------------------------
+// The whiteboard in a live lesson (P5-10, P6-12)
+
+export const listBoardsForLesson = async (lessonId: string): Promise<LessonBoardChoice[]> =>
+  read((s) => {
+    const { u, lesson } = requireHost(s, lessonId);
+    return s.whiteboards
+      .filter(
+        (b) => b.institutionId === lesson.institutionId && b.ownerUserId === u.id && !b.archived,
+      )
+      .map((b) => ({ id: b.id, title: b.title, pageCount: b.pages.length }));
+  });
+
+export const setLiveBoard = async (lessonId: string, boardId: string | null): Promise<void> =>
+  change((s) => {
+    const { u, lesson } = requireHost(s, lessonId);
+    if (boardId) {
+      const b = s.whiteboards.find((x) => x.id === boardId);
+      if (!b || b.ownerUserId !== u.id || b.institutionId !== lesson.institutionId || b.archived)
+        notFound();
+    }
+    lesson.boardId = boardId;
+    lesson.boardPosition = 1;
+    lesson.boardPresenting = false;
+  });
+
+export const presentLiveBoard = async (
+  lessonId: string,
+  presenting: boolean,
+  position: number,
+): Promise<void> =>
+  change((s) => {
+    const { lesson } = requireHost(s, lessonId);
+    const b = lesson.boardId ? s.whiteboards.find((x) => x.id === lesson.boardId) : undefined;
+    if (!b || position < 1 || position > b.pages.length) fail("LBRB5", "No such board page");
+    lesson.boardPresenting = presenting;
+    lesson.boardPosition = position;
+  });
+
+export const getLiveBoardState = async (lessonId: string): Promise<LiveBoardState | null> =>
+  read((s) => {
+    const { lesson, host } = requireInLesson(s, lessonId);
+    const b = lesson.boardId ? s.whiteboards.find((x) => x.id === lesson.boardId) : undefined;
+    if (!b || (!lesson.boardPresenting && !host)) return null;
+    const position = lesson.boardPosition ?? 1;
+    const page = b.pages[position - 1];
+    if (!page) return null;
+    return {
+      boardId: b.id,
+      title: b.title,
+      presenting: Boolean(lesson.boardPresenting),
+      position,
+      pageId: page.id,
+      items: parseItems(page.items),
+      version: page.version,
+      pageCount: b.pages.length,
+    };
   });

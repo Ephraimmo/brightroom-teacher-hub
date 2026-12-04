@@ -20,6 +20,10 @@ export interface DemoLiveLesson {
   cancelledReason: string | null;
   /** P6-08: learners may chat (questions are always open). */
   chatEnabled?: boolean;
+  /** P5-10: the whiteboard attached to the lesson, which page is shown, and whether it is being presented. */
+  boardId?: string | null;
+  boardPosition?: number;
+  boardPresenting?: boolean;
 }
 
 /** 14:00 South African time, `days` days from today (the school runs on UTC+2). */
