@@ -2,17 +2,15 @@
  * Parent and guardian calls (P3-04, db/pending/P3-04-guardians.sql).
  * The database checks the caller manages the school, or is the parent.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { GuardianForm, Relationship } from "@/domain/guardians";
 import { normalizeSaMobile, type LanguageCode } from "@/domain/profile";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 
-// Not in the generated types until Lovable applies the SQL.
-// TODO(P3-04): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+// rpc() picks Supabase or Firebase (docs/plan/13-firebase-migration.md).
+const db = { rpc };
 
 export interface Guardian {
   id: string;

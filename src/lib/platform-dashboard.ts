@@ -3,8 +3,6 @@
  * The database checks the caller is a platform admin on an MFA-verified
  * session; this file only fetches and times the calls.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
-
 import {
   healthFromLatency,
   parsePlatformSummary,
@@ -13,11 +11,11 @@ import {
 } from "@/domain/platform-dashboard";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
+import { getUser } from "@/lib/auth-client";
+import { rpc } from "@/lib/rpc";
 
-// Not in the generated types until Lovable applies the SQL.
-// TODO(P4-01): use `supabase` directly once the types include it.
-const db = supabase as unknown as SupabaseClient;
+// Supabase or the Firebase rpc function, by VITE_DATA_BACKEND (docs/plan/13).
+const db = { rpc };
 
 const now = () => (typeof performance === "undefined" ? Date.now() : performance.now());
 
@@ -52,7 +50,11 @@ export async function checkSignInService(): Promise<HealthCheck> {
   }
   const started = now();
   try {
-    const { error } = await supabase.auth.getUser();
+    // Whichever sign-in service is in use (docs/plan/13).
+    const error = await getUser().then(
+      () => null,
+      (e: unknown) => e,
+    );
     const latencyMs = Math.round(now() - started);
     if (error) {
       return { id: "auth", label, state: "down", latencyMs, detail: "It answered with an error." };

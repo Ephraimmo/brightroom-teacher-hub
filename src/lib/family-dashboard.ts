@@ -2,16 +2,13 @@
  * Parent dashboard data (P4-05, db/pending/P4-05-parent-dashboard.sql). The
  * database only returns children linked to the signed-in parent.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
-
 import { parseFamilyOverview, type FamilyChild } from "@/domain/family-dashboard";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 
-// Not in the generated types until Lovable applies the SQL.
-// TODO(P4-05): use `supabase` directly once the types include it.
-const db = supabase as unknown as SupabaseClient;
+// Supabase or the Firebase rpc function, by VITE_DATA_BACKEND (docs/plan/13).
+const db = { rpc };
 
 /** The signed-in parent's children, or null before the database update is applied. */
 export async function loadFamilyOverview(): Promise<FamilyChild[] | null> {

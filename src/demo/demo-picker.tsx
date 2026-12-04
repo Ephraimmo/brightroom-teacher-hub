@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 import { ROLE_AREAS } from "@/domain/navigation";
-import { supabase } from "@/integrations/supabase/client";
+import { signOut as signOutReal } from "@/lib/auth-client";
 
 import { DEMO_PERSONAS, type DemoRole } from "./demo-data";
 import { isDemo, startDemo } from "./demo-session";
@@ -55,7 +55,7 @@ export function DemoPicker({ startAs }: { startAs: DemoRole | null }) {
     startDemo(startAs);
     // Leave any real account too, so demo and real data never mix. Not awaited:
     // while the demo is on, every data call is answered by the demo store anyway.
-    if (realUserSignedIn) void supabase.auth.signOut({ scope: "local" });
+    if (realUserSignedIn) void signOutReal({ local: true });
     void navigate({ to: ROLE_AREAS[startAs].base, replace: true });
   }, [startAs, navigate, queryClient, realUserSignedIn]);
 

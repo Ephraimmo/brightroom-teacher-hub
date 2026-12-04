@@ -10,7 +10,9 @@ import type { PlatformRole } from "@/domain/permissions";
 import { normalizeEmail } from "@/domain/role-assignment";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
+import { usesFirebase } from "@/config/backend";
 import { supabase } from "@/integrations/supabase/client";
+import { rpc as backendRpc, rpcOrThrow } from "@/lib/rpc";
 
 export interface FoundUser {
   userId: string;
@@ -27,7 +29,10 @@ type Rpc = <T>(
   fn: "admin_find_user" | "admin_grant_role" | "admin_revoke_role",
   args: Record<string, unknown>,
 ) => PromiseLike<{ data: T | null; error: PostgrestError | null }>;
-const rpc = supabase.rpc.bind(supabase) as unknown as Rpc;
+const rpc = ((fn, args) =>
+  usesFirebase()
+    ? backendRpc(fn, args)
+    : (supabase.rpc.bind(supabase) as unknown as Rpc)(fn, args)) as Rpc;
 
 interface FoundUserRow {
   user_id: string;
@@ -93,6 +98,10 @@ const untyped = supabase as unknown as SupabaseClient;
 /** A person's account status, as a platform admin sees it. No row means active. */
 export async function getAccountStatus(userId: string): Promise<AccountStatus> {
   if (isDemo()) return demo.getAccountStatus(userId);
+  if (usesFirebase()) {
+    const status = await rpcOrThrow("admin_get_account_status", { p_user_id: userId });
+    return isAccountStatus(status) ? status : "active";
+  }
   const { data, error } = await untyped
     .from("account_states")
     .select("status")
@@ -110,7 +119,7 @@ export async function setAccountStatus(
   reason: string,
 ): Promise<boolean> {
   if (isDemo()) return demo.setAccountStatus(userId, status, reason);
-  const { data, error } = await untyped.rpc("admin_set_account_status", {
+  const { data, error } = await backendRpc("admin_set_account_status", {
     p_user_id: userId,
     p_status: status,
     p_reason: reason.trim(),
@@ -125,7 +134,7 @@ export async function setAccountStatus(
 /** How many authenticator apps this person has set up. */
 export async function getMfaFactorCount(userId: string): Promise<number> {
   if (isDemo()) return demo.getMfaFactorCount(userId);
-  const { data, error } = await untyped.rpc("admin_mfa_factor_count", { p_user_id: userId });
+  const { data, error } = await backendRpc("admin_mfa_factor_count", { p_user_id: userId });
   if (error) throw error;
   return typeof data === "number" ? data : 0;
 }
@@ -133,6 +142,14 @@ export async function getMfaFactorCount(userId: string): Promise<number> {
 /** Remove all their authenticator apps (they lost their phone). Returns how many. */
 export async function resetMfa(userId: string, reason: string): Promise<number> {
   if (isDemo()) return demo.resetMfa(userId, reason);
+  if (usesFirebase()) {
+    // Firebase: the Cloud Function does the admin work (no Workers server function).
+    const result = await rpcOrThrow<{ removed: number }>("admin_reset_mfa", {
+      p_user_id: userId,
+      p_reason: reason.trim(),
+    });
+    return result?.removed ?? 0;
+  }
   const { resetUserMfa } = await import("@/lib/mfa-admin.functions");
   const result = await resetUserMfa({ data: { userId, reason } });
   return result.removed;

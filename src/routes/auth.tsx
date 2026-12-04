@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { lovable } from "@/integrations/lovable/index";
-import { supabase } from "@/integrations/supabase/client";
+import { usesFirebase } from "@/config/backend";
+import { sendPasswordReset, signInWithGoogle, signInWithPassword, signUp } from "@/lib/auth-client";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -56,10 +57,7 @@ function AuthPage() {
 
     try {
       if (mode === "reset") {
-        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: `${window.location.origin}/reset-password`,
-        });
-        if (resetError) {
+        if (!(await sendPasswordReset(email.trim()))) {
           setError("The reset email could not be sent. Please try again.");
         } else {
           setSuccess("If an account uses that email, a password reset link will arrive shortly.");
@@ -68,15 +66,7 @@ function AuthPage() {
       }
 
       if (mode === "sign-up") {
-        const { error: signUpError } = await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-          options: {
-            data: { full_name: fullName.trim() },
-            emailRedirectTo: window.location.origin,
-          },
-        });
-        if (signUpError) {
+        if (!(await signUp(email.trim(), password, fullName.trim()))) {
           setError("The account could not be created. Check your details or try signing in.");
         } else {
           setSuccess(
@@ -86,12 +76,19 @@ function AuthPage() {
         return;
       }
 
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-      if (signInError) {
-        setError("Email or password was not accepted. Please try again.");
+      const result = await signInWithPassword(email.trim(), password);
+      if (!result.ok) {
+        if (result.reason === "mfa") {
+          await navigate({ to: "/auth/mfa" });
+          return;
+        }
+        setError(
+          result.reason === "unconfirmed"
+            ? "Confirm your email first: we've sent the link again. Then sign in."
+            : result.reason === "rate-limited"
+              ? "Too many attempts. Wait a few minutes, then try again."
+              : "Email or password was not accepted. Please try again.",
+        );
         return;
       }
       await navigate({ to: "/" });
@@ -106,6 +103,24 @@ function AuthPage() {
     setBusy(true);
     setError("");
     try {
+      if (usesFirebase()) {
+        // Firebase: Google only (the Lovable button is hidden).
+        const started = await signInWithGoogle().catch(async (e: unknown) => {
+          if ((e as { code?: string }).code === "mfa_required") {
+            await navigate({ to: "/auth/mfa" });
+            return null;
+          }
+          return false;
+        });
+        if (started === null) return;
+        if (!started) {
+          setError("Sign-in could not start. Please try again.");
+          setBusy(false);
+          return;
+        }
+        await navigate({ to: "/" });
+        return;
+      }
       const result = await lovable.auth.signInWithOAuth(provider, {
         redirect_uri: window.location.origin,
       });
@@ -292,15 +307,17 @@ function AuthPage() {
                   </svg>
                   Continue with Google
                 </Button>
-                <Button
-                  className="provider-button"
-                  variant="outline"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void handleSocialSignIn("lovable")}
-                >
-                  <LovableMark /> Continue with Lovable
-                </Button>
+                {usesFirebase() ? null : (
+                  <Button
+                    className="provider-button"
+                    variant="outline"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleSocialSignIn("lovable")}
+                  >
+                    <LovableMark /> Continue with Lovable
+                  </Button>
+                )}
               </div>
             </>
           ) : null}

@@ -1,16 +1,12 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import type { User } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 
 import { endDemo, isDemo, subscribeDemo } from "@/demo/demo-session";
 import { clearDemoData, demoUser } from "@/demo/demo-store";
-import { supabase } from "@/integrations/supabase/client";
+import { getUser, onAuthChange, type AuthUser } from "@/lib/auth-client";
 
-export interface AuthUser {
-  id: string;
-  email: string | null;
-}
+export type { AuthUser };
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -18,10 +14,6 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-
-function toAuthUser(user: User | null): AuthUser | null {
-  return user ? { id: user.id, email: user.email ?? null } : null;
-}
 
 /** In demo mode the demo person is "signed in"; otherwise the real session's user. */
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -35,27 +27,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let mounted = true;
     const current = () => (isDemo() ? demoUser() : null) ?? realUser.current;
 
-    // Demo mode doesn't wait for Supabase.
+    // Demo mode doesn't wait for the auth backend.
     if (isDemo()) {
       setUser(current());
       setIsLoading(false);
     }
 
-    void supabase.auth.getUser().then(({ data, error }) => {
-      if (!mounted) return;
-      realUser.current = error ? null : toAuthUser(data.user);
-      setUser(current());
-      setIsLoading(false);
-    });
+    void getUser()
+      .catch(() => null)
+      .then((found) => {
+        if (!mounted) return;
+        realUser.current = found;
+        setUser(current());
+        setIsLoading(false);
+      });
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-
-      realUser.current = toAuthUser(session?.user ?? null);
+    const unsubscribeAuth = onAuthChange((event, changedUser) => {
+      realUser.current = changedUser;
       // A real sign-in ends demo mode.
-      if (event === "SIGNED_IN" && session && isDemo()) {
+      if (event === "SIGNED_IN" && changedUser && isDemo()) {
         endDemo();
         clearDemoData();
       }
@@ -73,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => {
       mounted = false;
-      subscription.unsubscribe();
+      unsubscribeAuth();
       unsubscribeDemo();
     };
   }, [queryClient, router]);

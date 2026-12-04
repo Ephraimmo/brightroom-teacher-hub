@@ -18,6 +18,7 @@ This folder is the technical plan for the hybrid learning platform. It answers s
 | 9   | [Deployment](09-deployment.md)                   | Environments, releases, monitoring and backups                                                                  |
 | 10  | [Costs](10-costs.md)                             | Monthly running costs at 300, 5,000 and 50,000 learners                                                         |
 | 11  | [User journeys](11-user-journeys.md)             | How each role moves from registration to teaching, homework, exams, payment and reporting                       |
+| 13  | [Moving to Firebase](13-firebase-migration.md)   | Replacing Supabase with Firestore, Firebase Auth and Cloud Functions, in stages F0 to F10                       |
 
 ---
 

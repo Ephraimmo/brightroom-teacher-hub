@@ -1,0 +1,23 @@
+rules_version = '2';
+
+// LearnBridge Firestore rules (docs/plan/13-firebase-migration.md).
+//
+// Deny by default. Learner, family and school data is read and written only
+// through the `rpc` Cloud Function, which runs with the Admin SDK and applies
+// the same checks as the old Postgres security-definer functions. Direct
+// client access is opened here one collection at a time, owner-scoped, as
+// modules are ported. Collections have the same names as the old tables.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // A signed-in user may read their own profile document only.
+    match /profiles/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

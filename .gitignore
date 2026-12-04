@@ -39,3 +39,10 @@ dist-ssr
 # Playwright output
 test-results/
 playwright-report/
+
+# Firebase Cloud Functions build output
+functions/lib/
+functions/node_modules/
+.firebase/
+firebase-debug.log
+firestore-debug.log

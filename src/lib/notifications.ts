@@ -2,17 +2,14 @@
  * Notification centre calls (P4-07, db/pending/P4-07-notifications.sql).
  * Every check happens in the database.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
-
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
 import type { NotificationCategory, NotificationChannel, NoticeForm } from "@/domain/notifications";
 import type { PlatformRole } from "@/domain/permissions";
-import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 
-// Not in the generated types until Lovable applies the SQL.
-// TODO(P4-07): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+// Supabase or the Firebase rpc function, by VITE_DATA_BACKEND (docs/plan/13).
+const db = { rpc };
 
 export interface AppNotification {
   id: string;

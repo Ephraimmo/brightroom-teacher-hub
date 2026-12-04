@@ -9,11 +9,14 @@ import type { LearnerCategory, LearnerForm, LearningMode, Subject } from "@/doma
 import type { LanguageCode } from "@/domain/profile";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
+import { usesFirebase } from "@/config/backend";
 import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 
-// Not in the generated types until Lovable applies the SQL.
-// TODO(P3-05): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+// Supabase or the Firebase rpc function, by VITE_DATA_BACKEND (docs/plan/13).
+const db = { rpc };
+// Direct table read, Supabase only (see listSubjects).
+const sb = supabase as unknown as SupabaseClient;
 
 export interface LearnerSummary {
   id: string;
@@ -246,7 +249,13 @@ export async function setLearnerEnrolment(
 
 export async function listSubjects(): Promise<Subject[]> {
   if (isDemo()) return demo.listSubjects();
-  const { data, error } = await db
+  if (usesFirebase()) {
+    // Firestore: CAPS subjects are constants; school subjects come from the function.
+    const { data, error } = await db.rpc<Subject[]>("subjects");
+    if (error) throw error;
+    return (data ?? []).map(({ code, name, phases }) => ({ code, name, phases }));
+  }
+  const { data, error } = await sb
     .from("subjects")
     .select("code, name, phases")
     .order("sort_order");

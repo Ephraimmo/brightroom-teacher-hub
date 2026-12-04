@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { cleanTotpCode, MAX_FACTORS, mfaErrorMessage } from "@/domain/mfa";
 import { mfaKey, useMfa } from "@/hooks/use-mfa";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
+import { cancelEnrolment, startEnrolment, unenroll, verifyEnrolment } from "@/lib/auth-client";
 
 interface Enrolment {
   factorId: string;
@@ -53,26 +53,18 @@ export function SecurityPanel({ required }: { required: boolean }) {
     setBusy(true);
     setError(null);
     setMessage(null);
-    // Clear any half-finished set-up first, so it doesn't block a new one.
-    const all = await supabase.auth.mfa.listFactors();
-    for (const f of all.data?.all ?? []) {
-      if (f.status === "unverified") await supabase.auth.mfa.unenroll({ factorId: f.id });
-    }
     const name = factors.length === 0 ? "Authenticator app" : "Backup authenticator";
-    const { data, error: enrolError } = await supabase.auth.mfa.enroll({
-      factorType: "totp",
-      friendlyName: `${name} ${new Date().toISOString().slice(0, 10)}`,
-    });
-    setBusy(false);
-    if (enrolError || !data) {
+    try {
+      setEnrolment(await startEnrolment(`${name} ${new Date().toISOString().slice(0, 10)}`));
+    } catch (enrolError) {
       setError(mfaErrorMessage(enrolError));
-      return;
+    } finally {
+      setBusy(false);
     }
-    setEnrolment({ factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret });
   }
 
   async function cancel() {
-    if (enrolment) await supabase.auth.mfa.unenroll({ factorId: enrolment.factorId });
+    if (enrolment) await cancelEnrolment(enrolment.factorId).catch(() => undefined);
     setEnrolment(null);
     setCode("");
     setError(null);
@@ -87,15 +79,14 @@ export function SecurityPanel({ required }: { required: boolean }) {
       return;
     }
     setBusy(true);
-    const { error: verifyError } = await supabase.auth.mfa.challengeAndVerify({
-      factorId: enrolment.factorId,
-      code: clean,
-    });
-    setBusy(false);
-    if (verifyError) {
+    try {
+      await verifyEnrolment(enrolment.factorId, clean);
+    } catch (verifyError) {
+      setBusy(false);
       setError(mfaErrorMessage(verifyError));
       return;
     }
+    setBusy(false);
     setEnrolment(null);
     setCode("");
     setError(null);
@@ -111,7 +102,10 @@ export function SecurityPanel({ required }: { required: boolean }) {
     }
     setBusy(true);
     setError(null);
-    const { error: removeError } = await supabase.auth.mfa.unenroll({ factorId });
+    const removeError = await unenroll(factorId).then(
+      () => null,
+      (e: unknown) => e ?? new Error("failed"),
+    );
     setBusy(false);
     setConfirmRemove(null);
     if (removeError) {

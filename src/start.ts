@@ -4,6 +4,7 @@ import { renderErrorPage } from "./lib/error-page";
 import { logger } from "./lib/logging/logger";
 import { redactPath } from "./lib/logging/redact";
 import { REQUEST_ID_HEADER, requestIdOf } from "./lib/request-id";
+import { attachFirebaseAuth } from "@/integrations/firebase/auth-middleware";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 
 const errorMiddleware = createMiddleware().server(async ({ next, request, pathname }) => {
@@ -41,7 +42,8 @@ const csrfMiddleware = createCsrfMiddleware({
 // requireSupabaseAuth server functions need. Add it by hand only if Lovable Cloud or a
 // user-managed Supabase project is connected, no middleware here sets Authorization, and the
 // project did not intentionally replace it.
+// attachFirebaseAuth only acts when VITE_DATA_BACKEND="firebase" (docs/plan/13-firebase-migration.md).
 export const startInstance = createStart(() => ({
-  functionMiddleware: [attachSupabaseAuth],
+  functionMiddleware: [attachSupabaseAuth, attachFirebaseAuth],
   requestMiddleware: [errorMiddleware, csrfMiddleware],
 }));

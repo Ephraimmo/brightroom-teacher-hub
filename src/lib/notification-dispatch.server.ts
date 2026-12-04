@@ -5,6 +5,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { usesFirebase } from "@/config/backend";
 import { renderEmail, renderSms, toMsisdn } from "@/domain/message-templates";
 import { logger } from "@/lib/logging/logger";
 
@@ -49,9 +50,25 @@ async function sendOne(d: Claimed, baseUrl: string): Promise<SendOutcome> {
   return sendClickatell(d.channel, toMsisdn(d.phone), renderSms(n, baseUrl));
 }
 
-export async function dispatchNotifications(limit = 50): Promise<DispatchReport> {
+type ServiceRpc = (
+  name: "claim_notification_deliveries" | "record_notification_delivery",
+  args: Record<string, unknown>,
+) => Promise<{ data: unknown; error: unknown }>;
+
+/** Supabase (service role) or, with Firebase, the notificationServer function. */
+async function serviceRpc(): Promise<ServiceRpc> {
+  if (usesFirebase()) {
+    const { callNotificationServer } =
+      await import("@/integrations/firebase/notification-server.server");
+    return (name, args) => callNotificationServer(name, args);
+  }
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const db = supabaseAdmin as unknown as SupabaseClient;
+  const sb = supabaseAdmin as unknown as SupabaseClient;
+  return async (name, args) => sb.rpc(name, args);
+}
+
+export async function dispatchNotifications(limit = 50): Promise<DispatchReport> {
+  const db = { rpc: await serviceRpc() };
   const { data, error } = await db.rpc("claim_notification_deliveries", { p_limit: limit });
   if (error) throw error;
   const batch = (data as Claimed[] | null) ?? [];

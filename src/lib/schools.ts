@@ -13,11 +13,15 @@ import {
 } from "@/domain/schools";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
+import { usesFirebase } from "@/config/backend";
 import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 
 // Not in the generated types until Lovable applies the SQL.
 // TODO(P3-01): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+const sb = supabase as unknown as SupabaseClient;
+// rpc() picks Supabase or Firebase (docs/plan/13-firebase-migration.md).
+const db = { rpc };
 
 export interface Institution {
   id: string;
@@ -58,7 +62,12 @@ const toInstitution = (r: InstitutionRow): Institution => ({
 /** Every school a platform admin may see (RLS limits others to their own). */
 export async function listInstitutions(): Promise<Institution[]> {
   if (isDemo()) return demo.listInstitutions();
-  const { data, error } = await db
+  if (usesFirebase()) {
+    const { data, error } = await rpc<InstitutionRow[]>("list_institutions");
+    if (error) throw error;
+    return (data ?? []).map(toInstitution);
+  }
+  const { data, error } = await sb
     .from("institutions")
     .select(
       "id, name, type, status, emis_number, province, contact_email, contact_phone, created_at",

@@ -1,11 +1,12 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { useQuery } from "@tanstack/react-query";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import type { PlatformRole } from "@/domain/permissions";
 import { isDemo } from "@/demo/demo-session";
 import { myRoles as demoRoles } from "@/demo/demo-store";
+import { usesFirebase } from "@/config/backend";
 import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 
 const KNOWN: readonly PlatformRole[] = [
   "platform_admin",
@@ -14,10 +15,6 @@ const KNOWN: readonly PlatformRole[] = [
   "learner",
   "parent",
 ];
-
-// my_roles() isn't in the generated types until Lovable applies the P3-01 SQL.
-// TODO(P3-01): call supabase.rpc("my_roles") directly once the types include it.
-const db = supabase as unknown as SupabaseClient;
 
 /**
  * The signed-in user's roles: global roles (user_roles) plus school roles
@@ -36,12 +33,12 @@ export function useUserRoles() {
         const values = await demoRoles();
         return KNOWN.filter((r) => values.includes(r)).map((role) => ({ role }));
       }
-      const combined = await db.rpc("my_roles");
+      const combined = await rpc<unknown[]>("my_roles");
       if (!combined.error) {
         const values = ((combined.data as unknown[] | null) ?? []).map(String);
         return KNOWN.filter((r) => values.includes(r)).map((role) => ({ role }));
       }
-      if (combined.error.code !== "PGRST202") throw combined.error;
+      if (combined.error.code !== "PGRST202" || usesFirebase()) throw combined.error;
 
       const { data, error } = await supabase
         .from("user_roles")

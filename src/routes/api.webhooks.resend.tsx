@@ -31,6 +31,14 @@ export const Route = createFileRoute("/api/webhooks/resend")({
         const event = payload.type ? EVENTS[payload.type] : undefined;
         const messageId = payload.data?.email_id;
         if (!event || !messageId) return new Response("Ignored", { status: 200 });
+        const args = { p_provider: "resend", p_message_id: messageId, p_event: event };
+        const { usesFirebase } = await import("@/config/backend");
+        if (usesFirebase()) {
+          const { callNotificationServer } =
+            await import("@/integrations/firebase/notification-server.server");
+          const res = await callNotificationServer("mark_delivery_from_provider", args);
+          return res.error ? new Response("Retry later", { status: 500 }) : new Response("OK");
+        }
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { error } = await supabaseAdmin.rpc(
           "mark_delivery_from_provider" as never,

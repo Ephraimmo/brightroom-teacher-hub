@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
 import { ShieldCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { cleanTotpCode, mfaErrorMessage } from "@/domain/mfa";
 import { mfaKey, useMfa } from "@/hooks/use-mfa";
 import { useSignOut } from "@/hooks/use-sign-out";
-import { supabase } from "@/integrations/supabase/client";
+import { completeMfaSignIn, pendingMfaSignIn, verifyMfa } from "@/lib/auth-client";
 import { safeRedirect } from "@/lib/safe-redirect";
 
 export const Route = createFileRoute("/auth_/mfa")({
@@ -35,12 +35,21 @@ function MfaChallengePage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [factorId, setFactorId] = useState<string | null>(null);
+  // Firebase asks for the code before the person is signed in.
+  const pending = useQuery({
+    queryKey: ["mfa-pending-sign-in"],
+    queryFn: pendingMfaSignIn,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+  const pendingFactors = pending.data?.factors ?? null;
 
-  if (isLoading || (user && mfa.isLoading)) {
+  if (isLoading || pending.isLoading || (user && !pendingFactors && mfa.isLoading)) {
     return <StatusPage kind="loading" title="Checking your sign-in…" />;
   }
-  if (!user) return <Navigate to="/auth" replace />;
-  if (mfa.isError || !mfa.data) {
+  if (!user && !pendingFactors) return <Navigate to="/auth" replace />;
+  const target = safeRedirect(redirect);
+  if (!pendingFactors && (mfa.isError || !mfa.data)) {
     return (
       <StatusPage
         kind="error"
@@ -49,14 +58,15 @@ function MfaChallengePage() {
       />
     );
   }
-  const target = safeRedirect(redirect);
   // Already verified, or nothing to verify with.
-  if (mfa.data.currentLevel === "aal2") return <Navigate to={target} replace />;
-  if (mfa.data.factors.length === 0) {
+  if (!pendingFactors && mfa.data?.currentLevel === "aal2") {
+    return <Navigate to={target} replace />;
+  }
+  if (!pendingFactors && mfa.data?.factors.length === 0) {
     return <Navigate to="/account/security" search={{ required: true }} replace />;
   }
 
-  const factors = mfa.data.factors;
+  const factors = pendingFactors ?? mfa.data?.factors ?? [];
   const chosen = factorId ?? factors[0]?.id ?? "";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -68,15 +78,15 @@ function MfaChallengePage() {
     }
     setBusy(true);
     setError(null);
-    const { error: verifyError } = await supabase.auth.mfa.challengeAndVerify({
-      factorId: chosen,
-      code: clean,
-    });
-    setBusy(false);
-    if (verifyError) {
+    try {
+      if (pendingFactors) await completeMfaSignIn(chosen, clean);
+      else await verifyMfa(chosen, clean);
+    } catch (verifyError) {
+      setBusy(false);
       setError(mfaErrorMessage(verifyError));
       return;
     }
+    setBusy(false);
     await queryClient.invalidateQueries({ queryKey: mfaKey(user?.id) });
     void navigate({ to: target, replace: true });
   }

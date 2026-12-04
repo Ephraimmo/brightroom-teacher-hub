@@ -2,17 +2,14 @@
  * Parent link codes (P3-06, db/pending/P3-06-link-children.sql).
  * The database makes, checks and rate-limits codes.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
-
 import type { Relationship } from "@/domain/guardians";
 import type { LinkStatus } from "@/domain/link-codes";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 
-// Not in the generated types until Lovable applies the SQL.
-// TODO(P3-06): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+// Supabase or the Firebase rpc function, by VITE_DATA_BACKEND (docs/plan/13).
+const db = { rpc };
 
 export interface IssuedCode {
   code: string;

@@ -2,15 +2,12 @@
  * Learner profiles (P3-11, db/pending/P3-11-learner-profiles.sql). The
  * database decides what each person may see; this only reads it.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
-
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 
-// Not in the generated types until Lovable applies the SQL.
-// TODO(P3-11): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+// Supabase or the Firebase rpc function, by VITE_DATA_BACKEND (docs/plan/13).
+const db = { rpc };
 
 export type ProfileView = "school" | "teacher" | "parent" | "self";
 

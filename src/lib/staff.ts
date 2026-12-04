@@ -2,17 +2,15 @@
  * School staff calls (P3-03, db/pending/P3-03-staff-management.sql).
  * The database checks the caller manages this school.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { MembershipRole } from "@/domain/schools";
 import type { StaffStatus } from "@/domain/staff";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 
-// Not in the generated types until Lovable applies the SQL.
-// TODO(P3-03): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+// rpc() picks Supabase or Firebase (docs/plan/13-firebase-migration.md).
+const db = { rpc };
 
 export interface StaffMember {
   membershipId: string;

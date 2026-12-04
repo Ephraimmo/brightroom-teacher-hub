@@ -2,15 +2,12 @@
  * Teacher dashboard alerts (P4-03, db/pending/P4-03-teacher-dashboard.sql).
  * Only the signed-in teacher's current classes are ever included.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
-
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 
-// Not in the generated types until Lovable applies the SQL.
-// TODO(P4-03): use `supabase` directly once the types include it.
-const db = supabase as unknown as SupabaseClient;
+// Supabase or the Firebase rpc function, by VITE_DATA_BACKEND (docs/plan/13).
+const db = { rpc };
 
 export type TeachingAlertKind = "joined" | "left" | "missing_subject";
 

@@ -50,17 +50,26 @@ export const MFA_MESSAGES = {
     "That code didn't work. Check the time on your phone is correct and try the newest code.",
   tooMany: "Too many attempts. Wait a minute, then try again.",
   failed: "That didn't work. Please try again.",
+  signInAgain: "For your security, sign out and sign in again, then try once more.",
 } as const;
 
-/** Map a Supabase Auth MFA error to a message. */
+/** Map a Supabase or Firebase Auth MFA error to a message. */
 export function mfaErrorMessage(error: unknown): string {
   const code =
     error && typeof error === "object" ? String((error as { code?: unknown }).code ?? "") : "";
   const status =
     error && typeof error === "object" ? Number((error as { status?: unknown }).status) : NaN;
-  if (code === "mfa_verification_failed" || code === "mfa_challenge_expired") {
+  if (code === "auth/requires-recent-login") return MFA_MESSAGES.signInAgain;
+  if (
+    code === "mfa_verification_failed" ||
+    code === "mfa_challenge_expired" ||
+    code === "auth/invalid-verification-code" ||
+    code === "auth/invalid-mfa-verification-code"
+  ) {
     return MFA_MESSAGES.badCode;
   }
-  if (code === "over_request_rate_limit" || status === 429) return MFA_MESSAGES.tooMany;
+  if (code === "over_request_rate_limit" || code === "auth/too-many-requests" || status === 429) {
+    return MFA_MESSAGES.tooMany;
+  }
   return MFA_MESSAGES.failed;
 }

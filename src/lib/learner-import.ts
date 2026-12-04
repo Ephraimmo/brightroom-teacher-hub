@@ -3,8 +3,6 @@
  * The database registers each row with the same checks as one-at-a-time
  * registration.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
-
 import {
   importErrorMessage,
   type CleanImportRow,
@@ -12,11 +10,10 @@ import {
 } from "@/domain/learner-import";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 
-// Not in the generated types until Lovable applies the SQL.
-// TODO(P3-07): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+// Supabase or the Firebase rpc function, by VITE_DATA_BACKEND (docs/plan/13).
+const db = { rpc };
 
 export interface PastImport {
   id: string;

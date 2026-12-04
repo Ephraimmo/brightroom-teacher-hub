@@ -15,3 +15,5 @@ src/integrations/lovable/
 AGENTS.md
 test-results
 playwright-report
+
+functions/lib

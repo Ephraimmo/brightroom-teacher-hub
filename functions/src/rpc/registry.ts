@@ -1,0 +1,49 @@
+/**
+ * Every operation the app can call, by the name of the SQL function it
+ * replaces. Modules are added here as they are ported (see the checklist in
+ * docs/plan/13-firebase-migration.md). An unknown name returns PGRST202,
+ * which the app already shows as "isn't switched on yet".
+ */
+import { ACCOUNT_HANDLERS } from "./accounts.js";
+import { requireUser } from "./auth.js";
+import { CLASS_HANDLERS } from "./classes.js";
+import { DASHBOARD_HANDLERS } from "./dashboards.js";
+import { GUARDIAN_HANDLERS } from "./guardians.js";
+import { LEARNER_IMPORT_HANDLERS } from "./learner-import.js";
+import { LEARNER_PROFILE_HANDLERS } from "./learner-profile.js";
+import { LEARNER_HANDLERS } from "./learners.js";
+import { LINK_CHILDREN_HANDLERS } from "./link-children.js";
+import { NOTIFICATION_HANDLERS } from "./notifications.js";
+import { SCHOOL_SETTINGS_HANDLERS } from "./school-settings.js";
+import { STAFF_HANDLERS } from "./staff.js";
+import { SUBJECT_HANDLERS } from "./subjects.js";
+import { installTeachingAccess, TEACHING_HANDLERS } from "./teaching.js";
+import { TENANCY_HANDLERS } from "./tenancy.js";
+import { TIMETABLE_HANDLERS } from "./timetable.js";
+import type { RpcHandler } from "./types.js";
+
+// Teachers may read the class lists they teach (P3-10).
+installTeachingAccess();
+
+export const HANDLERS: Record<string, RpcHandler> = {
+  /** Connectivity check for the foundation task (F0). */
+  whoami: async (ctx) => ({ user_id: requireUser(ctx) }),
+  // F1: accounts, profiles, roles, status, audit, MFA admin (P2-03 to P2-06)
+  ...ACCOUNT_HANDLERS,
+  // F2: schools and people (P3-01 to P3-11)
+  ...TENANCY_HANDLERS,
+  ...SCHOOL_SETTINGS_HANDLERS,
+  ...STAFF_HANDLERS,
+  ...GUARDIAN_HANDLERS,
+  ...LEARNER_HANDLERS,
+  ...LINK_CHILDREN_HANDLERS,
+  ...LEARNER_IMPORT_HANDLERS,
+  ...CLASS_HANDLERS,
+  ...SUBJECT_HANDLERS,
+  ...TEACHING_HANDLERS,
+  ...LEARNER_PROFILE_HANDLERS,
+  // F3: dashboards, timetable, notifications (P4-01 to P4-08)
+  ...DASHBOARD_HANDLERS,
+  ...TIMETABLE_HANDLERS,
+  ...NOTIFICATION_HANDLERS,
+};

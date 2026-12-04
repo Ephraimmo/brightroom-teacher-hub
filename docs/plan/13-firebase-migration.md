@@ -1,0 +1,169 @@
+# 13. Moving from Supabase to Firebase (Firestore)
+
+**Decision (2026-12-03):** the product owner chose Firebase, with **Cloud Firestore** as the database, in place of Supabase / Lovable Cloud. This replaces the "Database", "Authentication" and "File storage" rows of [Technology stack](06-technology-stack.md).
+
+Firebase project: `dating-app-85c99`. Its name suggests it was made for another app. If so, create a dedicated LearnBridge project and change the `VITE_FIREBASE_*` values and `.firebaserc`. Don't share one project between two products.
+
+## What changes
+
+| Today (Supabase)                                                       | After (Firebase)                                                                                                                 |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Postgres tables                                                        | Firestore collections (schema below)                                                                                             |
+| 54 security-definer SQL files in `db/pending/`, 218 `rpc()` calls      | One callable Cloud Function `rpc` (`functions/src`), one handler per old SQL function, **same names, arguments and error codes** |
+| Row-level security                                                     | Firestore rules: **deny by default**. Only owner-scoped reads are opened. Everything else goes through `rpc`                     |
+| Supabase Auth (email/password, reset, TOTP MFA)                        | Firebase Authentication (email/password, reset, TOTP MFA; the Identity Platform upgrade is needed for MFA)                       |
+| Supabase Storage + signed links                                        | Cloud Storage for Firebase. Signed URLs come from `rpc` after its permission checks; storage rules deny direct access            |
+| `pg_cron` jobs (summaries, alerts, overdue exams)                      | Scheduled Cloud Functions (`onSchedule`)                                                                                         |
+| Triggers (auto-marking on hand-in, audit)                              | Done inside the `rpc` handler in the same Firestore transaction                                                                  |
+| Server code on Cloudflare Workers (`*.functions.ts`, payment webhooks) | Unchanged host. `firebase-admin` doesn't run on Workers, so server routes call Cloud Functions or verify ID tokens via REST      |
+
+**Why one `rpc` function:** every `src/lib/*` module already calls `db.rpc(name, args)` and maps `{ code, hint }` errors to friendly text. [`firebaseRpc()`](../../src/integrations/firebase/rpc.ts) returns the same `{ data, error }` shape. So porting a module means writing its handlers on the server; the screens and message helpers stay as they are. Unported names return `PGRST202`, which the app already shows as "isn't switched on yet".
+
+**Region:** Firestore and Functions run in `africa-south1` (Johannesburg), so learner data stays in South Africa (POPIA). The Firestore location **can't be changed after the database is created**, so check this before creating it.
+
+## Things the owner needs to know
+
+1. **Lovable.** Lovable Cloud's database, auth and Secrets features no longer apply. Lovable keeps hosting the front end and Workers code. AGENTS.md's database rule ("ask Lovable to change the schema") no longer covers Firestore. Firestore rules and functions are deployed with the Firebase CLI (`firebase deploy`) by someone with access to the Firebase project.
+2. **Blaze plan.** Cloud Functions need the pay-as-you-go Blaze plan. At pilot size it should stay within the free quotas, but a card is required.
+3. **Reporting.** Firestore has no joins or SQL. School-wide reports (analytics, CSV exports, results by class) are built by `rpc` handlers that read several collections, or from summary documents kept up to date on each write. A BigQuery export can be added later for heavy analytics.
+4. **Existing data.** Lovable Cloud data (users, schools, learners, marks) is copied by a one-off script (stage F9). Users keep their email but **must reset their password**: Supabase password hashes can't be imported into Firebase Auth without the hash parameters.
+5. **Other sessions.** Work still being built against Supabase (`db/pending/*.sql`) is the specification for the matching handler. Nothing is thrown away.
+
+## Firestore data model
+
+**One rule: every Postgres table becomes a Firestore collection with the same name, and every row a document with the same column names.** A row's uuid primary key is its document id. Tables keyed by several columns use those values joined by `_` (for example `user_roles/{user_id}_{role}` and `institution_memberships/{institution_id}_{user_id}_{role}`).
+
+- **Dates and times:** `date` columns are `YYYY-MM-DD` text (so they compare as text), and `timestamptz` columns are Firestore Timestamps. Handlers return both to the app as ISO text, as PostgREST did.
+- **Tenancy:** school-owned documents carry `institution_id`, and every handler checks the caller's membership of _that_ school (`functions/src/rpc/tenancy.ts`), as the row policies did.
+- **Why this rule:**
+  - Each SQL function ports almost line by line.
+  - Composite indexes match the SQL indexes (`firestore.indexes.json`).
+  - The F9 data copy is a straight row-to-document copy.
+- **Reference data:** `grade_levels` is fixed, so it's a constant in the functions.
+
+## Stages
+
+Each stage is one tracker-sized task, done in order. The app keeps running on Supabase until **F10** flips `VITE_DATA_BACKEND=firebase`.
+
+| Stage   | Work                                                                                                                                          | Old SQL it replaces    |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| **F0**  | Foundation: SDK, config, backend switch, `rpc` adapter, Cloud Functions skeleton, deny-all rules, this plan                                   | –                      |
+| **F1**  | Auth: sign-up, sign-in, reset, MFA, auth provider, ID tokens for Workers server routes; profiles, roles, account states                       | P2-03 to P2-06         |
+| **F2**  | Schools and people: tenancy, settings, staff, guardians, learners, linking, import, classes, subjects, teaching assignments, learner profiles | P3-01 to P3-11         |
+| **F3**  | Dashboards, timetable, notifications and delivery                                                                                             | P4-01 to P4-08         |
+| **F4**  | Resources, file storage (signed URLs), publishing, papers, annotations, whiteboards, library                                                  | P5-01 to P5-11         |
+| **F5**  | Live lessons (LiveKit tokens) and joining                                                                                                     | P6-02, P6-03           |
+| **F6**  | Assignments, submissions, marking, homework progress, messaging, meetings                                                                     | P7-01 to P7-06         |
+| **F7**  | Question bank, assessments, sittings, attempts, autosave, auto-marking, marking, results, integrity                                           | P8-01 to P8-09         |
+| **F8**  | Plans, subscriptions, PayFast payments, suspension and reactivation, academic summaries (scheduled), offline progress                         | P9-01 to P9-09, P10-07 |
+| **F9**  | One-off data copy from Lovable Cloud to Firestore; users invited to set a new password                                                        | –                      |
+| **F10** | Flip the switch, remove the Supabase client and `db/pending`, update docs (environments, deployment, costs)                                   | –                      |
+
+Each port moves the SQL checks into the handler. That covers who may call it, which school, consent, and validation with the same `LBR…` codes and hints. Multi-document writes run in a Firestore transaction.
+
+## Running it
+
+```sh
+# once
+npm install -g firebase-tools
+firebase login
+cd functions && npm install
+
+# deploy rules, indexes and functions (needs Blaze)
+firebase deploy --only firestore,storage,functions:learnbridge
+
+# local emulators for development
+firebase emulators:start --only auth,firestore,functions,storage
+```
+
+## Done in F0
+
+- `firebase` web SDK added to the app.
+- [`src/integrations/firebase/client.ts`](../../src/integrations/firebase/client.ts): lazy app, Auth, Firestore, Functions (`africa-south1`), Storage.
+- [`src/integrations/firebase/rpc.ts`](../../src/integrations/firebase/rpc.ts): `firebaseRpc(name, args)` with Supabase-shaped results and error codes.
+- [`src/config/backend.ts`](../../src/config/backend.ts): `VITE_DATA_BACKEND` switch (default `supabase`).
+- `firebase.json`, `.firebaserc`, `firestore.rules` and `storage.rules` (deny by default), `firestore.indexes.json`.
+- `functions/`: the `rpc` callable with a handler registry and `fail(code, message, hint)`; first handler `whoami`.
+
+## Done in F1 (auth, accounts)
+
+Not tested (developed only).
+
+- **One auth facade:** [`src/lib/auth-client.ts`](../../src/lib/auth-client.ts) covers sign-in, sign-up, reset, sign-out and two-step sign-in for both backends. The screens (`/auth`, `/auth/mfa`, `/reset-password`, Account → Security), the auth provider, sign-out and the demo picker use only it. The Firebase side is [`src/integrations/firebase/auth.ts`](../../src/integrations/firebase/auth.ts).
+- **Behaviour kept:**
+  - Email must be confirmed before sign-in.
+  - Authenticator-app (TOTP) codes. Firebase asks for the code during sign-in, so `/auth/mfa` completes the pending sign-in.
+  - Google sign-in. The Lovable button is hidden on Firebase.
+- **Shared `rpc()`:** [`src/lib/rpc.ts`](../../src/lib/rpc.ts) calls Supabase or Firebase. The profile, roles, account status, admin people and audit modules use it.
+- **Cloud Function handlers:** [`functions/src/rpc/accounts.ts`](../../functions/src/rpc/accounts.ts) has `ensure_my_profile`, `my_profile`, `my_roles` (global roles; school roles come in F2), `my_account_status`, `update_my_profile`, `set_my_avatar`, `is_platform_admin`, `admin_find_user`, `admin_grant_role`, `admin_revoke_role`, `admin_get_account_status`, `admin_set_account_status`, `admin_audit_log`, `admin_mfa_factor_count` and `admin_reset_mfa`. Platform admin powers need an active account **and** a session signed in with the second factor, as P2-06 required.
+- **Profile photos:** stored in Cloud Storage under `avatars/<uid>/`. Only the owner can touch them (`storage.rules`). They're read through the SDK; no public download URLs.
+- **Workers:** [`src/integrations/firebase/auth-middleware.ts`](../../src/integrations/firebase/auth-middleware.ts) provides:
+  - `attachFirebaseAuth`, which sends the ID token.
+  - `requireFirebaseAuth`, which verifies it with `jose` against Google's keys.
+  - `serverRpc()`, which calls `rpc` as the user.
+
+  The video and payment server functions move to this in F5 and F8.
+
+### Firebase console set-up needed before switching (owner)
+
+1. **Authentication → Sign-in method:** enable _Email/Password_ and _Google_.
+2. **Authentication → Settings:** upgrade to **Identity Platform** (needed for MFA), then enable **TOTP** multi-factor. Command: `gcloud identity-platform` or the REST `projects.updateConfig` call with `mfa.providerConfigs: [{ state: ENABLED, totpProviderConfig: { adjacentIntervals: 1 } }]`.
+3. **Authentication → Settings → Authorized domains:** add the LearnBridge site's domain(s).
+4. **Authentication → Templates → Password reset → Customize action URL:** `https://<site>/reset-password`. The page reads `oobCode` from the link.
+5. **Firestore:** create the database in **`africa-south1`**, then `firebase deploy --only firestore,storage`.
+6. **Blaze plan**, then `cd functions && npm install && npm run deploy`.
+7. **Existing platform admins:** after the F9 data copy, each must set up an authenticator again (Supabase factors can't be moved).
+
+## Done in F2 (schools and people)
+
+All of P3-01 to P3-11, in one session. Not tested (developed only).
+
+| Task                                 | Handler file (`functions/src/rpc/`) | Client module (`src/lib/`) |
+| ------------------------------------ | ----------------------------------- | -------------------------- |
+| P3-01, P3-02 schools, invitations    | `tenancy.ts`                        | `schools.ts`               |
+| P3-03 settings, grades, years, terms | `school-settings.ts`                | `school-settings.ts`       |
+| P3-03 staff                          | `staff.ts`                          | `staff.ts`                 |
+| P3-04 parents                        | `guardians.ts`                      | `guardians.ts`             |
+| P3-05 learners                       | `learners.ts`                       | `learners.ts`              |
+| P3-06 link codes                     | `link-children.ts`                  | `link-codes.ts`            |
+| P3-07 bulk import                    | `learner-import.ts`                 | `learner-import.ts`        |
+| P3-08 classes                        | `classes.ts`                        | `classes.ts`               |
+| P3-09 subjects                       | `subjects.ts`                       | `subjects.ts`              |
+| P3-10 teaching assignments           | `teaching.ts`                       | `teaching.ts`              |
+| P3-11 learner profiles               | `learner-profile.ts`                | `learner-profile.ts`       |
+
+Notes:
+
+- `list_institutions` and `grade_levels` replace direct table reads. `my_roles` includes school roles and `parent`.
+- Grade levels and CAPS subjects are constants (`GRADE_LEVELS`, `SUBJECTS`); only school-added subjects are documents in `subjects`.
+- Database triggers became explicit writes in the same transaction:
+  - withdrawing a learner, or changing their grade, ends their class membership (`learners.ts`);
+  - suspending or removing a staff member ends their teaching assignments (`endTeachingFor` in `teaching.ts`, called by `set_staff_status`).
+- Teachers can read the lists of classes they teach: `installTeachingAccess()` in `registry.ts` widens `class_list` access. `canViewLearner` in `teaching.ts` is the full `can_view_learner()` check; `can_view_learner` and `teaches_learner` are also callable.
+- `teaching_assignments` documents also store `user_id`, so later stages can look up a teacher's classes without joining memberships.
+
+## Done in F3 (dashboards, timetable, notifications)
+
+All of P4-01 to P4-08. Not tested (developed only).
+
+| Task                         | Handler file (`functions/src/rpc/`)                  | Client module (`src/lib/`)                                                                                            |
+| ---------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| P4-01 to P4-05 dashboards    | `dashboards.ts`                                      | `platform-dashboard.ts`, `school-dashboard.ts`, `teacher-dashboard.ts`, `learner-dashboard.ts`, `family-dashboard.ts` |
+| P4-06 timetable and calendar | `timetable.ts`                                       | `timetable.ts`                                                                                                        |
+| P4-07 notifications          | `notifications.ts`                                   | `notifications.ts`                                                                                                    |
+| P4-08 delivery               | `notifications.ts` (claim, record, provider reports) | `notification-dispatch.server.ts`, route `api.webhooks.resend.tsx`                                                    |
+
+Notes:
+
+- **Notification categories** are constants (`NOTIFICATION_CATEGORIES`), like grade levels.
+- **`notifyUser()` / `notifyQuietly()`** in `notifications.ts` replace `notify_user()`. Other stages should import them; `notifyQuietly` never throws.
+- **The old database triggers** (new role, invitation, parent record, child linked, class placement) are Firestore triggers in [`functions/src/notification-functions.ts`](../../functions/src/notification-functions.ts). They run after the change is saved, so a failed notification never blocks it. "Linked it yourself" is told apart by the link's `created_by`.
+- **Sending stays on the app server** (Workers), which holds the Resend and Clickatell keys. It claims and records deliveries through `notificationServer`, an HTTPS function guarded by the shared secret `NOTIFY_SERVER_KEY` (header `x-notify-key`). `src/integrations/firebase/notification-server.server.ts` calls it; the dispatcher and the Resend webhook choose it when Firebase is on.
+- **Timetable times** are school-local "HH:MM:SS"; reads turn them into real instants with the school's timezone (`zonedInstant`, using `Intl`). Saves at one school are serialised through `timetable_locks/{school}`. A teacher clash between two schools saved at the same instant isn't serialised; Postgres had the same per-school lock.
+- **Platform summary** lists every Firebase Authentication account (`listUsers`) and counts two-step sign-in from Authentication's enrolled factors.
+- **Indexes:** `firestore.indexes.json` has the composite indexes these queries need (audit log by school and time, inbox, notices, delivery queue).
+
+### Set-up needed before switching (owner)
+
+1. `firebase functions:secrets:set NOTIFY_SERVER_KEY` with a random value of at least 32 characters. Put the same value in the Workers secrets as `NOTIFY_SERVER_KEY`.
+2. `firebase deploy --only firestore:indexes` before the functions, so the new queries don't fail while indexes build.
