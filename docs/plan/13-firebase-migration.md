@@ -221,3 +221,33 @@ Developed only, not tested. The handlers are in `functions/src/rpc`:
 - `meetings.ts` (P7-06). Meeting slots and bookings. A slot's `booking_id` holds its live booking, and the booking runs in a transaction, so a slot can't be double-booked.
 - Client modules switched to `rpc()`: `assignments`, `submissions` (uploads through `putFileInSlot`), `marking`, `homework`, `messaging`, `meetings`.
 - `firestore.indexes.json` has new indexes for messages, class announcements and meeting slots.
+
+## Done in F9 (data copy from Lovable Cloud)
+
+Developed only, not tested, and **not run**. The owner runs it once, from their own machine, with their own keys.
+
+- **What there is to copy.** Lovable Cloud holds only the sign-in accounts and the `profiles` and `user_roles` tables. Every `db/pending` change is still waiting to be applied (`db/pending/README.md`). There are no school, learner, lesson or billing rows to copy.
+- **The script.** [`functions/scripts/copy-from-lovable.ts`](../../functions/scripts/copy-from-lovable.ts) runs with Node's built-in TypeScript support:
+  - Accounts become Firebase Authentication users with the **same uid**, so every `user_id` stays valid. The email, whether it was confirmed, the name, the dates and any ban carry over.
+  - Profiles become `profiles/{uid}` in the shape `ensure_my_profile` creates. Roles become `user_roles/{uid}_{role}`.
+  - Anything already in Firebase is left alone, so it is safe to run again.
+  - Copied roles are marked `copied_from`, and the `onRoleGranted` trigger skips them, so nobody is told about a "new" role.
+- **Not copied:**
+  - Passwords. The admin API doesn't expose them, so everyone sets a new one through the invitation email.
+  - Authenticator apps (MFA). The script lists who used one; platform admins must set theirs up again.
+  - Phone numbers (sign-in is by email).
+  - Lovable's `avatar_url`, which the app already ignores.
+
+### Owner steps
+
+1. **Credentials.** Set these as environment variables, never in the repo:
+   - `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (from Lovable Cloud)
+   - `GOOGLE_APPLICATION_CREDENTIALS` (a Firebase service-account key file)
+   - `VITE_FIREBASE_API_KEY` (already in `.env`)
+2. **Rehearse.** Set `FIRESTORE_EMULATOR_HOST` and `FIREBASE_AUTH_EMULATOR_HOST`, then run the steps below against the emulators.
+3. **Run.** From `functions/`:
+   - `node scripts/copy-from-lovable.ts --project <id>`. This is a dry run: it prints the counts and any problems and writes nothing.
+   - `node scripts/copy-from-lovable.ts --project <id> --write`. This copies the data.
+4. **Email template.** In the Firebase console (Authentication → Templates), change the password reset email to say "Set your password for LearnBridge".
+5. **Invite.** Run `node scripts/copy-from-lovable.ts --project <id> --send-invites`. Each person gets one email; `migration_invites/{uid}` records it.
+6. **Try one account first.** Add `--only <email>` to any step. Copy and invite right before F10, so accounts made on Lovable Cloud in between aren't missed. Running it again picks them up.

@@ -61,7 +61,8 @@ const schoolName = async (id: unknown) =>
 
 export const onRoleGranted = onDocumentCreated("user_roles/{id}", async (event) => {
   const r = event.data?.data();
-  if (!r) return;
+  // Roles copied from Lovable Cloud in F9 aren't new: don't announce them.
+  if (!r || r["copied_from"]) return;
   const [label, path] = ROLE_LABEL[String(r["role"])] ?? ROLE_LABEL["parent"]!;
   await notifyQuietly({
     userId: String(r["user_id"]),
