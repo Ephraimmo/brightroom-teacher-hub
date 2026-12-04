@@ -6,6 +6,7 @@
  */
 import { ACCOUNT_HANDLERS } from "./accounts.js";
 import { requireUser } from "./auth.js";
+import { BILLING_HANDLERS } from "./billing.js";
 import { CLASS_HANDLERS } from "./classes.js";
 import { DASHBOARD_HANDLERS } from "./dashboards.js";
 import { GUARDIAN_HANDLERS } from "./guardians.js";
@@ -46,4 +47,6 @@ export const HANDLERS: Record<string, RpcHandler> = {
   ...DASHBOARD_HANDLERS,
   ...TIMETABLE_HANDLERS,
   ...NOTIFICATION_HANDLERS,
+  // F8: plans, subscriptions, payments, parent suspension (P9-01 to P9-08; not P9-09)
+  ...BILLING_HANDLERS,
 };

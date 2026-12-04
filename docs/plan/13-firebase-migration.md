@@ -167,3 +167,22 @@ Notes:
 
 1. `firebase functions:secrets:set NOTIFY_SERVER_KEY` with a random value of at least 32 characters. Put the same value in the Workers secrets as `NOTIFY_SERVER_KEY`.
 2. `firebase deploy --only firestore:indexes` before the functions, so the new queries don't fail while indexes build.
+
+## Done in F8 (billing, without P9-09)
+
+Not tested (developed only). P9-09 (academic summaries) is a separate task.
+
+- **Handlers:** [`functions/src/rpc/billing.ts`](../../functions/src/rpc/billing.ts) ports P9-01 (plans), P9-02 (subscriptions), P9-03 (payments), P9-05 (renewal reminders), P9-07 (parent suspension) and P9-08 (reactivation). Names, arguments and error codes are the same as the SQL. The client modules `src/lib/plans.ts`, `subscriptions.ts` and `suspensions.ts` now use the shared `rpc()`; `payments/payments.ts` already did.
+- **Server-only operations:** signed-in users can't call these. Recording a payment notice and the daily job are in [`functions/src/billing-functions.ts`](../../functions/src/billing-functions.ts):
+  - `billingServer` is an HTTPS function guarded by the shared secret `BILLING_SERVER_KEY` (header `x-billing-key`). The PayFast notice route (`/api/payments/payfast`) still verifies the notice with PayFast first, then sends it here.
+  - `billingDay` runs every day at 06:00 South African time and replaces the external `/api/cron/billing` call (that route still works for running the job by hand).
+- **Checkout:** `startCheckoutFirebase` in `src/lib/payments/checkout.functions.ts` signs in with the Firebase ID token and calls `create_subscription_payment` as the user.
+- **Receipt numbers** come from `counters/receipt_number_seq`, increased in the same transaction that completes the payment.
+- **Reconciliation:** each payment keeps `notices` and `last_outcome`, so the admin list needs no per-row queries.
+- **Uniqueness:** "one plan name per scope", "one live subscription per learner and plan" and "one open parent suspension per child" are checked inside a Firestore transaction. Firestore has no unique indexes, so two exactly simultaneous requests could both pass. That's acceptable at pilot scale; a lock document per key would close it.
+- **Notifications:** billing uses the F3 `notify_user` port (`notifyQuietly` and `roleRecipients` in `functions/src/rpc/notifications.ts`), so notification preferences and email/SMS delivery apply, as they did in the SQL.
+
+### Set-up needed before switching (owner)
+
+1. `firebase functions:secrets:set BILLING_SERVER_KEY` with a random value of at least 32 characters. Put the same value in the Workers secrets as `BILLING_SERVER_KEY`.
+2. Deploy the functions. `billingDay` needs Cloud Scheduler, which the Blaze plan includes.

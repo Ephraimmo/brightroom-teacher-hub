@@ -36,6 +36,9 @@ export const rpc = onCall({ enforceAppCheck: false }, async (request) => {
   }
 });
 
+// F8: billing operations only the server may call (PayFast notices, daily job).
+export { billingDay, billingServer } from "./billing-functions.js";
+
 // F3: notification triggers (were database triggers) and the delivery endpoint for the app server.
 export {
   notificationServer,

@@ -2,6 +2,7 @@
  * Payments in the browser (P9-03, P9-04, P9-06): starting a PayFast checkout,
  * the family's payment history and receipts, and the admin reconciliation list.
  */
+import { usesFirebase } from "@/config/backend";
 import type { Checkout, PaymentStatus } from "@/domain/payments";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
@@ -108,7 +109,8 @@ export async function payForSubscription(subscriptionId: string): Promise<boolea
     await demo.payDemoSubscription(subscriptionId);
     return true;
   }
-  const { startCheckout } = await import("./checkout.functions");
-  submitCheckout(await startCheckout({ data: { subscriptionId } }));
+  const { startCheckout, startCheckoutFirebase } = await import("./checkout.functions");
+  const start = usesFirebase() ? startCheckoutFirebase : startCheckout;
+  submitCheckout(await start({ data: { subscriptionId } }));
   return false;
 }

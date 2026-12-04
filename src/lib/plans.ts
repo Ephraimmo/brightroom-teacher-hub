@@ -1,9 +1,8 @@
 /**
  * Subscription plan calls (P9-01, db/pending/P9-01-plans.sql).
- * Every check happens in the database.
+ * Every check happens on the server: the database, or the `rpc` Cloud Function
+ * on Firebase (functions/src/rpc/billing.ts).
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
-
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
 import {
@@ -14,11 +13,7 @@ import {
   type Plan,
   type PlanForm,
 } from "@/domain/plans";
-import { supabase } from "@/integrations/supabase/client";
-
-// Not in the generated types until Lovable applies the SQL.
-// TODO(P9-01): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+import { rpc } from "@/lib/rpc";
 
 type Row = Record<string, unknown>;
 
@@ -47,7 +42,7 @@ function toPlan(r: Row): Plan {
 /** Platform plans (institutionId null, platform admins) or a school's view (its packages plus the platform's active plans). */
 export async function listPlans(institutionId: string | null): Promise<Plan[]> {
   if (isDemo()) return demo.listPlans(institutionId);
-  const { data, error } = await db.rpc("list_plans", { p_institution_id: institutionId });
+  const { data, error } = await rpc("list_plans", { p_institution_id: institutionId });
   if (error) throw error;
   return ((data as Row[] | null) ?? []).map(toPlan);
 }
@@ -59,7 +54,7 @@ export async function savePlan(
   form: PlanForm,
 ): Promise<string> {
   if (isDemo()) return demo.savePlan(institutionId, planId, form);
-  const { data, error } = await db.rpc("save_plan", {
+  const { data, error } = await rpc("save_plan", {
     p_institution_id: institutionId,
     p_plan_id: planId,
     p_name: form.name.trim(),
@@ -78,7 +73,7 @@ export async function savePlan(
 /** The plans a learner can be signed up for (their parents and school see these in P9-02). */
 export async function plansForLearner(learnerId: string): Promise<Plan[]> {
   if (isDemo()) return demo.plansForLearner(learnerId);
-  const { data, error } = await db.rpc("plans_for_learner", { p_learner_id: learnerId });
+  const { data, error } = await rpc("plans_for_learner", { p_learner_id: learnerId });
   if (error) throw error;
   return ((data as Row[] | null) ?? []).map(toPlan);
 }

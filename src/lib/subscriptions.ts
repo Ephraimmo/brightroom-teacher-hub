@@ -1,9 +1,8 @@
 /**
  * Per-learner subscription calls (P9-02, db/pending/P9-02-subscriptions.sql).
- * Every check happens in the database.
+ * Every check happens on the server: the database, or the `rpc` Cloud Function
+ * on Firebase (functions/src/rpc/billing.ts).
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
-
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
 import type { BillingInterval } from "@/domain/plans";
@@ -13,11 +12,7 @@ import type {
   SubscriptionEventType,
   SubscriptionHistoryEntry,
 } from "@/domain/subscriptions";
-import { supabase } from "@/integrations/supabase/client";
-
-// Not in the generated types until Lovable applies the SQL.
-// TODO(P9-02): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+import { rpc } from "@/lib/rpc";
 
 type Row = Record<string, unknown>;
 const str = (v: unknown) => (v === null || v === undefined ? null : String(v));
@@ -29,7 +24,7 @@ export async function listLearnerSubscriptions(
   learnerId: string,
 ): Promise<LearnerSubscriptionView[]> {
   if (isDemo()) return demo.listLearnerSubscriptions(learnerId);
-  const { data, error } = await db.rpc("learner_subscriptions", { p_learner_id: learnerId });
+  const { data, error } = await rpc("learner_subscriptions", { p_learner_id: learnerId });
   if (error) {
     if (error.code === "PGRST202") return [];
     throw error;
@@ -57,7 +52,7 @@ export async function listLearnerSubscriptions(
 /** Start a subscription for this one learner. It waits for payment. Returns its id. */
 export async function startSubscription(learnerId: string, planId: string): Promise<string> {
   if (isDemo()) return demo.startSubscription(learnerId, planId);
-  const { data, error } = await db.rpc("start_subscription", {
+  const { data, error } = await rpc("start_subscription", {
     p_learner_id: learnerId,
     p_plan_id: planId,
   });
@@ -67,7 +62,7 @@ export async function startSubscription(learnerId: string, planId: string): Prom
 
 export async function cancelSubscription(subscriptionId: string, reason: string): Promise<void> {
   if (isDemo()) return demo.cancelSubscription(subscriptionId, reason);
-  const { error } = await db.rpc("cancel_subscription", {
+  const { error } = await rpc("cancel_subscription", {
     p_subscription_id: subscriptionId,
     p_reason: reason.trim(),
   });
@@ -77,7 +72,7 @@ export async function cancelSubscription(subscriptionId: string, reason: string)
 /** The learner's billing history: every change to their subscriptions. */
 export async function subscriptionHistory(learnerId: string): Promise<SubscriptionHistoryEntry[]> {
   if (isDemo()) return demo.subscriptionHistory(learnerId);
-  const { data, error } = await db.rpc("subscription_history", { p_learner_id: learnerId });
+  const { data, error } = await rpc("subscription_history", { p_learner_id: learnerId });
   if (error) {
     if (error.code === "PGRST202") return [];
     throw error;
