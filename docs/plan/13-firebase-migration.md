@@ -211,3 +211,13 @@ Not tested (developed only).
 2. **Bucket CORS:** let the site PUT and GET learning files, for example `gsutil cors set cors.json gs://<bucket>` with origin `https://<site>`, methods `GET` and `PUT`, and response headers `Content-Type`, `x-goog-content-length-range` and `x-goog-if-generation-match`.
 3. `firebase deploy --only storage` for the updated `storage.rules`.
 4. **Existing files:** the F9 data copy moves the Supabase `learning-files` bucket objects to the same paths under `learning-files/`.
+
+## Done in F6 (assignments, submissions, marking, homework, messaging, meetings)
+
+Developed only, not tested. The handlers are in `functions/src/rpc`:
+
+- `assignments.ts` (P7-01 to P7-04). Assignments, attachments, submissions and versions, rubrics, marks, release and return, learner results, homework progress. Submission ids are `docId(assignment, learner)`, so each learner has one submission per assignment. Uploads use F4's signed links (`begin_submission_upload` returns `upload_url` and `upload_headers`). Two read rules are registered with `addFileReadRule` in `resources.ts`. Attachments can be read by learners the assignment reaches and by their parents. Submitted work can be read by its uploader, the subject's teachers and school admins.
+- `messaging.ts` (P7-05). Class announcements, teacher conversations, messages, read markers and message reports. It follows the school's messaging policy from `institutions.settings.policies`. New messages notify people in the new "messages" notification category.
+- `meetings.ts` (P7-06). Meeting slots and bookings. A slot's `booking_id` holds its live booking, and the booking runs in a transaction, so a slot can't be double-booked.
+- Client modules switched to `rpc()`: `assignments`, `submissions` (uploads through `putFileInSlot`), `marking`, `homework`, `messaging`, `meetings`.
+- `firestore.indexes.json` has new indexes for messages, class announcements and meeting slots.

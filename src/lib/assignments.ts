@@ -2,17 +2,16 @@
  * Assignment calls (P7-01, db/pending/P7-01-assignments.sql). The database
  * decides who may write and what each learner can see.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { instantFromLocal, type AssignmentForm, type AssignmentStatus } from "@/domain/assignments";
 import type { ResourceFile } from "@/lib/resources";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 
 // Not in the generated types until Lovable applies the SQL.
-// TODO(P7-01): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+// Supabase or the Firebase rpc function, by VITE_DATA_BACKEND (docs/plan/13).
+const db = { rpc };
 
 /** React Query key for the teacher's assignment list. */
 export const assignmentsKey = ["teacher-assignments"] as const;

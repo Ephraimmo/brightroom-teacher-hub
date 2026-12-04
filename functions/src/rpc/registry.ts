@@ -5,6 +5,7 @@
  * which the app already shows as "isn't switched on yet".
  */
 import { ACCOUNT_HANDLERS } from "./accounts.js";
+import { ASSIGNMENT_HANDLERS } from "./assignments.js";
 import { requireUser } from "./auth.js";
 import { BILLING_HANDLERS } from "./billing.js";
 import { CLASS_HANDLERS } from "./classes.js";
@@ -14,6 +15,8 @@ import { LEARNER_IMPORT_HANDLERS } from "./learner-import.js";
 import { LEARNER_PROFILE_HANDLERS } from "./learner-profile.js";
 import { LEARNER_HANDLERS } from "./learners.js";
 import { LINK_CHILDREN_HANDLERS } from "./link-children.js";
+import { MEETING_HANDLERS } from "./meetings.js";
+import { MESSAGING_HANDLERS } from "./messaging.js";
 import { NOTIFICATION_HANDLERS } from "./notifications.js";
 import { PAPER_HANDLERS } from "./papers.js";
 import { RESOURCE_HANDLERS } from "./resources.js";
@@ -50,6 +53,10 @@ export const HANDLERS: Record<string, RpcHandler> = {
   ...DASHBOARD_HANDLERS,
   ...TIMETABLE_HANDLERS,
   ...NOTIFICATION_HANDLERS,
+  // F6: assignments, submissions, marking, homework, messaging, meetings (P7-01 to P7-06)
+  ...ASSIGNMENT_HANDLERS,
+  ...MESSAGING_HANDLERS,
+  ...MEETING_HANDLERS,
   // F8: plans, subscriptions, payments, parent suspension (P9-01 to P9-08; not P9-09)
   ...BILLING_HANDLERS,
   // F4: resources, files, publishing, papers, annotations, whiteboards, library (P5)

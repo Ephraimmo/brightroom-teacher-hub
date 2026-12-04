@@ -707,15 +707,28 @@ const setResourceFile: RpcHandler = async (ctx) => {
 };
 
 /** can_read_file() as P5-04 left it: the school's staff, or a learner who can see a resource using it. */
+/** Extra ways to be allowed a file, added by later stages (F6: assignment files, submitted work). */
+export type FileReadRule = (ctx: RpcContext, file: Row) => Promise<boolean>;
+const fileReadRules: FileReadRule[] = [];
+export const addFileReadRule = (rule: FileReadRule) => {
+  fileReadRules.push(rule);
+};
+
 export async function canReadFile(ctx: RpcContext, path: string): Promise<boolean> {
   const [f] = await rows(col("file_uploads").where("storage_path", "==", path).limit(1));
   if (!f || f["status"] !== "ready" || f["scan_status"] === "infected") return false;
-  if (await isInstitutionMember(ctx, String(f["institution_id"]))) return true;
+  // Learners' submission uploads (assignment_id set) aren't ordinary school files (P7-02).
+  if (!f["assignment_id"] && (await isInstitutionMember(ctx, String(f["institution_id"]))))
+    return true;
   const using = await rows(col("resources").where("file_id", "==", f.id));
-  if (using.length === 0) return false;
-  const view = await learnerView(ctx);
-  for (const r of using) {
-    if (learnerSees(view, r, await publicationsOf(r.id!))) return true;
+  if (using.length > 0) {
+    const view = await learnerView(ctx);
+    for (const r of using) {
+      if (learnerSees(view, r, await publicationsOf(r.id!))) return true;
+    }
+  }
+  for (const rule of fileReadRules) {
+    if (await rule(ctx, f)) return true;
   }
   return false;
 }

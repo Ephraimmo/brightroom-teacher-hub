@@ -83,6 +83,15 @@ export const NOTIFICATION_CATEGORIES = [
     default_email: true,
     sort_order: 5,
   },
+  // P7-05
+  {
+    code: "messages",
+    label: "Messages",
+    description: "Messages from teachers, parents and learners.",
+    mandatory: false,
+    default_email: true,
+    sort_order: 6,
+  },
 ] as const;
 export const CHANNELS = ["in_app", "email", "sms", "whatsapp"] as const;
 const EXTERNAL = ["email", "sms", "whatsapp"] as const;

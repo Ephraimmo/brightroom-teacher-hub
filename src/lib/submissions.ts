@@ -2,18 +2,23 @@
  * Submission calls (P7-02, db/pending/P7-02-submissions.sql). The database
  * decides who may hand in what, and who may open a learner's files.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { SubmissionStatus } from "@/domain/submissions";
 import type { AttachedFile } from "@/lib/assignments";
-import { checkFile, LEARNING_FILES_BUCKET, type UploadedFile } from "@/lib/files";
+import {
+  checkFile,
+  putFileInSlot,
+  removeUnfinishedUpload,
+  type UploadSlot,
+  type UploadedFile,
+} from "@/lib/files";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 
 // Not in the generated types until Lovable applies the SQL.
-// TODO(P7-02): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+// Supabase or the Firebase rpc function, by VITE_DATA_BACKEND (docs/plan/13).
+const db = { rpc };
 
 export interface SubmissionVersion {
   version: number;
@@ -86,17 +91,12 @@ export async function uploadSubmissionFile(
     p_size_bytes: file.size,
   });
   if (begun.error) throw begun.error;
-  const row = ((begun.data as { id: string; storage_path: string }[] | null) ?? [])[0];
+  const row = ((begun.data as UploadSlot[] | null) ?? [])[0];
   if (!row) throw new Error("No upload slot was given");
-  const bucket = db.storage.from(LEARNING_FILES_BUCKET);
-  const uploaded = await bucket.upload(row.storage_path, file, {
-    contentType: type,
-    upsert: false,
-  });
-  if (uploaded.error) throw uploaded.error;
+  await putFileInSlot(row, file, type);
   const finished = await db.rpc("finish_submission_upload", { p_upload_id: row.id });
   if (finished.error) {
-    await bucket.remove([row.storage_path]);
+    await removeUnfinishedUpload(row);
     throw finished.error;
   }
   return { id: row.id, name, type, size: file.size };
