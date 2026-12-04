@@ -182,7 +182,15 @@ function LessonRow({
           </Button>
         </div>
       ) : null}
-      {attendance ? <AttendancePanel lessonId={l.id} timezone={l.timezone} /> : null}
+      {attendance ? (
+        <AttendancePanel
+          lessonId={l.id}
+          timezone={l.timezone}
+          lessonMinutes={Math.round(
+            (new Date(l.endsAt).getTime() - new Date(l.startsAt).getTime()) / 60_000,
+          )}
+        />
+      ) : null}
       {manage && mode === null ? (
         <div className="timetable-slot-actions">
           <Button

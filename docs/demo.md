@@ -58,6 +58,7 @@ The data is in `src/demo/demo-data.ts`:
 - **Classroom chat:** in the demo classroom everyone can chat, learners can send questions, and the teacher answers them, hides messages and switches learner chat off. Phone numbers and links are refused for learners.
 - **Attendance:** the ended lesson "Introduction to expressions" shows Ayanda arriving late and everyone else absent; in the live lesson the teacher's Attendance button updates as learners join.
 - **Room setup:** Teaching > Room setup tests your own microphone, speakers and camera in the browser (it asks for permission); it works the same in demo mode.
+- **Hybrid lessons:** in the demo classroom the teacher can switch on room mode, adjust the room-speaker volume and mark which learners are in the room; the Attendance button then counts them as present.
 - **Audit history:** a short one.
 
 The emails end in `@demo.learnbridge.test`, which can't receive mail. Every name, EMIS number and phone number is made up. The dataset is meant to be replaced or extended: as new features arrive (classes, subjects, homework), add their sample records and demo store functions in the same way.

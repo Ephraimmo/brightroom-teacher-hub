@@ -5402,3 +5402,11 @@ html[data-contrast="high"] textarea {
 .camera-preview.is-off {
   display: none;
 }
+
+/* Hybrid lessons (P6-11) */
+.hybrid-volume {
+  display: grid;
+  gap: 4px;
+  max-width: 320px;
+  font-size: 13px;
+}

@@ -252,7 +252,7 @@ function state(): DemoState {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.version === 32) return (cache = parsed);
+      if (parsed.version === 33) return (cache = parsed);
     } catch {
       // Unreadable: start again from the sample data.
     }
@@ -9889,4 +9889,55 @@ export const liveLessonAttendance = async (lessonId: string): Promise<Attendance
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name));
+  });
+
+// ---------------------------------------------------------------------------
+// Hybrid lessons: learners physically in the room (P6-11)
+
+export const getInRoomLearners = async (lessonId: string): Promise<string[]> =>
+  read((s) => {
+    const u = me(s);
+    const lesson = liveLessonById(s, lessonId);
+    const allowed =
+      isPlatformAdmin(u) ||
+      schoolRoleOf(s, u, lesson.institutionId) === "school_admin" ||
+      hostsLesson(s, u.id, lesson);
+    if (!isActive(u) || !allowed) notFound();
+    return s.liveInRoom.filter((x) => x.lessonId === lessonId).map((x) => x.learnerId);
+  });
+
+export const setInRoomLearners = async (lessonId: string, learnerIds: string[]): Promise<number> =>
+  change((s) => {
+    const { u, lesson } = requireHost(s, lessonId);
+    if (
+      lesson.status === "cancelled" ||
+      Date.now() > new Date(lesson.endsAt).getTime() + 2 * 3_600_000
+    ) {
+      fail("LBRH1", "That lesson can't be changed");
+    }
+    const ids = [...new Set(learnerIds)];
+    const inClass = new Set(
+      s.classMemberships
+        .filter((cm) => cm.classId === lesson.classId && cm.endedOn === null)
+        .map((cm) => cm.learnerId),
+    );
+    if (ids.some((id) => !inClass.has(id))) fail("LBRH1", "A learner isn't in this class");
+    s.liveInRoom = s.liveInRoom
+      .filter((x) => x.lessonId !== lessonId)
+      .concat(ids.map((learnerId) => ({ lessonId, learnerId })));
+    log(
+      s,
+      { u, actorRole: "teacher" },
+      {
+        action: "live_lesson.inroom",
+        entityType: "live_lesson",
+        entityId: lessonId,
+        targetEmail: null,
+        before: null,
+        after: { learners: ids.length },
+        reason: null,
+        institutionId: lesson.institutionId,
+      },
+    );
+    return ids.length;
   });

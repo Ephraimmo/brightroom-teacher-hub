@@ -81,6 +81,8 @@ export function summarizeAttendance(
 export interface AttendanceRow extends AttendanceSummary {
   learnerId: string;
   name: string;
+  /** Counted present because the teacher marked them as in the room (hybrid lessons). */
+  inRoom?: boolean;
   /** Messages they sent in the lesson chat. */
   messages: number;
   /** Questions they asked. */

@@ -12,6 +12,7 @@ import {
   type ClassroomStatus,
   type DeviceKind,
 } from "@/domain/classroom";
+import { PERSONAL_MIC, ROOM_MIC } from "@/domain/hybrid";
 import { getLessonRoomAccess } from "@/lib/join-lesson";
 
 type Track = RemoteTrack | LocalTrack;
@@ -68,6 +69,9 @@ export function useClassroom(lessonId: string) {
   const [canPublish, setCanPublish] = useState(false);
   const [screenProblem, setScreenProblem] = useState<string | null>(null);
   const [pings, setPings] = useState(0);
+  const [roomMode, setRoomModeState] = useState(false);
+  const [roomVolume, setRoomVolume] = useState(0.8);
+  const [autoDuck, setAutoDuck] = useState(true);
   const [attempt, setAttempt] = useState(0);
 
   const refresh = useCallback(() => {
@@ -260,6 +264,34 @@ export function useClassroom(lessonId: string) {
       .catch(() => undefined);
   }, []);
 
+  /**
+   * Room mode (hybrid lessons): this device is the classroom's connection. The
+   * microphone restarts with settings that pick up the whole room.
+   */
+  const setRoomMode = useCallback(
+    async (on: boolean) => {
+      setRoomModeState(on);
+      const room = roomRef.current;
+      if (!room || simulated) return;
+      const lp = room.localParticipant;
+      if (!lp.isMicrophoneEnabled) return;
+      try {
+        await lp.setMicrophoneEnabled(false);
+        await lp.setMicrophoneEnabled(true, on ? { ...ROOM_MIC } : { ...PERSONAL_MIC });
+      } catch (e) {
+        setProblems((p) => ({
+          ...p,
+          microphone: mediaProblemText(
+            classifyMediaError(e, lp.permissions?.canPublish !== false),
+            "microphone",
+          ),
+        }));
+      }
+      refresh();
+    },
+    [simulated, refresh],
+  );
+
   /** Uses a different microphone or camera. */
   const chooseDevice = useCallback(async (kind: DeviceKind, deviceId: string) => {
     const room = roomRef.current;
@@ -290,6 +322,12 @@ export function useClassroom(lessonId: string) {
     screenProblem,
     pings,
     notifyHands,
+    roomMode,
+    setRoomMode,
+    roomVolume,
+    setRoomVolume,
+    autoDuck,
+    setAutoDuck,
     canPublish,
     toggle,
     toggleScreen,

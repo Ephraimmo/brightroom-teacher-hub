@@ -514,7 +514,7 @@ export interface DemoAttempt {
 }
 
 export interface DemoState {
-  version: 32;
+  version: 33;
   users: DemoUser[];
   schools: DemoSchool[];
   memberships: DemoMembership[];
@@ -596,6 +596,8 @@ export interface DemoState {
   liveParticipants: DemoLiveParticipant[];
   /** P6-08: chat messages and questions in live lessons. */
   liveChat: DemoLiveChatMessage[];
+  /** P6-11: learners marked as physically in the room for a hybrid lesson. */
+  liveInRoom: { lessonId: string; learnerId: string }[];
   nextId: number;
 }
 
@@ -756,7 +758,7 @@ const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).t
 export function createDemoSeed(): DemoState {
   auditId = 0;
   return {
-    version: 32,
+    version: 33,
     users: [
       user(PLATFORM, "Thandi Nkosi", "thandi.nkosi", ["platform_admin"], { mfaFactors: 1 }),
       user(HEAD, "Lerato Mokoena", "lerato.mokoena", [], {
@@ -1071,6 +1073,7 @@ export function createDemoSeed(): DemoState {
     ...demoLiveLessons(),
     liveParticipants: demoLiveParticipants(),
     liveChat: [],
+    liveInRoom: [],
     nextId: 100,
   };
 }

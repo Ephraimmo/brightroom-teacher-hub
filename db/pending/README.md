@@ -42,6 +42,7 @@ Lovable owns the database schema (`drizzle/` and `supabase/migrations/`; see `AG
 | `P6-07-raise-hand.sql`            | P6-07        | Waiting to be applied, **after P6-06** (classroom: raise and lower hand, speaking queue, decline)                                                             |
 | `P6-08-lesson-chat.sql`           | P6-08        | Waiting to be applied, **after P6-07** and **P7-05** (classroom: chat, questions and answers, hide, chat off)                                                 |
 | `P6-09-attendance.sql`            | P6-09        | Waiting to be applied, **after P6-08** (Live lessons → Attendance; needs the LiveKit webhook, see docs/plan/12-video-provider.md)                             |
+| `P6-11-hybrid-room.sql`           | P6-11        | Waiting to be applied, **after P6-09** (classroom: room mode, who is in the room; attendance counts them)                                                     |
 | `P7-01-assignments.sql`           | P7-01        | Waiting to be applied, **after P5-04** (screen: Teaching → Homework & tests). Not yet tested                                                                  |
 | `P7-02-submissions.sql`           | P7-02        | Waiting to be applied, **after P7-01** (screen: My learning → Homework). Not yet tested                                                                       |
 | `P7-03-marking.sql`               | P7-03        | Waiting to be applied, **after P7-02** (screens: Homework & tests → Mark work; learners see released feedback). Not yet tested                                |

@@ -9,6 +9,8 @@ import {
   STATUS_TONES,
 } from "@/domain/attendance";
 import { formatClock } from "@/domain/timetable";
+import { mergeInRoom } from "@/domain/hybrid";
+import { getInRoomLearners } from "@/lib/hybrid";
 import { getLessonAttendance } from "@/lib/live-attendance";
 
 /**
@@ -16,12 +18,26 @@ import { getLessonAttendance } from "@/lib/live-attendance";
  * (P6-09). Messages and questions are shown as indicators of taking part, not
  * as marks.
  */
-export function AttendancePanel({ lessonId, timezone }: { lessonId: string; timezone: string }) {
+export function AttendancePanel({
+  lessonId,
+  timezone,
+  lessonMinutes,
+}: {
+  lessonId: string;
+  timezone: string;
+  /** The lesson's scheduled length, for learners marked as in the room. */
+  lessonMinutes: number;
+}) {
   const attendance = useQuery({
     queryKey: ["live-attendance", lessonId],
     retry: false,
     refetchInterval: 15_000,
     queryFn: () => getLessonAttendance(lessonId),
+  });
+  const inRoom = useQuery({
+    queryKey: ["in-room", lessonId],
+    retry: false,
+    queryFn: () => getInRoomLearners(lessonId),
   });
   if (attendance.isLoading) return <LoadingState label="Loading attendance…" rows={2} />;
   if (attendance.isError || !attendance.data) {
@@ -33,7 +49,8 @@ export function AttendancePanel({ lessonId, timezone }: { lessonId: string; time
       />
     );
   }
-  const counts = attendanceCounts(attendance.data);
+  const rows = mergeInRoom(attendance.data, new Set(inRoom.data ?? []), lessonMinutes);
+  const counts = attendanceCounts(rows);
   return (
     <div className="waiting-room" role="region" aria-label="Attendance">
       <strong>
@@ -41,12 +58,16 @@ export function AttendancePanel({ lessonId, timezone }: { lessonId: string; time
         {counts.absent} absent
       </strong>
       <ul className="calendar-list" aria-label="Learners">
-        {attendance.data.map((r) => (
+        {rows.map((r) => (
           <li key={r.learnerId}>
             <div>
               <strong>{r.name}</strong>
               <small>
-                {r.minutes > 0 ? `${r.minutes} min in the room` : "Not in the room"}
+                {r.inRoom
+                  ? "In the room with the teacher"
+                  : r.minutes > 0
+                    ? `${r.minutes} min in the room`
+                    : "Not in the room"}
                 {r.firstJoinedAt ? ` · first joined ${formatClock(r.firstJoinedAt, timezone)}` : ""}
                 {r.reconnects > 0
                   ? ` · reconnected ${r.reconnects} ${r.reconnects === 1 ? "time" : "times"}`

@@ -6,10 +6,12 @@ import { AppShell } from "@/components/app-shell/app-shell";
 import { StatusPill } from "@/components/design/status-pill";
 import { TeacherWorkspace } from "@/components/teacher/teacher-workspace";
 import { Button } from "@/components/ui/button";
+import { remoteVolume } from "@/domain/hybrid";
 import { activeSharer, deviceLabel, orderPeople, statusText } from "@/domain/classroom";
 import { leaveLesson } from "@/lib/join-lesson";
 
 import { ChatPanel } from "./chat-panel";
+import { HybridPanel } from "./hybrid-panel";
 import { HandControl } from "./hand-control";
 import { WaitingRoom } from "./join-panel";
 import { useClassroom, type ClassroomTile } from "./use-classroom";
@@ -40,6 +42,14 @@ function Classroom({ lessonId, audience }: { lessonId: string; audience: Audienc
   const status = statusText(room.status);
   const back = audience === "teacher" ? "/teach/live" : "/learn/live";
   const me = room.tiles.find((t) => t.isLocal);
+  // In a hybrid room, remote voices drop while the room is speaking so the microphone doesn't hear the speakers.
+  const volume = room.roomMode
+    ? remoteVolume({
+        roomVolume: room.roomVolume,
+        roomSpeaking: Boolean(me?.isSpeaking),
+        autoDuck: room.autoDuck,
+      })
+    : 1;
 
   return (
     <section className="workspace-panel classroom" aria-label="Classroom">
@@ -88,7 +98,7 @@ function Classroom({ lessonId, audience }: { lessonId: string; audience: Audienc
           />
           <div className="classroom-grid" aria-label="People in the room">
             {orderPeople(room.tiles).map((t) => (
-              <Tile key={t.identity} tile={t} />
+              <Tile key={t.identity} tile={t} volume={volume} />
             ))}
           </div>
 
@@ -155,6 +165,7 @@ function Classroom({ lessonId, audience }: { lessonId: string; audience: Audienc
             </p>
           ) : null}
 
+          {audience === "teacher" ? <HybridPanel lessonId={lessonId} room={room} /> : null}
           {audience === "teacher" ? (
             <WaitingRoom lessonId={lessonId} refreshKey={room.pings} onChanged={room.notifyHands} />
           ) : (
@@ -205,9 +216,12 @@ function Classroom({ lessonId, audience }: { lessonId: string; audience: Audienc
 }
 
 /** One person's video (or their initial) and their name, with microphone and connection state. */
-function Tile({ tile }: { tile: ClassroomTile }) {
+function Tile({ tile, volume }: { tile: ClassroomTile; volume: number }) {
   const video = useRef<HTMLVideoElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
+  useEffect(() => {
+    if (audio.current) audio.current.volume = volume;
+  }, [volume]);
   useEffect(() => {
     const v = video.current;
     const t = tile.video;
