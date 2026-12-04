@@ -7,7 +7,7 @@ import { isDemo } from "@/demo/demo-session";
 import { shortTime, type EventForm, type EventKind, type SlotForm } from "@/domain/timetable";
 import { rpc } from "@/lib/rpc";
 
-// Supabase or the Firebase rpc function, by VITE_DATA_BACKEND (docs/plan/13).
+// The Firebase rpc function (docs/plan/13-firebase-migration.md).
 const db = { rpc };
 
 type Row = Record<string, unknown>;

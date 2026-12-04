@@ -2,7 +2,6 @@
  * Schools, memberships and invitations (P3-01,
  * db/pending/P3-01-schools-and-tenancy.sql). All checks happen in the database.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
   normalizeSaPhone,
@@ -13,14 +12,9 @@ import {
 } from "@/domain/schools";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { usesFirebase } from "@/config/backend";
-import { supabase } from "@/integrations/supabase/client";
 import { rpc } from "@/lib/rpc";
 
-// Not in the generated types until Lovable applies the SQL.
-// TODO(P3-01): use `supabase` directly once the types include these.
-const sb = supabase as unknown as SupabaseClient;
-// rpc() picks Supabase or Firebase (docs/plan/13-firebase-migration.md).
+// The Firebase rpc function (docs/plan/13-firebase-migration.md).
 const db = { rpc };
 
 export interface Institution {
@@ -62,19 +56,9 @@ const toInstitution = (r: InstitutionRow): Institution => ({
 /** Every school a platform admin may see (RLS limits others to their own). */
 export async function listInstitutions(): Promise<Institution[]> {
   if (isDemo()) return demo.listInstitutions();
-  if (usesFirebase()) {
-    const { data, error } = await rpc<InstitutionRow[]>("list_institutions");
-    if (error) throw error;
-    return (data ?? []).map(toInstitution);
-  }
-  const { data, error } = await sb
-    .from("institutions")
-    .select(
-      "id, name, type, status, emis_number, province, contact_email, contact_phone, created_at",
-    )
-    .order("name");
+  const { data, error } = await rpc<InstitutionRow[]>("list_institutions");
   if (error) throw error;
-  return ((data as InstitutionRow[] | null) ?? []).map(toInstitution);
+  return (data ?? []).map(toInstitution);
 }
 
 export async function registerInstitution(form: SchoolForm, reason: string): Promise<string> {

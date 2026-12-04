@@ -12,7 +12,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MfaGate } from "@/components/app-shell/mfa-gate";
 import { cleanTotpCode, mfaErrorMessage, mfaStep, MFA_MESSAGES } from "@/domain/mfa";
 import { safeRedirect } from "@/lib/safe-redirect";
-import { validateResetMfaInput } from "@/lib/mfa-admin.functions";
 import { toPublicError } from "@/lib/safe-error";
 
 const mfa = vi.hoisted(() => ({
@@ -21,7 +20,6 @@ const mfa = vi.hoisted(() => ({
 vi.mock("@/hooks/use-mfa", () => ({
   useMfa: () => ({ isLoading: false, isError: false, data: mfa.value, refetch: () => {} }),
 }));
-vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => {
     const chain = {
@@ -75,17 +73,7 @@ describe("safeRedirect", () => {
   });
 });
 
-describe("MFA reset input", () => {
-  it("needs a real user id and a reason", () => {
-    const id = "00000000-0000-4000-8000-000000000002";
-    expect(validateResetMfaInput({ userId: id, reason: "  Lost phone " })).toEqual({
-      userId: id,
-      reason: "Lost phone",
-    });
-    expect(() => validateResetMfaInput({ userId: "nope", reason: "Lost phone" })).toThrow();
-    expect(() => validateResetMfaInput({ userId: id, reason: " " })).toThrow();
-  });
-
+describe("MFA reset errors", () => {
   it("app refusal codes survive error cleaning; other details don't", () => {
     const cleaned = toPublicError(Object.assign(new Error("secret detail"), { code: "LBR21" }));
     expect((cleaned as Error & { code?: string }).code).toBe("LBR21");

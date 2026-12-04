@@ -6,11 +6,18 @@
 import { createServerFn } from "@tanstack/react-start";
 
 import { grantsFor, type VideoSetupStatus } from "@/domain/video";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireFirebaseAuth, serverRpc } from "@/integrations/firebase/auth-middleware";
 import { withSafeErrors } from "@/lib/safe-error";
 
 function refusal(code: string, message: string): Error {
   return Object.assign(new Error(message), { code });
+}
+
+/** is_platform_admin, asked as the caller. */
+async function isPlatformAdmin(idToken: string): Promise<boolean> {
+  const { data, error } = await serverRpc<boolean>(idToken, "is_platform_admin");
+  if (error) throw error;
+  return data === true;
 }
 
 function liveKitEnv() {
@@ -32,13 +39,12 @@ export function validateSetupCheckInput(input: unknown): RunSetupCheckInput {
 
 /** Platform admins only: are the secrets set, and (optionally) do they work? */
 export const checkVideoSetup = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireFirebaseAuth])
   .inputValidator(validateSetupCheckInput)
   .handler(({ data, context }) =>
     withSafeErrors("video.setup_check", async (): Promise<VideoSetupStatus> => {
-      const { data: isAdmin, error } = await context.supabase.rpc("is_platform_admin" as never);
-      if (error) throw error;
-      if (isAdmin !== true) throw refusal("42501", "Only platform administrators can do this");
+      if (!(await isPlatformAdmin(context.idToken)))
+        throw refusal("42501", "Only platform administrators can do this");
 
       const env = liveKitEnv();
       const status: VideoSetupStatus = {
@@ -80,12 +86,11 @@ export interface TestTokenResult {
 
 /** Platform admins only: a short-lived host token for a private test room. */
 export const createTestRoomToken = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireFirebaseAuth])
   .handler(({ context }) =>
     withSafeErrors("video.test_token", async (): Promise<TestTokenResult> => {
-      const { data: isAdmin, error } = await context.supabase.rpc("is_platform_admin" as never);
-      if (error) throw error;
-      if (isAdmin !== true) throw refusal("42501", "Only platform administrators can do this");
+      if (!(await isPlatformAdmin(context.idToken)))
+        throw refusal("42501", "Only platform administrators can do this");
       const env = liveKitEnv();
       if (!env.complete) throw refusal("LBRV1", "Live video isn't configured");
 
@@ -114,11 +119,12 @@ export interface CreateLessonTokenInput {
   lessonId: string;
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Firestore document ids and Firebase uids (old Supabase uuids still match).
+const ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 export function validateLessonTokenInput(input: unknown): CreateLessonTokenInput {
   const value = (input ?? {}) as Partial<CreateLessonTokenInput>;
-  if (typeof value.lessonId !== "string" || !UUID.test(value.lessonId)) {
+  if (typeof value.lessonId !== "string" || !ID.test(value.lessonId)) {
     throw refusal("LBR03", "Lesson not found");
   }
   return { lessonId: value.lessonId };
@@ -137,16 +143,13 @@ export interface LessonTokenResult {
  * may publish and administer; learners listen until a host grants speaking.
  */
 export const createLessonToken = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireFirebaseAuth])
   .inputValidator(validateLessonTokenInput)
   .handler(({ data, context }) =>
     withSafeErrors("video.lesson_token", async (): Promise<LessonTokenResult> => {
-      const { data: rows, error } = await context.supabase.rpc(
-        "live_lesson_join_status" as never,
-        {
-          p_lesson_id: data.lessonId,
-        } as never,
-      );
+      const { data: rows, error } = await serverRpc(context.idToken, "live_lesson_join_status", {
+        p_lesson_id: data.lessonId,
+      });
       if (error) throw error;
       const status = (
         rows as unknown as
@@ -157,11 +160,10 @@ export const createLessonToken = createServerFn({ method: "POST" })
       const env = liveKitEnv();
       if (!env.complete) throw refusal("LBRV1", "Live video isn't configured");
 
-      const { data: profile } = await context.supabase
-        .from("profiles")
-        .select("full_name")
-        .eq("id", context.userId)
-        .maybeSingle();
+      const { data: profile } = await serverRpc<{ full_name?: string } | null>(
+        context.idToken,
+        "my_profile",
+      );
       const { mintAccessToken } = await import("@/lib/video/livekit-token");
       const ttl = 3 * 60 * 60;
       const token = await mintAccessToken({
@@ -205,13 +207,13 @@ const ACTIONS: readonly ModerationAction[] = [
 
 export function validateModerateInput(input: unknown): ModerateInput {
   const value = (input ?? {}) as Partial<ModerateInput>;
-  if (typeof value.lessonId !== "string" || !UUID.test(value.lessonId))
+  if (typeof value.lessonId !== "string" || !ID.test(value.lessonId))
     throw refusal("LBR03", "Lesson not found");
   if (typeof value.action !== "string" || !ACTIONS.includes(value.action as ModerationAction)) {
     throw refusal("LBRJ4", "Unknown action");
   }
   const userId = value.userId ?? null;
-  if (userId !== null && (typeof userId !== "string" || !UUID.test(userId)))
+  if (userId !== null && (typeof userId !== "string" || !ID.test(userId)))
     throw refusal("LBR03", "Participant not found");
   return {
     lessonId: value.lessonId,
@@ -229,19 +231,16 @@ export function validateModerateInput(input: unknown): ModerateInput {
  * token carries it), and `applied` says false.
  */
 export const moderateLessonParticipant = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireFirebaseAuth])
   .inputValidator(validateModerateInput)
   .handler(({ data, context }) =>
     withSafeErrors("video.moderate", async (): Promise<{ people: number; applied: boolean }> => {
-      const { data: rows, error } = await context.supabase.rpc(
-        "moderate_live_lesson" as never,
-        {
-          p_lesson_id: data.lessonId,
-          p_user_id: data.userId,
-          p_action: data.action,
-          p_reason: data.reason ?? null,
-        } as never,
-      );
+      const { data: rows, error } = await serverRpc(context.idToken, "moderate_live_lesson", {
+        p_lesson_id: data.lessonId,
+        p_user_id: data.userId,
+        p_action: data.action,
+        p_reason: data.reason ?? null,
+      });
       if (error) throw error;
       const users = ((rows as unknown as { user_id: string }[] | null) ?? []).map((r) => r.user_id);
 

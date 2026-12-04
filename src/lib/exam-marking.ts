@@ -2,17 +2,16 @@
  * Teacher marking, moderation and release (P8-07,
  * db/pending/P8-07-exam-marking.sql).
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { ExamAnswer } from "@/domain/exams";
 import type { QuestionBody, QuestionType } from "@/domain/questions";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 
 // Not in the generated types until Lovable applies the SQL.
-// TODO(P8-07): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+// The Firebase rpc function (docs/plan/13-firebase-migration.md).
+const db = { rpc };
 
 export interface MarkingQuestion {
   id: string;

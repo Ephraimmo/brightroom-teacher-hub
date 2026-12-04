@@ -35,7 +35,7 @@ What tests exist today, how to run them, and where to add new ones. The full str
 
 **Today they cover signed-out journeys only:** the landing page and its buttons, sign-in and sign-up entry, redirects from old addresses, role areas asking for sign-in, the 404 page, no sideways scrolling on phones, and request IDs.
 
-**Signed-in journeys need a test database.** Tests must never sign in to the live Lovable Cloud project, because it holds real accounts ([environments.md](environments.md)). Once the separate staging/test project exists, add seeded test users and sign-in helpers, then cover each role's journey ([plan/11-user-journeys.md](plan/11-user-journeys.md)).
+**Signed-in journeys need a test database.** Tests must never sign in to the live Firebase project, because it holds real accounts ([environments.md](environments.md)). Once the separate staging/test project exists, add seeded test users and sign-in helpers, then cover each role's journey ([plan/11-user-journeys.md](plan/11-user-journeys.md)).
 
 ## Rules for new work
 

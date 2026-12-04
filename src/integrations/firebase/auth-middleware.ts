@@ -11,7 +11,6 @@ import { createMiddleware } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
 
-import { usesFirebase } from "@/config/backend";
 import { FIREBASE_REGION } from "@/integrations/firebase/client";
 import { toRpcError, type RpcResult } from "@/integrations/firebase/rpc";
 
@@ -46,7 +45,6 @@ export async function verifyIdToken(token: string): Promise<FirebaseClaims> {
 /** Browser side: sends the Firebase ID token with every server function call. */
 export const attachFirebaseAuth = createMiddleware({ type: "function" }).client(
   async ({ next }) => {
-    if (!usesFirebase()) return next();
     const { accessToken } = await import("@/lib/auth-client");
     const token = await accessToken().catch(() => null);
     return next({ headers: token ? { Authorization: `Bearer ${token}` } : {} });

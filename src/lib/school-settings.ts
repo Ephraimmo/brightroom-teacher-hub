@@ -2,7 +2,6 @@
  * School settings calls (P3-02, db/pending/P3-02-school-settings.sql).
  * All permission checks happen in the database.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
   groupPeriods,
@@ -15,14 +14,9 @@ import {
 import { normalizeSaPhone, type InstitutionType } from "@/domain/schools";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { usesFirebase } from "@/config/backend";
-import { supabase } from "@/integrations/supabase/client";
 import { rpc } from "@/lib/rpc";
 
-// Not in the generated types until Lovable applies the SQL.
-// TODO(P3-02): use `supabase` directly once the types include these.
-const sb = supabase as unknown as SupabaseClient;
-// rpc() picks Supabase or Firebase (docs/plan/13-firebase-migration.md).
+// The Firebase rpc function (docs/plan/13-firebase-migration.md).
 const db = { rpc };
 
 export interface SchoolSettings {
@@ -107,17 +101,9 @@ export interface GradeLevel {
 
 export async function listGradeLevels(): Promise<GradeLevel[]> {
   if (isDemo()) return demo.listGradeLevels();
-  if (usesFirebase()) {
-    const { data, error } = await rpc<GradeLevel[]>("grade_levels");
-    if (error) throw error;
-    return data ?? [];
-  }
-  const { data, error } = await sb
-    .from("grade_levels")
-    .select("code, label, phase")
-    .order("sort_order");
+  const { data, error } = await rpc<GradeLevel[]>("grade_levels");
   if (error) throw error;
-  return (data as GradeLevel[] | null) ?? [];
+  return data ?? [];
 }
 
 export async function setGrades(institutionId: string, codes: string[]): Promise<void> {

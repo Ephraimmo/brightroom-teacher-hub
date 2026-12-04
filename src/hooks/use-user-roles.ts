@@ -4,8 +4,6 @@ import { useAuth } from "@/components/auth/auth-provider";
 import type { PlatformRole } from "@/domain/permissions";
 import { isDemo } from "@/demo/demo-session";
 import { myRoles as demoRoles } from "@/demo/demo-store";
-import { usesFirebase } from "@/config/backend";
-import { supabase } from "@/integrations/supabase/client";
 import { rpc } from "@/lib/rpc";
 
 const KNOWN: readonly PlatformRole[] = [
@@ -33,19 +31,10 @@ export function useUserRoles() {
         const values = await demoRoles();
         return KNOWN.filter((r) => values.includes(r)).map((role) => ({ role }));
       }
-      const combined = await rpc<unknown[]>("my_roles");
-      if (!combined.error) {
-        const values = ((combined.data as unknown[] | null) ?? []).map(String);
-        return KNOWN.filter((r) => values.includes(r)).map((role) => ({ role }));
-      }
-      if (combined.error.code !== "PGRST202" || usesFirebase()) throw combined.error;
-
-      const { data, error } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", user.id);
+      const { data, error } = await rpc<unknown[]>("my_roles");
       if (error) throw error;
-      return data;
+      const values = (data ?? []).map(String);
+      return KNOWN.filter((r) => values.includes(r)).map((role) => ({ role }));
     },
   });
 }

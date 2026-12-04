@@ -1,19 +1,20 @@
 /**
  * Lesson recording server functions (tracker P6-13). The database decides who
- * may record or watch (db/pending/P6-13-recordings.sql); only after it agrees
+ * may record or watch (the F5 handlers in functions/src/rpc); only after it agrees
  * does the server talk to LiveKit or sign a download link, so a browser can't
  * skip a check. Keys and storage secrets stay on the server.
  */
 import { createServerFn } from "@tanstack/react-start";
 
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireFirebaseAuth, serverRpc } from "@/integrations/firebase/auth-middleware";
 import { withSafeErrors } from "@/lib/safe-error";
 
 function refusal(code: string, message: string): Error {
   return Object.assign(new Error(message), { code });
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Firestore document ids and Firebase uids (old Supabase uuids still match).
+const ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 export interface LessonInput {
   lessonId: string;
@@ -24,14 +25,14 @@ export interface RecordingInput {
 
 export function validateLessonInput(input: unknown): LessonInput {
   const v = (input ?? {}) as Partial<LessonInput>;
-  if (typeof v.lessonId !== "string" || !UUID.test(v.lessonId))
+  if (typeof v.lessonId !== "string" || !ID.test(v.lessonId))
     throw refusal("LBR03", "Lesson not found");
   return { lessonId: v.lessonId };
 }
 
 export function validateRecordingInput(input: unknown): RecordingInput {
   const v = (input ?? {}) as Partial<RecordingInput>;
-  if (typeof v.recordingId !== "string" || !UUID.test(v.recordingId))
+  if (typeof v.recordingId !== "string" || !ID.test(v.recordingId))
     throw refusal("LBRR4", "Recording not available");
   return { recordingId: v.recordingId };
 }
@@ -42,25 +43,34 @@ async function setup() {
   const apiSecret = process.env["LIVEKIT_API_SECRET"] ?? "";
   const env = { url, apiKey, apiSecret };
   const { recordingStorageFromEnv } = await import("@/lib/video/livekit-egress");
-  return { env, complete: Boolean(url && apiKey && apiSecret), storage: recordingStorageFromEnv(process.env) };
+  return {
+    env,
+    complete: Boolean(url && apiKey && apiSecret),
+    storage: recordingStorageFromEnv(process.env),
+  };
 }
 
-type Rpc = (name: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>;
+type Rpc = (
+  name: string,
+  args: Record<string, unknown>,
+) => PromiseLike<{ data: unknown; error: unknown }>;
 
 /** The lesson's host starts recording. Everyone in the room then sees the banner. */
 export const startLessonRecording = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireFirebaseAuth])
   .inputValidator(validateLessonInput)
   .handler(({ data, context }) =>
     withSafeErrors("recording.start", async (): Promise<{ recordingId: string }> => {
-      const rpc = context.supabase.rpc.bind(context.supabase) as unknown as Rpc;
+      const rpc: Rpc = (name, args) => serverRpc(context.idToken, name, args);
       const s = await setup();
       if (!s.complete) throw refusal("LBRV1", "Live video isn't configured");
       if (!s.storage) throw refusal("LBRV2", "Recording storage isn't configured");
 
       const begun = await rpc("begin_lesson_recording", { p_lesson_id: data.lessonId });
       if (begun.error) throw begun.error;
-      const row = (begun.data as { recording_id: string; file_path: string; room_name: string }[] | null)?.[0];
+      const row = (
+        begun.data as { recording_id: string; file_path: string; room_name: string }[] | null
+      )?.[0];
       if (!row) throw refusal("LBRR2", "Not possible now");
 
       const { startRoomRecording } = await import("@/lib/video/livekit-egress");
@@ -87,11 +97,11 @@ export const startLessonRecording = createServerFn({ method: "POST" })
 
 /** The host stops recording. LiveKit finishes the file and reports back by webhook. */
 export const stopLessonRecording = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireFirebaseAuth])
   .inputValidator(validateLessonInput)
   .handler(({ data, context }) =>
     withSafeErrors("recording.stop", async (): Promise<{ stopped: boolean }> => {
-      const rpc = context.supabase.rpc.bind(context.supabase) as unknown as Rpc;
+      const rpc: Rpc = (name, args) => serverRpc(context.idToken, name, args);
       const ended = await rpc("end_lesson_recording", { p_lesson_id: data.lessonId });
       if (ended.error) throw ended.error;
       const row = (ended.data as { recording_id: string; egress_id: string | null }[] | null)?.[0];
@@ -110,11 +120,11 @@ export const stopLessonRecording = createServerFn({ method: "POST" })
 
 /** A link to watch one recording, valid for ten minutes, after the database agrees. */
 export const getRecordingLink = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireFirebaseAuth])
   .inputValidator(validateRecordingInput)
   .handler(({ data, context }) =>
     withSafeErrors("recording.link", async (): Promise<{ url: string; expiresAt: string }> => {
-      const rpc = context.supabase.rpc.bind(context.supabase) as unknown as Rpc;
+      const rpc: Rpc = (name, args) => serverRpc(context.idToken, name, args);
       const played = await rpc("recording_to_play", { p_recording_id: data.recordingId });
       if (played.error) throw played.error;
       const path = String(played.data ?? "");

@@ -14,8 +14,6 @@ import { GREENRIDGE } from "@/demo/demo-data";
 import * as store from "@/demo/demo-store";
 import { checkFile, FileCheckError } from "@/lib/files";
 
-vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
-
 const PDF = "application/pdf";
 const pdfBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]);
 const exeBytes = new Uint8Array([0x4d, 0x5a, 0x90, 0x00]);

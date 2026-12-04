@@ -26,14 +26,8 @@ export const Route = createFileRoute("/api/payments/payfast")({
           p_learner_id: notice.learnerId,
           p_payload: notice.payload,
         };
-        const { usesFirebase } = await import("@/config/backend");
-        const { data, error } = usesFirebase()
-          ? await (
-              await import("@/integrations/firebase/billing-server.server")
-            ).callBillingServer<string>("record_payment_notice", args)
-          : await (
-              await import("@/integrations/supabase/client.server")
-            ).supabaseAdmin.rpc("record_payment_notice" as never, args as never);
+        const { callBillingServer } = await import("@/integrations/firebase/billing-server.server");
+        const { data, error } = await callBillingServer<string>("record_payment_notice", args);
         if (error) return new Response("Retry later", { status: 500 });
         const { logger } = await import("@/lib/logging/logger");
         logger.info("payments.notice", { provider: payfast.name, outcome: String(data) });

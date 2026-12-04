@@ -1,13 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { ArrowLeft, GraduationCap, LoaderCircle, Mail, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { lovable } from "@/integrations/lovable/index";
-import { usesFirebase } from "@/config/backend";
 import { sendPasswordReset, signInWithGoogle, signInWithPassword, signUp } from "@/lib/auth-client";
 
 export const Route = createFileRoute("/auth")({
@@ -99,37 +96,23 @@ function AuthPage() {
     }
   }
 
-  async function handleSocialSignIn(provider: "google" | "lovable") {
+  async function handleGoogleSignIn() {
     setBusy(true);
     setError("");
     try {
-      if (usesFirebase()) {
-        // Firebase: Google only (the Lovable button is hidden).
-        const started = await signInWithGoogle().catch(async (e: unknown) => {
-          if ((e as { code?: string }).code === "mfa_required") {
-            await navigate({ to: "/auth/mfa" });
-            return null;
-          }
-          return false;
-        });
-        if (started === null) return;
-        if (!started) {
-          setError("Sign-in could not start. Please try again.");
-          setBusy(false);
-          return;
+      const started = await signInWithGoogle().catch(async (e: unknown) => {
+        if ((e as { code?: string }).code === "mfa_required") {
+          await navigate({ to: "/auth/mfa" });
+          return null;
         }
-        await navigate({ to: "/" });
-        return;
-      }
-      const result = await lovable.auth.signInWithOAuth(provider, {
-        redirect_uri: window.location.origin,
+        return false;
       });
-      if (result.error) {
+      if (started === null) return;
+      if (!started) {
         setError("Sign-in could not start. Please try again.");
         setBusy(false);
         return;
       }
-      if (result.redirected) return;
       await navigate({ to: "/" });
     } catch {
       setError("Sign-in could not start. Please try again.");
@@ -285,7 +268,7 @@ function AuthPage() {
                   variant="outline"
                   type="button"
                   disabled={busy}
-                  onClick={() => void handleSocialSignIn("google")}
+                  onClick={() => void handleGoogleSignIn()}
                 >
                   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
                     <path
@@ -307,17 +290,6 @@ function AuthPage() {
                   </svg>
                   Continue with Google
                 </Button>
-                {usesFirebase() ? null : (
-                  <Button
-                    className="provider-button"
-                    variant="outline"
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void handleSocialSignIn("lovable")}
-                  >
-                    <LovableMark /> Continue with Lovable
-                  </Button>
-                )}
               </div>
             </>
           ) : null}

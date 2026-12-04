@@ -2,21 +2,16 @@
  * Learner registration calls (P3-05, db/pending/P3-05-learners.sql).
  * Every check happens in the database; this only sends requests.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Relationship } from "@/domain/guardians";
 import type { LearnerCategory, LearnerForm, LearningMode, Subject } from "@/domain/learners";
 import type { LanguageCode } from "@/domain/profile";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { usesFirebase } from "@/config/backend";
-import { supabase } from "@/integrations/supabase/client";
 import { rpc } from "@/lib/rpc";
 
-// Supabase or the Firebase rpc function, by VITE_DATA_BACKEND (docs/plan/13).
+// The Firebase rpc function (docs/plan/13-firebase-migration.md).
 const db = { rpc };
-// Direct table read, Supabase only (see listSubjects).
-const sb = supabase as unknown as SupabaseClient;
 
 export interface LearnerSummary {
   id: string;
@@ -249,18 +244,10 @@ export async function setLearnerEnrolment(
 
 export async function listSubjects(): Promise<Subject[]> {
   if (isDemo()) return demo.listSubjects();
-  if (usesFirebase()) {
-    // Firestore: CAPS subjects are constants; school subjects come from the function.
-    const { data, error } = await db.rpc<Subject[]>("subjects");
-    if (error) throw error;
-    return (data ?? []).map(({ code, name, phases }) => ({ code, name, phases }));
-  }
-  const { data, error } = await sb
-    .from("subjects")
-    .select("code, name, phases")
-    .order("sort_order");
+  // Firestore: CAPS subjects are constants; school subjects come from the function.
+  const { data, error } = await db.rpc<Subject[]>("subjects");
   if (error) throw error;
-  return (data as Subject[] | null) ?? [];
+  return (data ?? []).map(({ code, name, phases }) => ({ code, name, phases }));
 }
 
 /** The signed-in parent's children. Empty before the SQL is applied. */

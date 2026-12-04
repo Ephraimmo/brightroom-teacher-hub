@@ -27,7 +27,7 @@ This folder is the technical plan for the hybrid learning platform. It answers s
 The existing project is a working foundation. The plan builds on it rather than replacing it.
 
 - **App:** TanStack Start (React 19, TypeScript). It is built and hosted through Lovable and runs on Cloudflare's edge network.
-- **Backend:** Lovable Cloud, which is a managed Supabase. It provides the Postgres database, sign-in and file storage.
+- **Backend:** Firebase (since F10, [plan 13](13-firebase-migration.md)): Cloud Firestore, Authentication, Cloud Functions and Storage. Lovable still builds and hosts the web app.
 - **Working today:**
   - email and password sign-up and sign-in, password reset, and Google and Lovable sign-in
   - a profile page
@@ -87,4 +87,4 @@ Still open:
 
 4. **Working copy.** This folder is a downloaded copy, not a git checkout. Changes here reach Lovable only once they are pushed to the connected GitHub repository.
 5. **The in-progress Lovable plan** (`remaining-learning-platform-ui`). Pausing it is recommended.
-6. **Data location and POPIA.** Confirm which region Lovable Cloud stores data in, and get legal sign-off before real learner data is loaded.
+6. **Data location and POPIA.** Firestore, Functions and Storage are set to `africa-south1` (Johannesburg); Firebase Authentication data is stored by Google globally. Get legal sign-off before real learner data is loaded.

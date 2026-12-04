@@ -2,26 +2,18 @@ import { createFileRoute } from "@tanstack/react-router";
 
 /**
  * Daily billing job (P9-05): expires lapsed subscriptions and sends renewal and
- * payment reminders. POST with "Authorization: Bearer <LOVABLE_CRON_SECRET>",
- * once a day (e.g. 06:00 South African time).
+ * payment reminders. The billingDay Cloud Function runs it every day at 06:00;
+ * this route is for running it by hand: POST with "Authorization: Bearer <CRON_SECRET>".
  */
 export const Route = createFileRoute("/api/cron/billing")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const { authenticateCronRequest } = await import("@/integrations/supabase/cron-auth");
+        const { authenticateCronRequest } = await import("@/lib/cron-auth.server");
         const refused = await authenticateCronRequest(request);
         if (refused) return refused;
-        // On Firebase the job also runs by itself (billingDay, 06:00); this
-        // route stays for running it by hand.
-        const { usesFirebase } = await import("@/config/backend");
-        const { data, error } = usesFirebase()
-          ? await (
-              await import("@/integrations/firebase/billing-server.server")
-            ).callBillingServer("run_billing_day")
-          : await (
-              await import("@/integrations/supabase/client.server")
-            ).supabaseAdmin.rpc("run_billing_day" as never);
+        const { callBillingServer } = await import("@/integrations/firebase/billing-server.server");
+        const { data, error } = await callBillingServer("run_billing_day");
         if (error) return new Response("Billing day failed", { status: 500 });
         return Response.json(data);
       },

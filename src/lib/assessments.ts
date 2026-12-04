@@ -2,7 +2,6 @@
  * Test and exam calls (P8-02, db/pending/P8-02-assessments.sql). The database
  * decides who may build, publish and see assessments.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type {
   AssessmentForm,
@@ -13,11 +12,11 @@ import type {
 import type { QuestionBody, QuestionType } from "@/domain/questions";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 
 // Not in the generated types until Lovable applies the SQL.
-// TODO(P8-02): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+// The Firebase rpc function (docs/plan/13-firebase-migration.md).
+const db = { rpc };
 
 export interface AssessmentQuestion {
   id: string;

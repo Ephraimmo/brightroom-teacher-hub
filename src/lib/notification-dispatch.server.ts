@@ -3,9 +3,7 @@
  * job at /api/cron/notifications. The database picks the batch, re-checks
  * preferences and contact choices, and decides retries.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { usesFirebase } from "@/config/backend";
 import { renderEmail, renderSms, toMsisdn } from "@/domain/message-templates";
 import { logger } from "@/lib/logging/logger";
 
@@ -55,16 +53,11 @@ type ServiceRpc = (
   args: Record<string, unknown>,
 ) => Promise<{ data: unknown; error: unknown }>;
 
-/** Supabase (service role) or, with Firebase, the notificationServer function. */
+/** The notificationServer Cloud Function (claims and records deliveries). */
 async function serviceRpc(): Promise<ServiceRpc> {
-  if (usesFirebase()) {
-    const { callNotificationServer } =
-      await import("@/integrations/firebase/notification-server.server");
-    return (name, args) => callNotificationServer(name, args);
-  }
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const sb = supabaseAdmin as unknown as SupabaseClient;
-  return async (name, args) => sb.rpc(name, args);
+  const { callNotificationServer } =
+    await import("@/integrations/firebase/notification-server.server");
+  return (name, args) => callNotificationServer(name, args);
 }
 
 export async function dispatchNotifications(limit = 50): Promise<DispatchReport> {

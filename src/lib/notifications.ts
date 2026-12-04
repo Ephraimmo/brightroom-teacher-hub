@@ -8,7 +8,7 @@ import type { NotificationCategory, NotificationChannel, NoticeForm } from "@/do
 import type { PlatformRole } from "@/domain/permissions";
 import { rpc } from "@/lib/rpc";
 
-// Supabase or the Firebase rpc function, by VITE_DATA_BACKEND (docs/plan/13).
+// The Firebase rpc function (docs/plan/13-firebase-migration.md).
 const db = { rpc };
 
 export interface AppNotification {

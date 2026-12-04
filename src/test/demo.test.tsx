@@ -22,25 +22,20 @@ import { demoRole, endDemo, isDemo, isDemoRole, startDemo } from "@/demo/demo-se
 import * as store from "@/demo/demo-store";
 
 // Demo mode must never reach the database: every client call fails loudly.
-const supabaseCalls = vi.hoisted(() => ({ count: 0 }));
-vi.mock("@/integrations/supabase/client", () => {
+const backendCalls = vi.hoisted(() => ({ count: 0 }));
+vi.mock("@/lib/rpc", () => {
   const boom = () => {
-    supabaseCalls.count += 1;
+    backendCalls.count += 1;
     throw new Error("demo mode called the database");
   };
-  return {
-    supabase: {
-      rpc: boom,
-      from: boom,
-      storage: { from: boom },
-      auth: {
-        getUser: () => Promise.resolve({ data: { user: null }, error: null }),
-        onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
-        signOut: () => Promise.resolve({ error: null }),
-      },
-    },
-  };
+  return { rpc: boom, rpcOrThrow: boom };
 });
+vi.mock("@/integrations/firebase/auth", () => ({
+  getUser: () => Promise.resolve(null),
+  accessToken: () => Promise.resolve(null),
+  onAuthChange: () => () => undefined,
+  signOut: () => Promise.resolve(true),
+}));
 
 const code = async (p: Promise<unknown>) => {
   try {
@@ -54,7 +49,7 @@ const code = async (p: Promise<unknown>) => {
 beforeEach(() => {
   endDemo();
   store.clearDemoData();
-  supabaseCalls.count = 0;
+  backendCalls.count = 0;
 });
 
 describe("demo session", () => {
@@ -435,7 +430,7 @@ describe("the service modules switch to demo data", () => {
     expect((await settings.listGradeLevels()).length).toBe(16);
     expect((await profile.loadMyProfile("ignored")).fullName).toBe("Lerato Mokoena");
     expect(await code(people.findUserByEmail("x@y.test"))).toBe("42501");
-    expect(supabaseCalls.count).toBe(0);
+    expect(backendCalls.count).toBe(0);
   });
 });
 

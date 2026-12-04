@@ -9,7 +9,7 @@ import { slotInstant, type MeetingMode, type MeetingSlotForm } from "@/domain/me
 import { rpc } from "@/lib/rpc";
 
 // Not in the generated types until Lovable applies the SQL.
-// Supabase or the Firebase rpc function, by VITE_DATA_BACKEND (docs/plan/13).
+// The Firebase rpc function (docs/plan/13-firebase-migration.md).
 const db = { rpc };
 
 type Row = Record<string, unknown>;

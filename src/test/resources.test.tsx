@@ -26,23 +26,18 @@ import { endDemo, startDemo } from "@/demo/demo-session";
 import * as store from "@/demo/demo-store";
 
 // Demo mode must never reach the database.
-vi.mock("@/integrations/supabase/client", () => {
+vi.mock("@/lib/rpc", () => {
   const boom = () => {
     throw new Error("demo mode called the database");
   };
-  return {
-    supabase: {
-      rpc: boom,
-      from: boom,
-      storage: { from: boom },
-      auth: {
-        getUser: () => Promise.resolve({ data: { user: null }, error: null }),
-        onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
-        signOut: () => Promise.resolve({ error: null }),
-      },
-    },
-  };
+  return { rpc: boom, rpcOrThrow: boom };
 });
+vi.mock("@/integrations/firebase/auth", () => ({
+  getUser: () => Promise.resolve(null),
+  accessToken: () => Promise.resolve(null),
+  onAuthChange: () => () => undefined,
+  signOut: () => Promise.resolve(true),
+}));
 const role = vi.hoisted(() => ({ current: "teacher" }));
 vi.mock("@/components/auth/auth-provider", () => ({
   useAuth: () => ({ user: { id: "demo", email: "demo@demo.learnbridge.test" }, isLoading: false }),

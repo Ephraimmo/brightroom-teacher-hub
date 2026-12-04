@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
  * LiveKit's join and leave reports (P6-09). Only calls signed with the project's
  * API secret are accepted. Attendance is recorded from these, not from the
  * learner's browser, and repeated or overlapping events never add time twice.
+ * Events go to the liveServer Cloud Function (src/integrations/firebase/live-server.server.ts).
  */
 export const Route = createFileRoute("/api/webhooks/livekit")({
   server: {
@@ -35,12 +36,8 @@ export const Route = createFileRoute("/api/webhooks/livekit")({
         if (payload.event === "egress_ended" && payload.egressInfo?.egressId) {
           const { egressOutcome } = await import("@/lib/video/livekit-webhook");
           const out = egressOutcome(payload.egressInfo);
-          const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
-          const call = admin.rpc.bind(admin) as unknown as (
-            name: string,
-            args: Record<string, unknown>,
-          ) => PromiseLike<{ error: unknown }>;
-          const done = await call("record_egress_event", {
+          const { callLiveServer } = await import("@/integrations/firebase/live-server.server");
+          const done = await callLiveServer("record_egress_event", {
             p_egress_id: payload.egressInfo.egressId,
             p_event: "ended",
             p_duration_seconds: out.durationSeconds,
@@ -51,12 +48,8 @@ export const Route = createFileRoute("/api/webhooks/livekit")({
         }
         const lessonId = lessonIdFromRoom(payload.room?.name);
         if (!lessonId) return new Response("Ignored", { status: 200 });
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { callLiveServer: rpc } = await import("@/integrations/firebase/live-server.server");
         const at = eventTime(payload.createdAt);
-        const rpc = supabaseAdmin.rpc.bind(supabaseAdmin) as unknown as (
-          name: string,
-          args: Record<string, unknown>,
-        ) => PromiseLike<{ error: unknown }>;
         let result: { error: unknown } = { error: null };
         if (payload.event === "participant_joined" || payload.event === "participant_left") {
           if (!payload.participant?.identity) return new Response("Ignored", { status: 200 });

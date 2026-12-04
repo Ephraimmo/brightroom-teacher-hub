@@ -43,7 +43,7 @@ Firebase project: `dating-app-85c99`. Its name suggests it was made for another 
 
 ## Stages
 
-Each stage is one tracker-sized task, done in order. The app keeps running on Supabase until **F10** flips `VITE_DATA_BACKEND=firebase`.
+Each stage is one tracker-sized task. **F10 is done (2026-12-04): the app uses Firebase only.** F5 and F7 were still open when it flipped; see _Done in F10_.
 
 | Stage   | Work                                                                                                                                          | Old SQL it replaces    |
 | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
@@ -81,7 +81,7 @@ firebase emulators:start --only auth,firestore,functions,storage
 - `firebase` web SDK added to the app.
 - [`src/integrations/firebase/client.ts`](../../src/integrations/firebase/client.ts): lazy app, Auth, Firestore, Functions (`africa-south1`), Storage.
 - [`src/integrations/firebase/rpc.ts`](../../src/integrations/firebase/rpc.ts): `firebaseRpc(name, args)` with Supabase-shaped results and error codes.
-- [`src/config/backend.ts`](../../src/config/backend.ts): `VITE_DATA_BACKEND` switch (default `supabase`).
+- `src/config/backend.ts`: the `VITE_DATA_BACKEND` switch (removed in F10).
 - `firebase.json`, `.firebaserc`, `firestore.rules` and `storage.rules` (deny by default), `firestore.indexes.json`.
 - `functions/`: the `rpc` callable with a handler registry and `fail(code, message, hint)`; first handler `whoami`.
 
@@ -251,3 +251,53 @@ Developed only, not tested, and **not run**. The owner runs it once, from their 
 4. **Email template.** In the Firebase console (Authentication → Templates), change the password reset email to say "Set your password for LearnBridge".
 5. **Invite.** Run `node scripts/copy-from-lovable.ts --project <id> --send-invites`. Each person gets one email; `migration_invites/{uid}` records it.
 6. **Try one account first.** Add `--only <email>` to any step. Copy and invite right before F10, so accounts made on Lovable Cloud in between aren't missed. Running it again picks them up.
+
+## Done in F10 (switch to Firebase, Supabase removed)
+
+Developed only, not tested. The owner chose to flip **before F5 (live lessons) and F7 (exams) were ported**.
+
+### What changed
+
+- **One backend.** The app calls only Firebase. `src/config/backend.ts` and `VITE_DATA_BACKEND` are gone. `rpc()` always calls the `rpc` Cloud Function, and `auth-client.ts` always uses Firebase Authentication.
+- **Removed:**
+  - The generated Lovable / Supabase files (`src/integrations/supabase/`, `src/integrations/lovable/`, `supabase/config.toml`).
+  - The packages `@supabase/supabase-js`, `@lovable.dev/cloud-auth-js` and `@electric-sql/pglite`.
+  - The "Continue with Lovable" sign-in button.
+  - `src/lib/mfa-admin.functions.ts`. The `admin_reset_mfa` handler replaces it.
+- **`db/pending/` and its Postgres test suite** (`src/test/db-*.test.ts`, `src/test/db/`) are removed. The SQL is still in git history, before this commit. The ported handlers' comments name the file each one came from.
+- **Server functions** use `requireFirebaseAuth` and `serverRpc(context.idToken, …)`. `attachFirebaseAuth` is the global function middleware in `src/start.ts`. This covers video, recordings and checkout. Id checks accept Firebase uids.
+- **Server routes:**
+  - Billing and PayFast use `billingServer`. Resend delivery reports and the notification sender use `notificationServer`.
+  - Cron routes check `CRON_SECRET` in `src/lib/cron-auth.server.ts`. The old `LOVABLE_CRON_SECRET` still works.
+- **LiveKit webhook.** It sends attendance and recording events to a `liveServer` Cloud Function (`src/integrations/firebase/live-server.server.ts`, shared secret `LIVE_SERVER_KEY`). F5 must add that function. Until then the webhook answers "Retry later".
+- **Docs updated:**
+  - `docs/environments.md`, [deployment](09-deployment.md) and [costs](10-costs.md). The Firebase cost figures are rough and unverified.
+  - The technology stack note, `docs/notifications.md`, `docs/testing.md` and `.env.example`.
+
+### Not working until ported
+
+These screens show "isn't switched on yet" (PGRST202):
+
+| Area                                                                                                    | Stage  | Owner      |
+| ------------------------------------------------------------------------------------------------------- | ------ | ---------- |
+| Live lessons: schedule, join, waiting room, moderation, hands, chat, attendance, recordings, live board | F5     | session 99 |
+| Question bank, assessments, sittings, attempts, marking, results, integrity                             | F7     | session 5e |
+| Offline progress sync (`my_resource_progress`, `sync_resource_progress`)                                | P10-07 | unassigned |
+| Academic summaries                                                                                      | P9-09  | unassigned |
+
+### Owner steps before publishing
+
+The order matters, because the published app depends on all of it.
+
+1. **Project.** Use a dedicated LearnBridge Firebase project if possible (see _Things the owner needs to know_). Switch on the Blaze plan.
+2. **Console setup.** Complete the console steps in F1, F3, F4 and F8: auth providers, Identity Platform MFA, the bucket CORS rule and token-creator role.
+3. **Secrets.** Set these as Functions secrets, and the same values in Lovable Secrets:
+   - `BILLING_SERVER_KEY`
+   - `NOTIFY_SERVER_KEY`
+   - `LIVE_SERVER_KEY`
+4. **Deploy:** `firebase deploy --only firestore,storage,functions:learnbridge`.
+5. **Copy the data (F9).** Run the copy and send the invitations.
+6. **Scheduled job.** Add `CRON_SECRET` to Lovable Secrets. Create the Cloud Scheduler job for `/api/cron/notifications` (`docs/notifications.md`).
+7. **Disconnect Lovable Cloud** in the Lovable editor, so it doesn't regenerate `src/integrations/supabase/` or re-add `attachSupabaseAuth` to `src/start.ts`. If it does, delete them again.
+8. **Turn on backups.** Switch on Firestore scheduled backups and point-in-time recovery ([deployment](09-deployment.md)).
+9. **Publish.** Push to GitHub, then publish in Lovable.

@@ -1,15 +1,14 @@
 /**
  * Marks for a sitting (P8-06, db/pending/P8-06-auto-marking.sql).
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
 
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 
 // Not in the generated types until Lovable applies the SQL.
-// TODO(P8-06): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+// The Firebase rpc function (docs/plan/13-firebase-migration.md).
+const db = { rpc };
 
 export interface SittingResult {
   learnerId: string;

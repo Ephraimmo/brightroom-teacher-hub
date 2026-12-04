@@ -6,7 +6,7 @@ job sends the queue.
 
 ## Set up
 
-1. Apply `db/pending/P4-08-notification-delivery.sql` through Lovable (after the files before it).
+1. Deploy the Cloud Functions (`notificationServer` and the triggers; see [plan 13](plan/13-firebase-migration.md#running-it)) and set the shared secret `NOTIFY_SERVER_KEY` both as a Functions secret and in Lovable Secrets.
 2. In **Lovable → Project settings → Secrets**, add:
    - `RESEND_API_KEY` and `EMAIL_FROM` (for example `LearnBridge <noreply@your-domain.co.za>`;
      the domain must be verified in Resend).
@@ -18,12 +18,13 @@ job sends the queue.
      are approved in Clickatell. Until then WhatsApp copies are skipped
      (`whatsapp_not_enabled`).
    - `APP_URL`: the site address, used for links in messages.
-3. Ask Lovable for a scheduled job every 2 minutes that sends
-   `POST /api/cron/notifications` with `Authorization: Bearer <LOVABLE_CRON_SECRET>`.
+3. Add `CRON_SECRET` to Lovable Secrets, then create a Cloud Scheduler HTTP job that runs every
+   2 minutes and sends `POST https://<your site>/api/cron/notifications` with
+   `Authorization: Bearer <CRON_SECRET>`.
 
 ## How it behaves
 
-- At send time the database checks again that the person still wants the message, still
+- At send time the notificationServer function checks again that the person still wants the message, still
   allows that channel and that their account is active. Otherwise it's skipped with a reason.
 - Temporary failures (network, 429, 5xx) are retried after 1, 4, 16 and 64 minutes; after
   5 tries, or a permanent failure, the delivery is marked failed. A batch that stops halfway

@@ -34,23 +34,18 @@ import {
 
 /** Tests for the timetable and calendar (P4-06): rules, demo mode and screens. */
 
-vi.mock("@/integrations/supabase/client", () => {
+vi.mock("@/lib/rpc", () => {
   const boom = () => {
     throw new Error("demo mode called the database");
   };
-  return {
-    supabase: {
-      rpc: boom,
-      from: boom,
-      storage: { from: boom },
-      auth: {
-        getUser: () => Promise.resolve({ data: { user: null }, error: null }),
-        onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
-        signOut: () => Promise.resolve({ error: null }),
-      },
-    },
-  };
+  return { rpc: boom, rpcOrThrow: boom };
 });
+vi.mock("@/integrations/firebase/auth", () => ({
+  getUser: () => Promise.resolve(null),
+  accessToken: () => Promise.resolve(null),
+  onAuthChange: () => () => undefined,
+  signOut: () => Promise.resolve(true),
+}));
 
 const code = async (p: Promise<unknown>) => {
   try {

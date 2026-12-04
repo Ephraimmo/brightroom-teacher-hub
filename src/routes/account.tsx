@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import type { Enums } from "@/integrations/supabase/types";
+import type { PlatformRole } from "@/domain/permissions";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { AccountStatusGate } from "@/components/app-shell/account-status-gate";
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/account")({
   component: AccountPage,
 });
 
-const roleLabels: Record<Enums<"app_role">, string> = {
+const roleLabels: Record<PlatformRole, string> = {
   platform_admin: "Platform administrator",
   school_admin: "School administrator",
   teacher: "Teacher",

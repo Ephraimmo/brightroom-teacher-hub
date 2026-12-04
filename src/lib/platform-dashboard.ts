@@ -14,7 +14,7 @@ import { isDemo } from "@/demo/demo-session";
 import { getUser } from "@/lib/auth-client";
 import { rpc } from "@/lib/rpc";
 
-// Supabase or the Firebase rpc function, by VITE_DATA_BACKEND (docs/plan/13).
+// The Firebase rpc function (docs/plan/13-firebase-migration.md).
 const db = { rpc };
 
 const now = () => (typeof performance === "undefined" ? Date.now() : performance.now());

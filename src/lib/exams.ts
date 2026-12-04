@@ -2,16 +2,15 @@
  * Sitting a test (P8-04, db/pending/P8-04-exam-attempts.sql). The server
  * sets start, deadline, save and hand-in times.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { ExamAnswer, ExamPaper, PaperQuestion } from "@/domain/exams";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 
 // Not in the generated types until Lovable applies the SQL.
-// TODO(P8-04): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+// The Firebase rpc function (docs/plan/13-firebase-migration.md).
+const db = { rpc };
 
 export const paperKey = (attemptId: string) => ["exam-paper", attemptId] as const;
 

@@ -2,7 +2,6 @@
  * Live lesson calls (P6-02, db/pending/P6-02-live-lessons.sql).
  * Every check happens in the database.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
 
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
@@ -13,11 +12,11 @@ import {
   type LiveLessonRelation,
   type LiveLessonStatus,
 } from "@/domain/live-lessons";
-import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 
 // Not in the generated types until Lovable applies the SQL.
-// TODO(P6-02): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+// The Firebase rpc function (docs/plan/13-firebase-migration.md).
+const db = { rpc };
 
 type Row = Record<string, unknown>;
 const str = (v: unknown) => (v === null || v === undefined ? null : String(v));

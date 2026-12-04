@@ -3,15 +3,14 @@
  * A record for teachers, not a cheating detector: nothing here decides
  * anything automatically.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
 
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 
 // Not in the generated types until Lovable applies the SQL.
-// TODO(P8-09): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+// The Firebase rpc function (docs/plan/13-firebase-migration.md).
+const db = { rpc };
 
 export type DeviceEventKind = "left_page" | "returned" | "offline" | "online";
 export type AttemptEventKind =

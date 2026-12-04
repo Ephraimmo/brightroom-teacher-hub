@@ -3,17 +3,16 @@
  * database decides who may come in; the LiveKit token is issued on the server
  * only to someone admitted (src/lib/video.functions.ts).
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
 
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
 import type { HandState, JoinRole, JoinState, JoinStatus, RosterEntry } from "@/domain/join-lesson";
-import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 import { rpcOrThrow } from "@/lib/rpc";
 
 // Not in the generated types until Lovable applies the SQL.
-// TODO(P6-03): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+// The Firebase rpc function (docs/plan/13-firebase-migration.md).
+const db = { rpc };
 
 type Row = Record<string, unknown>;
 const first = (data: unknown) => ((data as Row[] | null) ?? [])[0];

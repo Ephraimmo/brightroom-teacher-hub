@@ -36,6 +36,16 @@
 
 **Why LiveKit over Agora?** Agora's network is excellent, and if real-world tests in South African classrooms showed clearly better audio, it would be worth the price. So the Phase 2 trial measures both on real local connections before we commit. At list prices, LiveKit costs about **$500 a month** at the 5,000-learner scenario, against about **$6,000** for Agora ([Costs](10-costs.md)).
 
-> **Update 2026-12-03:** the database is moving to Firebase (Cloud Firestore, Auth, Cloud Functions, Storage). See [Moving to Firebase](13-firebase-migration.md). The Database, Authentication and File storage rows above describe the system before that move.
+> **Update 2026-12-04 (F10):** the backend is now Firebase. See [Moving to Firebase](13-firebase-migration.md).
+>
+> | Row above      | Now                                                                                                                                                          |
+> | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+> | Database       | Cloud Firestore in `africa-south1`, behind the `rpc` Cloud Function                                                                                          |
+> | Authentication | Firebase Authentication (email, Google, TOTP MFA through Identity Platform)                                                                                  |
+> | Real-time      | Screens poll through `rpc` every few seconds, as they did before. Firestore rules deny direct reads, so live listeners would need per-collection rules first |
+> | File storage   | Cloud Storage with signed links                                                                                                                              |
+> | Monitoring     | The Firebase console instead of Supabase's dashboards                                                                                                        |
+>
+> The rows above and the next paragraph describe the system before that move.
 
 **Why stay on Lovable Cloud?** It is already connected, it handles schema changes through Lovable, and it is the cheapest option at pilot size. Before Phase 7 we confirm three things with Lovable: backup and point-in-time-restore options, the storage region, and the path to move to a directly managed Supabase project if usage-based credits become unpredictable at scale.

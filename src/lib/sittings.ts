@@ -1,18 +1,17 @@
 /**
  * Exam scheduling calls (P8-03, db/pending/P8-03-assessment-scheduling.sql).
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { instantFromLocal } from "@/domain/assignments";
 import type { AssessmentKind } from "@/domain/assessments";
 import type { SittingAccess, SittingForm } from "@/domain/sittings";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 
 // Not in the generated types until Lovable applies the SQL.
-// TODO(P8-03): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+// The Firebase rpc function (docs/plan/13-firebase-migration.md).
+const db = { rpc };
 
 export interface SittingLearner {
   learnerId: string;

@@ -1,31 +1,21 @@
 /**
  * Reading and saving your own profile (tracker P2-04).
  *
- * Once db/pending/P2-04-profile-management.sql is applied, every save goes
- * through update_my_profile() / set_my_avatar(), which validate and audit.
- * Until then the database only has name and display name, so this falls back
- * to the old direct update and reports `extended: false`, and the screen hides
- * the new fields instead of failing.
+ * Every save goes through update_my_profile() / set_my_avatar() in the `rpc`
+ * Cloud Function, which validate and audit. Photos are in Firebase Storage
+ * (src/integrations/firebase/avatars.ts).
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { usesFirebase } from "@/config/backend";
 import { isLanguageCode, normalizeSaMobile, type ProfileForm } from "@/domain/profile";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
 import { rpc, rpcOrThrow } from "@/lib/rpc";
-
-// The generated types don't know the new columns and functions until Lovable
-// applies the SQL and regenerates src/integrations/supabase/types.ts.
-// TODO(P2-04): use `supabase` directly once the types include them.
-const db = supabase as unknown as SupabaseClient;
 
 export const AVATAR_BUCKET = "avatars";
 
 export interface MyProfile extends ProfileForm {
   avatarPath: string | null;
-  /** False until the P2-04 database update is applied. */
+  /** Always true on Firebase; kept so the screen's checks still type. */
   extended: boolean;
 }
 
@@ -39,13 +29,6 @@ interface ProfileRow {
   contact_whatsapp?: boolean;
   avatar_url: string | null;
 }
-
-const FULL_COLUMNS =
-  "full_name, display_name, phone, preferred_language, contact_email, contact_sms, contact_whatsapp, avatar_url";
-const BASIC_COLUMNS = "full_name, display_name, avatar_url";
-
-/** Postgres "undefined column": the database update isn't applied yet. */
-const isMissingColumn = (error: { code?: string } | null) => error?.code === "42703";
 
 function toProfile(row: ProfileRow, extended: boolean): MyProfile {
   const language = row.preferred_language ?? "en";
@@ -63,47 +46,25 @@ function toProfile(row: ProfileRow, extended: boolean): MyProfile {
   };
 }
 
-export async function loadMyProfile(userId: string): Promise<MyProfile> {
+export async function loadMyProfile(_userId: string): Promise<MyProfile> {
   if (isDemo()) return demo.loadMyProfile();
-  if (usesFirebase()) {
-    let row = await rpcOrThrow<ProfileRow>("my_profile");
-    if (!row) {
-      // First visit after sign-up on another device, or migrated account.
-      await rpcOrThrow("ensure_my_profile");
-      row = await rpcOrThrow<ProfileRow>("my_profile");
-    }
-    if (!row) throw new Error("Your profile is not available yet.");
-    return toProfile(row, true);
+  let row = await rpcOrThrow<ProfileRow>("my_profile");
+  if (!row) {
+    // First visit after sign-up on another device, or migrated account.
+    await rpcOrThrow("ensure_my_profile");
+    row = await rpcOrThrow<ProfileRow>("my_profile");
   }
-  const full = await db.from("profiles").select(FULL_COLUMNS).eq("id", userId).maybeSingle();
-  if (!full.error) {
-    if (!full.data) throw new Error("Your profile is not available yet.");
-    return toProfile(full.data as ProfileRow, true);
-  }
-  if (!isMissingColumn(full.error)) throw full.error;
-
-  const basic = await db.from("profiles").select(BASIC_COLUMNS).eq("id", userId).maybeSingle();
-  if (basic.error) throw basic.error;
-  if (!basic.data) throw new Error("Your profile is not available yet.");
-  return toProfile(basic.data as ProfileRow, false);
+  if (!row) throw new Error("Your profile is not available yet.");
+  return toProfile(row, true);
 }
 
 /** Save the form. Returns true if anything changed. */
 export async function saveMyProfile(
-  userId: string,
+  _userId: string,
   form: ProfileForm,
-  extended: boolean,
+  _extended: boolean,
 ): Promise<boolean> {
   if (isDemo()) return demo.saveMyProfile(form);
-  if (!extended) {
-    const { error } = await db
-      .from("profiles")
-      .update({ full_name: form.fullName.trim(), display_name: form.displayName.trim() })
-      .eq("id", userId);
-    if (error) throw error;
-    return true;
-  }
-
   const phone = form.phone.trim() ? normalizeSaMobile(form.phone) : null;
   const { data, error } = await rpc<boolean>("update_my_profile", {
     p_full_name: form.fullName.trim(),
@@ -133,28 +94,14 @@ export async function replaceMyAvatar(
 ): Promise<string> {
   if (isDemo()) return demo.replaceMyAvatar(file);
   const path = `${userId}/${Date.now()}.${EXTENSIONS[file.type] ?? "img"}`;
-  if (usesFirebase()) {
-    const store = await import("@/integrations/firebase/avatars");
-    await store.uploadAvatar(path, file);
-    const { error } = await rpc("set_my_avatar", { p_path: path });
-    if (error) {
-      await store.deleteAvatar(path);
-      throw error;
-    }
-    if (oldPath) await store.deleteAvatar(oldPath);
-    return path;
-  }
-  const bucket = db.storage.from(AVATAR_BUCKET);
-
-  const uploaded = await bucket.upload(path, file, { contentType: file.type, upsert: false });
-  if (uploaded.error) throw uploaded.error;
-
-  const { error } = await db.rpc("set_my_avatar", { p_path: path });
+  const store = await import("@/integrations/firebase/avatars");
+  await store.uploadAvatar(path, file);
+  const { error } = await rpc("set_my_avatar", { p_path: path });
   if (error) {
-    await bucket.remove([path]);
+    await store.deleteAvatar(path);
     throw error;
   }
-  if (oldPath) await bucket.remove([oldPath]);
+  if (oldPath) await store.deleteAvatar(oldPath);
   return path;
 }
 
@@ -162,20 +109,11 @@ export async function removeMyAvatar(oldPath: string): Promise<void> {
   if (isDemo()) return demo.removeMyAvatar();
   const { error } = await rpc("set_my_avatar", { p_path: null });
   if (error) throw error;
-  if (usesFirebase()) {
-    await (await import("@/integrations/firebase/avatars")).deleteAvatar(oldPath);
-    return;
-  }
-  await db.storage.from(AVATAR_BUCKET).remove([oldPath]);
+  await (await import("@/integrations/firebase/avatars")).deleteAvatar(oldPath);
 }
 
 /** A link to your photo that stops working after an hour (the bucket is private). */
 export async function avatarLink(path: string): Promise<string> {
   if (isDemo()) return demo.avatarLink(path);
-  if (usesFirebase()) {
-    return (await import("@/integrations/firebase/avatars")).avatarObjectUrl(path);
-  }
-  const { data, error } = await db.storage.from(AVATAR_BUCKET).createSignedUrl(path, 60 * 60);
-  if (error) throw error;
-  return data.signedUrl;
+  return (await import("@/integrations/firebase/avatars")).avatarObjectUrl(path);
 }

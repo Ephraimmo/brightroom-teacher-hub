@@ -3,7 +3,6 @@
  * on the device, re-check access whenever online, and send progress ticks made
  * offline later (db/pending/P10-07-offline-progress.sql).
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
   compactTicks,
@@ -14,7 +13,7 @@ import {
 } from "@/domain/offline";
 import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
-import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 import { learningFileLink } from "@/lib/files";
 import type { MyResource } from "@/lib/resources";
 
@@ -29,8 +28,8 @@ import {
 } from "./offline-store";
 
 // Not in the generated types until Lovable applies the SQL.
-// TODO(P10-07): use `supabase` directly once the types include these.
-const db = supabase as unknown as SupabaseClient;
+// The Firebase rpc function (docs/plan/13-firebase-migration.md).
+const db = { rpc };
 
 export class OfflineError extends Error {}
 
