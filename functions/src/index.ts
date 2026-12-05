@@ -54,3 +54,6 @@ export { liveServer, purgeRecordings } from "./live-functions.js";
 
 // P9-09: parents' weekly academic summary (Sunday) and daily alerts.
 export { academicAlerts, weeklySummaries } from "./summary-functions.js";
+
+// F7: records time-up hand-ins for exam attempts nobody handed in.
+export { closeOverdueExams } from "./exam-functions.js";

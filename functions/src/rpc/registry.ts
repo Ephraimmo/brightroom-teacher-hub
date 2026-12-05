@@ -12,6 +12,9 @@ import { requireUser } from "./auth.js";
 import { BILLING_HANDLERS } from "./billing.js";
 import { CLASS_HANDLERS } from "./classes.js";
 import { DASHBOARD_HANDLERS } from "./dashboards.js";
+import { EXAM_ATTEMPT_HANDLERS } from "./exam-attempts.js";
+import { EXAM_MARKING_HANDLERS } from "./exam-marking.js";
+import { EXAM_HANDLERS } from "./exams.js";
 import { GUARDIAN_HANDLERS } from "./guardians.js";
 import { LIVE_LESSON_HANDLERS } from "./live-lessons.js";
 import { LIVE_ROOM_HANDLERS } from "./live-room.js";
@@ -80,4 +83,8 @@ export const HANDLERS: Record<string, RpcHandler> = {
   ...REPORT_HANDLERS,
   // P9-09: parent academic summary (the weekly and daily jobs are in ../summary-functions.ts)
   ...ACADEMIC_SUMMARY_HANDLERS,
+  // F7: question bank, tests and exams, sitting, marking, results, integrity (P8-01 to P8-09)
+  ...EXAM_HANDLERS,
+  ...EXAM_ATTEMPT_HANDLERS,
+  ...EXAM_MARKING_HANDLERS,
 };

@@ -43,7 +43,7 @@ Firebase project: `dating-app-85c99`. Its name suggests it was made for another 
 
 ## Stages
 
-Each stage is one tracker-sized task. **F10 is done (2026-12-04): the app uses Firebase only.** F5 and F7 were still open when it flipped; see _Done in F10_.
+Each stage is one tracker-sized task. **F10 is done (2026-12-04): the app uses Firebase only.** F5 and F7 were still open when it flipped; see _Done in F10_. Both are now ported (see _Done in F5_ and _Done in F7_).
 
 | Stage   | Work                                                                                                                                          | Old SQL it replaces    |
 | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
@@ -347,7 +347,7 @@ Developed only, not tested. There was no SQL version; this is new, in [`function
 - **Records it keeps:** only what was sent, so a retried job never repeats a message:
   - `academic_summaries/{parent}_{learner}_{week}`
   - `academic_alerts/{parent}_{learner}_{kind}_{item}`
-- **Tests (F7):** test results are read from session 5e's planned names (`assessment_attempts`, `assessment_sittings`, `attempt_question_marks`, `assessments`). Until F7 is ported they are empty.
+- **Tests (F7):** test results are read from session 5e's planned names (`assessment_attempts`, `assessment_sittings`, `attempt_question_marks`, `assessments`). F7 is now ported; `learnerExamResults()` in exam-marking.ts gives the same results.
 - **Attendance** is only known for children with their own login, since it comes from live-lesson presence. Class registers aren't recorded yet.
 - `presenceStatus()` was moved out of `live_lesson_attendance` in `live-room.ts` so both use one rule.
 - **Owner step:** none beyond deploying the functions; the two jobs use Cloud Scheduler (Blaze plan).
@@ -395,3 +395,23 @@ Developed only, not tested. Built straight on Firestore in [`functions/src/rpc/r
   - The public page is `/verify` and `/verify/<code>`. The printed certificate has a QR code that links to it.
 - **Collection:** `certificates/{id}`. No new index: the queries are single-field (code, institution_id, learner_id).
 - **Demo mode:** reports use sample figures. Certificates are kept in a separate session store, so the DemoState version is unchanged (still 34).
+
+## Done in F7 (tests and exams)
+
+Developed only, not tested. Ports P8-01 to P8-09 into three modules, using the same operation names, arguments and `LBR…` codes as before. The exam screens needed no change.
+
+- `functions/src/rpc/exams.ts`: the question bank, building and publishing assessments (each publish is stored as a frozen version), scheduling sittings, and extra time or exclusions per learner.
+- `functions/src/rpc/exam-attempts.ts`: starting, resuming and handing in. Also autosave with sequence numbers, so an older save never overwrites a newer one; automatic marking; the learner's integrity events; and the staff results list.
+- `functions/src/rpc/exam-marking.ts`: teacher marking and moderation, with every change kept in `exam_mark_changes`; releasing and withdrawing results; learner and parent results with CAPS levels; and live supervision (extra time, handing in for a learner).
+- `functions/src/exam-functions.ts`: `closeOverdueExams` runs every 5 minutes. It records attempts whose time ran out as handed in at their deadline, then marks them. This replaces `close_overdue_attempts()`.
+
+How the data is stored:
+
+- An attempt's id is `<sitting>_<learner>`, so a learner can have only one attempt per sitting.
+- Answers and marks are keyed `<attempt>_<question>`.
+- `assessment_versions` documents are keyed `<assessment>_<version>`.
+- The database triggers (automatic marking, and the started, handed-in and time-up events) are now steps inside the handlers.
+
+`learnerExamResults(learnerId)` in exam-marking.ts is exported for other modules, such as the academic summary.
+
+Owner set-up: deploy the functions (`firebase deploy --only functions`). No new secrets or indexes are needed. All queries filter on single fields, or on equality across fields.
