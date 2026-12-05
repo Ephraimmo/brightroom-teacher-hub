@@ -371,3 +371,27 @@ Developed only, not tested. Built straight on Firestore (no SQL version) in [`fu
 - It reads the records on each request. If large schools find it slow, keep summary documents up to date on each write, or export to BigQuery (see "Reporting" above).
 - No new index: it uses the existing `live_lessons` index on class_id + starts_at; every other query is single-field or equality-only.
 - **Screens:** `/school/analytics` and `/teach/analytics` ("Analytics" in the menu). Demo mode shows sample figures worked out from each learner's id.
+
+## Done in P10-06 (reports and certificates)
+
+Developed only, not tested. Built straight on Firestore in [`functions/src/rpc/reports.ts`](../../functions/src/rpc/reports.ts), using the P10-05 counting in `analytics.ts`.
+
+- **Learner report:** `learner_report(p_learner_id?, p_from, p_to)` gives one learner's attendance, homework and test figures for each subject and overall, with the school's details for the header.
+  - The learner (leave the id out), a linked parent, or a school or platform admin sees all subjects.
+  - A teacher sees only the subjects they teach that learner.
+  - The app prints it to PDF (print styles hide the navigation) or downloads it as an Excel workbook.
+  - Screens: `/learn/report`, `/family/report`, and `/school/reports/<learner>` and `/teach/reports/<learner>`, opened from "Report" in analytics.
+- **Excel:** [`src/domain/xlsx.ts`](../../src/domain/xlsx.ts) writes real .xlsx files with no extra packages. Text is never stored as a formula. The analytics class view can now download Excel as well as CSV.
+- **Issuing a certificate:** `issue_certificate`.
+  - Who may issue: a school admin, for any subject or all subjects, or a teacher, only for a subject they teach in the learner's class.
+  - The learner must take the subject.
+  - The learner's figures for the period are counted when it is issued and stored with it as `evidence`.
+  - Names (learner, school, grade, class, subject, issuer) are copied in, so the certificate reads the same later.
+  - Writes an audit entry, `certificate.issue`.
+- **Revoking:** `revoke_certificate` is for school admins only and needs a reason. It writes an audit entry, `certificate.revoke`.
+- **Lists and detail:** `school_certificates` (all for admins; a teacher sees the ones they issued), `learner_certificates` and `certificate_detail`. Learners and parents see only valid certificates; staff also see revoked ones.
+- **Checking a code:** `verify_certificate(p_code)` needs no sign-in. It returns only what is printed on the certificate, plus whether it is valid or revoked.
+  - Codes look like `LB-XXXXX-XXXXX`: 50 random bits in Crockford base 32. Case, spaces, and O / I / L typed for 0 / 1 are all accepted.
+  - The public page is `/verify` and `/verify/<code>`. The printed certificate has a QR code that links to it.
+- **Collection:** `certificates/{id}`. No new index: the queries are single-field (code, institution_id, learner_id).
+- **Demo mode:** reports use sample figures. Certificates are kept in a separate session store, so the DemoState version is unchanged (still 34).

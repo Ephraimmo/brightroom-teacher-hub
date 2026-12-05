@@ -21,6 +21,7 @@ import {
   type MetricId,
 } from "@/domain/analytics";
 import { downloadText, fileSlug, toCsv } from "@/domain/results";
+import { downloadXlsx } from "@/domain/xlsx";
 import {
   classAnalyticsKey,
   classLearnerAnalytics,
@@ -312,46 +313,46 @@ function ClassLearners({
   });
   const learners = data.data?.learners ?? [];
 
-  const download = () =>
-    downloadText(
-      `${fileSlug(`analytics ${cls.name} ${period.from} ${period.to}`)}.csv`,
-      toCsv([
-        [
-          "Learner",
-          "Live lessons expected",
-          "Live lessons attended",
-          "Live on time",
-          "Live minutes",
-          "Homework set",
-          "Homework handed in",
-          "Homework on time",
-          "Homework average mark %",
-          "Tests expected",
-          "Tests written",
-          "Tests marked",
-          "Test average %",
-          "Test progress (points)",
-          "Needs attention",
-        ],
-        ...learners.map((l) => [
-          l.name,
-          l.live.expected,
-          l.live.attended,
-          l.live.onTime,
-          l.live.minutes,
-          l.homework.expected,
-          l.homework.handedIn,
-          l.homework.onTime,
-          l.homework.averageMark,
-          l.tests.expected,
-          l.tests.written,
-          l.tests.marked,
-          l.tests.average,
-          l.tests.trend,
-          l.attention.map((a) => ATTENTION_LABEL[a]).join("; "),
-        ]),
-      ]),
-    );
+  const table = () => [
+    [
+      "Learner",
+      "Live lessons expected",
+      "Live lessons attended",
+      "Live on time",
+      "Live minutes",
+      "Homework set",
+      "Homework handed in",
+      "Homework on time",
+      "Homework average mark %",
+      "Tests expected",
+      "Tests written",
+      "Tests marked",
+      "Test average %",
+      "Test progress (points)",
+      "Needs attention",
+    ],
+    ...learners.map((l) => [
+      l.name,
+      l.live.expected,
+      l.live.attended,
+      l.live.onTime,
+      l.live.minutes,
+      l.homework.expected,
+      l.homework.handedIn,
+      l.homework.onTime,
+      l.homework.averageMark,
+      l.tests.expected,
+      l.tests.written,
+      l.tests.marked,
+      l.tests.average,
+      l.tests.trend,
+      l.attention.map((a) => ATTENTION_LABEL[a]).join("; "),
+    ]),
+  ];
+  const name = fileSlug(`analytics ${cls.name} ${period.from} ${period.to}`);
+  const download = () => downloadText(`${name}.csv`, toCsv(table()));
+  const downloadExcel = () =>
+    downloadXlsx(`${name}.xlsx`, [{ name: `Class ${cls.name}`, rows: table() }]);
 
   return (
     <section className="analytics-class" aria-label={`Class ${cls.name} by learner`}>
@@ -361,6 +362,14 @@ function ClassLearners({
           <span className="analytics-actions">
             <Button size="sm" variant="outline" disabled={learners.length === 0} onClick={download}>
               Download CSV
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={learners.length === 0}
+              onClick={downloadExcel}
+            >
+              Download Excel
             </Button>
             <Button size="sm" variant="ghost" onClick={onClose}>
               Close
@@ -395,7 +404,15 @@ function ClassLearners({
             <tbody>
               {learners.map((l) => (
                 <tr key={l.learnerId}>
-                  <th scope="row">{l.name}</th>
+                  <th scope="row">
+                    {l.name}{" "}
+                    <a
+                      className="people-note"
+                      href={`${area === "teacher" ? "/teach" : "/school"}/reports/${encodeURIComponent(l.learnerId)}`}
+                    >
+                      Report
+                    </a>
+                  </th>
                   <td>
                     {liveFigure(l.live)}
                     {l.live.minutes > 0 ? (

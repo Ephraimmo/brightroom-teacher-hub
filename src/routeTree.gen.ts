@@ -44,6 +44,7 @@ import { Route as FamilyMeetingsRouteImport } from './routes/family.meetings'
 import { Route as FamilyMessagesRouteImport } from './routes/family.messages'
 import { Route as FamilyPaymentsRouteImport } from './routes/family.payments'
 import { Route as FamilyReceiptRouteImport } from './routes/family.receipt'
+import { Route as FamilyReportRouteImport } from './routes/family.report'
 import { Route as FamilyResultsRouteImport } from './routes/family.results'
 import { Route as FamilySubscriptionsRouteImport } from './routes/family.subscriptions'
 import { Route as FamilyTimetableRouteImport } from './routes/family.timetable'
@@ -53,6 +54,7 @@ import { Route as LearnLiveRouteImport } from './routes/learn.live'
 import { Route as LearnMessagesRouteImport } from './routes/learn.messages'
 import { Route as LearnOfflineRouteImport } from './routes/learn.offline'
 import { Route as LearnProfileRouteImport } from './routes/learn.profile'
+import { Route as LearnReportRouteImport } from './routes/learn.report'
 import { Route as LearnResourcesRouteImport } from './routes/learn.resources'
 import { Route as LearnResultsRouteImport } from './routes/learn.results'
 import { Route as LearnTimetableRouteImport } from './routes/learn.timetable'
@@ -86,23 +88,33 @@ import { Route as TeachResourcesRouteImport } from './routes/teach.resources'
 import { Route as TeachRoomSetupRouteImport } from './routes/teach.room-setup'
 import { Route as TeachTimetableRouteImport } from './routes/teach.timetable'
 import { Route as TeachWhiteboardRouteImport } from './routes/teach.whiteboard'
+import { Route as VerifyIndexRouteImport } from './routes/verify.index'
+import { Route as VerifyCodeRouteImport } from './routes/verify.$code'
 import { Route as ApiCronBillingRouteImport } from './routes/api.cron.billing'
 import { Route as ApiCronNotificationsRouteImport } from './routes/api.cron.notifications'
 import { Route as ApiPaymentsPayfastRouteImport } from './routes/api.payments.payfast'
 import { Route as ApiWebhooksLivekitRouteImport } from './routes/api.webhooks.livekit'
 import { Route as ApiWebhooksResendRouteImport } from './routes/api.webhooks.resend'
+import { Route as FamilyCertificatesCertificateIdRouteImport } from './routes/family.certificates.$certificateId'
 import { Route as FamilyChildrenLearnerIdRouteImport } from './routes/family.children.$learnerId'
+import { Route as LearnCertificatesCertificateIdRouteImport } from './routes/learn.certificates.$certificateId'
 import { Route as LearnClassroomLessonIdRouteImport } from './routes/learn.classroom.$lessonId'
 import { Route as LearnExamsIndexRouteImport } from './routes/learn.exams.index'
 import { Route as LearnExamsSittingIdRouteImport } from './routes/learn.exams.$sittingId'
+import { Route as SchoolCertificatesIndexRouteImport } from './routes/school.certificates.index'
+import { Route as SchoolCertificatesCertificateIdRouteImport } from './routes/school.certificates.$certificateId'
 import { Route as SchoolClassesIndexRouteImport } from './routes/school.classes.index'
 import { Route as SchoolClassesClassIdRouteImport } from './routes/school.classes.$classId'
 import { Route as SchoolLearnersIndexRouteImport } from './routes/school.learners.index'
 import { Route as SchoolLearnersLearnerIdRouteImport } from './routes/school.learners.$learnerId'
 import { Route as SchoolLearnersImportRouteImport } from './routes/school.learners.import'
 import { Route as SchoolLearnersNewRouteImport } from './routes/school.learners.new'
+import { Route as SchoolReportsLearnerIdRouteImport } from './routes/school.reports.$learnerId'
+import { Route as TeachCertificatesIndexRouteImport } from './routes/teach.certificates.index'
+import { Route as TeachCertificatesCertificateIdRouteImport } from './routes/teach.certificates.$certificateId'
 import { Route as TeachClassroomLessonIdRouteImport } from './routes/teach.classroom.$lessonId'
 import { Route as TeachLearnersLearnerIdRouteImport } from './routes/teach.learners.$learnerId'
+import { Route as TeachReportsLearnerIdRouteImport } from './routes/teach.reports.$learnerId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -279,6 +291,11 @@ const FamilyReceiptRoute = FamilyReceiptRouteImport.update({
   path: '/receipt',
   getParentRoute: () => FamilyRoute,
 } as any)
+const FamilyReportRoute = FamilyReportRouteImport.update({
+  id: '/report',
+  path: '/report',
+  getParentRoute: () => FamilyRoute,
+} as any)
 const FamilyResultsRoute = FamilyResultsRouteImport.update({
   id: '/results',
   path: '/results',
@@ -322,6 +339,11 @@ const LearnOfflineRoute = LearnOfflineRouteImport.update({
 const LearnProfileRoute = LearnProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => LearnRoute,
+} as any)
+const LearnReportRoute = LearnReportRouteImport.update({
+  id: '/report',
+  path: '/report',
   getParentRoute: () => LearnRoute,
 } as any)
 const LearnResourcesRoute = LearnResourcesRouteImport.update({
@@ -489,6 +511,16 @@ const TeachWhiteboardRoute = TeachWhiteboardRouteImport.update({
   path: '/whiteboard',
   getParentRoute: () => TeachRoute,
 } as any)
+const VerifyIndexRoute = VerifyIndexRouteImport.update({
+  id: '/verify/',
+  path: '/verify/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyCodeRoute = VerifyCodeRouteImport.update({
+  id: '/verify/$code',
+  path: '/verify/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCronBillingRoute = ApiCronBillingRouteImport.update({
   id: '/api/cron/billing',
   path: '/api/cron/billing',
@@ -514,11 +546,23 @@ const ApiWebhooksResendRoute = ApiWebhooksResendRouteImport.update({
   path: '/api/webhooks/resend',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FamilyCertificatesCertificateIdRoute =
+  FamilyCertificatesCertificateIdRouteImport.update({
+    id: '/certificates/$certificateId',
+    path: '/certificates/$certificateId',
+    getParentRoute: () => FamilyRoute,
+  } as any)
 const FamilyChildrenLearnerIdRoute = FamilyChildrenLearnerIdRouteImport.update({
   id: '/children/$learnerId',
   path: '/children/$learnerId',
   getParentRoute: () => FamilyRoute,
 } as any)
+const LearnCertificatesCertificateIdRoute =
+  LearnCertificatesCertificateIdRouteImport.update({
+    id: '/certificates/$certificateId',
+    path: '/certificates/$certificateId',
+    getParentRoute: () => LearnRoute,
+  } as any)
 const LearnClassroomLessonIdRoute = LearnClassroomLessonIdRouteImport.update({
   id: '/classroom/$lessonId',
   path: '/classroom/$lessonId',
@@ -534,6 +578,17 @@ const LearnExamsSittingIdRoute = LearnExamsSittingIdRouteImport.update({
   path: '/exams/$sittingId',
   getParentRoute: () => LearnRoute,
 } as any)
+const SchoolCertificatesIndexRoute = SchoolCertificatesIndexRouteImport.update({
+  id: '/certificates/',
+  path: '/certificates/',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolCertificatesCertificateIdRoute =
+  SchoolCertificatesCertificateIdRouteImport.update({
+    id: '/certificates/$certificateId',
+    path: '/certificates/$certificateId',
+    getParentRoute: () => SchoolRoute,
+  } as any)
 const SchoolClassesIndexRoute = SchoolClassesIndexRouteImport.update({
   id: '/classes/',
   path: '/classes/',
@@ -564,6 +619,22 @@ const SchoolLearnersNewRoute = SchoolLearnersNewRouteImport.update({
   path: '/learners/new',
   getParentRoute: () => SchoolRoute,
 } as any)
+const SchoolReportsLearnerIdRoute = SchoolReportsLearnerIdRouteImport.update({
+  id: '/reports/$learnerId',
+  path: '/reports/$learnerId',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const TeachCertificatesIndexRoute = TeachCertificatesIndexRouteImport.update({
+  id: '/certificates/',
+  path: '/certificates/',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachCertificatesCertificateIdRoute =
+  TeachCertificatesCertificateIdRouteImport.update({
+    id: '/certificates/$certificateId',
+    path: '/certificates/$certificateId',
+    getParentRoute: () => TeachRoute,
+  } as any)
 const TeachClassroomLessonIdRoute = TeachClassroomLessonIdRouteImport.update({
   id: '/classroom/$lessonId',
   path: '/classroom/$lessonId',
@@ -572,6 +643,11 @@ const TeachClassroomLessonIdRoute = TeachClassroomLessonIdRouteImport.update({
 const TeachLearnersLearnerIdRoute = TeachLearnersLearnerIdRouteImport.update({
   id: '/learners/$learnerId',
   path: '/learners/$learnerId',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachReportsLearnerIdRoute = TeachReportsLearnerIdRouteImport.update({
+  id: '/reports/$learnerId',
+  path: '/reports/$learnerId',
   getParentRoute: () => TeachRoute,
 } as any)
 
@@ -609,6 +685,7 @@ export interface FileRoutesByFullPath {
   '/family/messages': typeof FamilyMessagesRoute
   '/family/payments': typeof FamilyPaymentsRoute
   '/family/receipt': typeof FamilyReceiptRoute
+  '/family/report': typeof FamilyReportRoute
   '/family/results': typeof FamilyResultsRoute
   '/family/subscriptions': typeof FamilySubscriptionsRoute
   '/family/timetable': typeof FamilyTimetableRoute
@@ -617,6 +694,7 @@ export interface FileRoutesByFullPath {
   '/learn/messages': typeof LearnMessagesRoute
   '/learn/offline': typeof LearnOfflineRoute
   '/learn/profile': typeof LearnProfileRoute
+  '/learn/report': typeof LearnReportRoute
   '/learn/resources': typeof LearnResourcesRoute
   '/learn/results': typeof LearnResultsRoute
   '/learn/timetable': typeof LearnTimetableRoute
@@ -648,28 +726,38 @@ export interface FileRoutesByFullPath {
   '/teach/room-setup': typeof TeachRoomSetupRoute
   '/teach/timetable': typeof TeachTimetableRoute
   '/teach/whiteboard': typeof TeachWhiteboardRoute
+  '/verify/$code': typeof VerifyCodeRoute
   '/admin/': typeof AdminIndexRoute
   '/family/': typeof FamilyIndexRoute
   '/learn/': typeof LearnIndexRoute
   '/school/': typeof SchoolIndexRoute
   '/teach/': typeof TeachIndexRoute
+  '/verify/': typeof VerifyIndexRoute
   '/api/cron/billing': typeof ApiCronBillingRoute
   '/api/cron/notifications': typeof ApiCronNotificationsRoute
   '/api/payments/payfast': typeof ApiPaymentsPayfastRoute
   '/api/webhooks/livekit': typeof ApiWebhooksLivekitRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
+  '/family/certificates/$certificateId': typeof FamilyCertificatesCertificateIdRoute
   '/family/children/$learnerId': typeof FamilyChildrenLearnerIdRoute
+  '/learn/certificates/$certificateId': typeof LearnCertificatesCertificateIdRoute
   '/learn/classroom/$lessonId': typeof LearnClassroomLessonIdRoute
   '/learn/exams/$sittingId': typeof LearnExamsSittingIdRoute
+  '/school/certificates/$certificateId': typeof SchoolCertificatesCertificateIdRoute
   '/school/classes/$classId': typeof SchoolClassesClassIdRoute
   '/school/learners/$learnerId': typeof SchoolLearnersLearnerIdRoute
   '/school/learners/import': typeof SchoolLearnersImportRoute
   '/school/learners/new': typeof SchoolLearnersNewRoute
+  '/school/reports/$learnerId': typeof SchoolReportsLearnerIdRoute
+  '/teach/certificates/$certificateId': typeof TeachCertificatesCertificateIdRoute
   '/teach/classroom/$lessonId': typeof TeachClassroomLessonIdRoute
   '/teach/learners/$learnerId': typeof TeachLearnersLearnerIdRoute
+  '/teach/reports/$learnerId': typeof TeachReportsLearnerIdRoute
   '/learn/exams/': typeof LearnExamsIndexRoute
+  '/school/certificates/': typeof SchoolCertificatesIndexRoute
   '/school/classes/': typeof SchoolClassesIndexRoute
   '/school/learners/': typeof SchoolLearnersIndexRoute
+  '/teach/certificates/': typeof TeachCertificatesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -700,6 +788,7 @@ export interface FileRoutesByTo {
   '/family/messages': typeof FamilyMessagesRoute
   '/family/payments': typeof FamilyPaymentsRoute
   '/family/receipt': typeof FamilyReceiptRoute
+  '/family/report': typeof FamilyReportRoute
   '/family/results': typeof FamilyResultsRoute
   '/family/subscriptions': typeof FamilySubscriptionsRoute
   '/family/timetable': typeof FamilyTimetableRoute
@@ -708,6 +797,7 @@ export interface FileRoutesByTo {
   '/learn/messages': typeof LearnMessagesRoute
   '/learn/offline': typeof LearnOfflineRoute
   '/learn/profile': typeof LearnProfileRoute
+  '/learn/report': typeof LearnReportRoute
   '/learn/resources': typeof LearnResourcesRoute
   '/learn/results': typeof LearnResultsRoute
   '/learn/timetable': typeof LearnTimetableRoute
@@ -739,28 +829,38 @@ export interface FileRoutesByTo {
   '/teach/room-setup': typeof TeachRoomSetupRoute
   '/teach/timetable': typeof TeachTimetableRoute
   '/teach/whiteboard': typeof TeachWhiteboardRoute
+  '/verify/$code': typeof VerifyCodeRoute
   '/admin': typeof AdminIndexRoute
   '/family': typeof FamilyIndexRoute
   '/learn': typeof LearnIndexRoute
   '/school': typeof SchoolIndexRoute
   '/teach': typeof TeachIndexRoute
+  '/verify': typeof VerifyIndexRoute
   '/api/cron/billing': typeof ApiCronBillingRoute
   '/api/cron/notifications': typeof ApiCronNotificationsRoute
   '/api/payments/payfast': typeof ApiPaymentsPayfastRoute
   '/api/webhooks/livekit': typeof ApiWebhooksLivekitRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
+  '/family/certificates/$certificateId': typeof FamilyCertificatesCertificateIdRoute
   '/family/children/$learnerId': typeof FamilyChildrenLearnerIdRoute
+  '/learn/certificates/$certificateId': typeof LearnCertificatesCertificateIdRoute
   '/learn/classroom/$lessonId': typeof LearnClassroomLessonIdRoute
   '/learn/exams/$sittingId': typeof LearnExamsSittingIdRoute
+  '/school/certificates/$certificateId': typeof SchoolCertificatesCertificateIdRoute
   '/school/classes/$classId': typeof SchoolClassesClassIdRoute
   '/school/learners/$learnerId': typeof SchoolLearnersLearnerIdRoute
   '/school/learners/import': typeof SchoolLearnersImportRoute
   '/school/learners/new': typeof SchoolLearnersNewRoute
+  '/school/reports/$learnerId': typeof SchoolReportsLearnerIdRoute
+  '/teach/certificates/$certificateId': typeof TeachCertificatesCertificateIdRoute
   '/teach/classroom/$lessonId': typeof TeachClassroomLessonIdRoute
   '/teach/learners/$learnerId': typeof TeachLearnersLearnerIdRoute
+  '/teach/reports/$learnerId': typeof TeachReportsLearnerIdRoute
   '/learn/exams': typeof LearnExamsIndexRoute
+  '/school/certificates': typeof SchoolCertificatesIndexRoute
   '/school/classes': typeof SchoolClassesIndexRoute
   '/school/learners': typeof SchoolLearnersIndexRoute
+  '/teach/certificates': typeof TeachCertificatesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -797,6 +897,7 @@ export interface FileRoutesById {
   '/family/messages': typeof FamilyMessagesRoute
   '/family/payments': typeof FamilyPaymentsRoute
   '/family/receipt': typeof FamilyReceiptRoute
+  '/family/report': typeof FamilyReportRoute
   '/family/results': typeof FamilyResultsRoute
   '/family/subscriptions': typeof FamilySubscriptionsRoute
   '/family/timetable': typeof FamilyTimetableRoute
@@ -805,6 +906,7 @@ export interface FileRoutesById {
   '/learn/messages': typeof LearnMessagesRoute
   '/learn/offline': typeof LearnOfflineRoute
   '/learn/profile': typeof LearnProfileRoute
+  '/learn/report': typeof LearnReportRoute
   '/learn/resources': typeof LearnResourcesRoute
   '/learn/results': typeof LearnResultsRoute
   '/learn/timetable': typeof LearnTimetableRoute
@@ -836,28 +938,38 @@ export interface FileRoutesById {
   '/teach/room-setup': typeof TeachRoomSetupRoute
   '/teach/timetable': typeof TeachTimetableRoute
   '/teach/whiteboard': typeof TeachWhiteboardRoute
+  '/verify/$code': typeof VerifyCodeRoute
   '/admin/': typeof AdminIndexRoute
   '/family/': typeof FamilyIndexRoute
   '/learn/': typeof LearnIndexRoute
   '/school/': typeof SchoolIndexRoute
   '/teach/': typeof TeachIndexRoute
+  '/verify/': typeof VerifyIndexRoute
   '/api/cron/billing': typeof ApiCronBillingRoute
   '/api/cron/notifications': typeof ApiCronNotificationsRoute
   '/api/payments/payfast': typeof ApiPaymentsPayfastRoute
   '/api/webhooks/livekit': typeof ApiWebhooksLivekitRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
+  '/family/certificates/$certificateId': typeof FamilyCertificatesCertificateIdRoute
   '/family/children/$learnerId': typeof FamilyChildrenLearnerIdRoute
+  '/learn/certificates/$certificateId': typeof LearnCertificatesCertificateIdRoute
   '/learn/classroom/$lessonId': typeof LearnClassroomLessonIdRoute
   '/learn/exams/$sittingId': typeof LearnExamsSittingIdRoute
+  '/school/certificates/$certificateId': typeof SchoolCertificatesCertificateIdRoute
   '/school/classes/$classId': typeof SchoolClassesClassIdRoute
   '/school/learners/$learnerId': typeof SchoolLearnersLearnerIdRoute
   '/school/learners/import': typeof SchoolLearnersImportRoute
   '/school/learners/new': typeof SchoolLearnersNewRoute
+  '/school/reports/$learnerId': typeof SchoolReportsLearnerIdRoute
+  '/teach/certificates/$certificateId': typeof TeachCertificatesCertificateIdRoute
   '/teach/classroom/$lessonId': typeof TeachClassroomLessonIdRoute
   '/teach/learners/$learnerId': typeof TeachLearnersLearnerIdRoute
+  '/teach/reports/$learnerId': typeof TeachReportsLearnerIdRoute
   '/learn/exams/': typeof LearnExamsIndexRoute
+  '/school/certificates/': typeof SchoolCertificatesIndexRoute
   '/school/classes/': typeof SchoolClassesIndexRoute
   '/school/learners/': typeof SchoolLearnersIndexRoute
+  '/teach/certificates/': typeof TeachCertificatesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -895,6 +1007,7 @@ export interface FileRouteTypes {
     | '/family/messages'
     | '/family/payments'
     | '/family/receipt'
+    | '/family/report'
     | '/family/results'
     | '/family/subscriptions'
     | '/family/timetable'
@@ -903,6 +1016,7 @@ export interface FileRouteTypes {
     | '/learn/messages'
     | '/learn/offline'
     | '/learn/profile'
+    | '/learn/report'
     | '/learn/resources'
     | '/learn/results'
     | '/learn/timetable'
@@ -934,28 +1048,38 @@ export interface FileRouteTypes {
     | '/teach/room-setup'
     | '/teach/timetable'
     | '/teach/whiteboard'
+    | '/verify/$code'
     | '/admin/'
     | '/family/'
     | '/learn/'
     | '/school/'
     | '/teach/'
+    | '/verify/'
     | '/api/cron/billing'
     | '/api/cron/notifications'
     | '/api/payments/payfast'
     | '/api/webhooks/livekit'
     | '/api/webhooks/resend'
+    | '/family/certificates/$certificateId'
     | '/family/children/$learnerId'
+    | '/learn/certificates/$certificateId'
     | '/learn/classroom/$lessonId'
     | '/learn/exams/$sittingId'
+    | '/school/certificates/$certificateId'
     | '/school/classes/$classId'
     | '/school/learners/$learnerId'
     | '/school/learners/import'
     | '/school/learners/new'
+    | '/school/reports/$learnerId'
+    | '/teach/certificates/$certificateId'
     | '/teach/classroom/$lessonId'
     | '/teach/learners/$learnerId'
+    | '/teach/reports/$learnerId'
     | '/learn/exams/'
+    | '/school/certificates/'
     | '/school/classes/'
     | '/school/learners/'
+    | '/teach/certificates/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -986,6 +1110,7 @@ export interface FileRouteTypes {
     | '/family/messages'
     | '/family/payments'
     | '/family/receipt'
+    | '/family/report'
     | '/family/results'
     | '/family/subscriptions'
     | '/family/timetable'
@@ -994,6 +1119,7 @@ export interface FileRouteTypes {
     | '/learn/messages'
     | '/learn/offline'
     | '/learn/profile'
+    | '/learn/report'
     | '/learn/resources'
     | '/learn/results'
     | '/learn/timetable'
@@ -1025,28 +1151,38 @@ export interface FileRouteTypes {
     | '/teach/room-setup'
     | '/teach/timetable'
     | '/teach/whiteboard'
+    | '/verify/$code'
     | '/admin'
     | '/family'
     | '/learn'
     | '/school'
     | '/teach'
+    | '/verify'
     | '/api/cron/billing'
     | '/api/cron/notifications'
     | '/api/payments/payfast'
     | '/api/webhooks/livekit'
     | '/api/webhooks/resend'
+    | '/family/certificates/$certificateId'
     | '/family/children/$learnerId'
+    | '/learn/certificates/$certificateId'
     | '/learn/classroom/$lessonId'
     | '/learn/exams/$sittingId'
+    | '/school/certificates/$certificateId'
     | '/school/classes/$classId'
     | '/school/learners/$learnerId'
     | '/school/learners/import'
     | '/school/learners/new'
+    | '/school/reports/$learnerId'
+    | '/teach/certificates/$certificateId'
     | '/teach/classroom/$lessonId'
     | '/teach/learners/$learnerId'
+    | '/teach/reports/$learnerId'
     | '/learn/exams'
+    | '/school/certificates'
     | '/school/classes'
     | '/school/learners'
+    | '/teach/certificates'
   id:
     | '__root__'
     | '/'
@@ -1082,6 +1218,7 @@ export interface FileRouteTypes {
     | '/family/messages'
     | '/family/payments'
     | '/family/receipt'
+    | '/family/report'
     | '/family/results'
     | '/family/subscriptions'
     | '/family/timetable'
@@ -1090,6 +1227,7 @@ export interface FileRouteTypes {
     | '/learn/messages'
     | '/learn/offline'
     | '/learn/profile'
+    | '/learn/report'
     | '/learn/resources'
     | '/learn/results'
     | '/learn/timetable'
@@ -1121,28 +1259,38 @@ export interface FileRouteTypes {
     | '/teach/room-setup'
     | '/teach/timetable'
     | '/teach/whiteboard'
+    | '/verify/$code'
     | '/admin/'
     | '/family/'
     | '/learn/'
     | '/school/'
     | '/teach/'
+    | '/verify/'
     | '/api/cron/billing'
     | '/api/cron/notifications'
     | '/api/payments/payfast'
     | '/api/webhooks/livekit'
     | '/api/webhooks/resend'
+    | '/family/certificates/$certificateId'
     | '/family/children/$learnerId'
+    | '/learn/certificates/$certificateId'
     | '/learn/classroom/$lessonId'
     | '/learn/exams/$sittingId'
+    | '/school/certificates/$certificateId'
     | '/school/classes/$classId'
     | '/school/learners/$learnerId'
     | '/school/learners/import'
     | '/school/learners/new'
+    | '/school/reports/$learnerId'
+    | '/teach/certificates/$certificateId'
     | '/teach/classroom/$lessonId'
     | '/teach/learners/$learnerId'
+    | '/teach/reports/$learnerId'
     | '/learn/exams/'
+    | '/school/certificates/'
     | '/school/classes/'
     | '/school/learners/'
+    | '/teach/certificates/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1167,6 +1315,8 @@ export interface RootRouteChildren {
   AccountDisplayRoute: typeof AccountDisplayRoute
   AccountSecurityRoute: typeof AccountSecurityRoute
   AuthMfaRoute: typeof AuthMfaRoute
+  VerifyCodeRoute: typeof VerifyCodeRoute
+  VerifyIndexRoute: typeof VerifyIndexRoute
   ApiCronBillingRoute: typeof ApiCronBillingRoute
   ApiCronNotificationsRoute: typeof ApiCronNotificationsRoute
   ApiPaymentsPayfastRoute: typeof ApiPaymentsPayfastRoute
@@ -1421,6 +1571,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FamilyReceiptRouteImport
       parentRoute: typeof FamilyRoute
     }
+    '/family/report': {
+      id: '/family/report'
+      path: '/report'
+      fullPath: '/family/report'
+      preLoaderRoute: typeof FamilyReportRouteImport
+      parentRoute: typeof FamilyRoute
+    }
     '/family/results': {
       id: '/family/results'
       path: '/results'
@@ -1482,6 +1639,13 @@ declare module '@tanstack/react-router' {
       path: '/profile'
       fullPath: '/learn/profile'
       preLoaderRoute: typeof LearnProfileRouteImport
+      parentRoute: typeof LearnRoute
+    }
+    '/learn/report': {
+      id: '/learn/report'
+      path: '/report'
+      fullPath: '/learn/report'
+      preLoaderRoute: typeof LearnReportRouteImport
       parentRoute: typeof LearnRoute
     }
     '/learn/resources': {
@@ -1715,6 +1879,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeachWhiteboardRouteImport
       parentRoute: typeof TeachRoute
     }
+    '/verify/': {
+      id: '/verify/'
+      path: '/verify'
+      fullPath: '/verify/'
+      preLoaderRoute: typeof VerifyIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify/$code': {
+      id: '/verify/$code'
+      path: '/verify/$code'
+      fullPath: '/verify/$code'
+      preLoaderRoute: typeof VerifyCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/cron/billing': {
       id: '/api/cron/billing'
       path: '/api/cron/billing'
@@ -1750,12 +1928,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWebhooksResendRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/family/certificates/$certificateId': {
+      id: '/family/certificates/$certificateId'
+      path: '/certificates/$certificateId'
+      fullPath: '/family/certificates/$certificateId'
+      preLoaderRoute: typeof FamilyCertificatesCertificateIdRouteImport
+      parentRoute: typeof FamilyRoute
+    }
     '/family/children/$learnerId': {
       id: '/family/children/$learnerId'
       path: '/children/$learnerId'
       fullPath: '/family/children/$learnerId'
       preLoaderRoute: typeof FamilyChildrenLearnerIdRouteImport
       parentRoute: typeof FamilyRoute
+    }
+    '/learn/certificates/$certificateId': {
+      id: '/learn/certificates/$certificateId'
+      path: '/certificates/$certificateId'
+      fullPath: '/learn/certificates/$certificateId'
+      preLoaderRoute: typeof LearnCertificatesCertificateIdRouteImport
+      parentRoute: typeof LearnRoute
     }
     '/learn/classroom/$lessonId': {
       id: '/learn/classroom/$lessonId'
@@ -1777,6 +1969,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/learn/exams/$sittingId'
       preLoaderRoute: typeof LearnExamsSittingIdRouteImport
       parentRoute: typeof LearnRoute
+    }
+    '/school/certificates/': {
+      id: '/school/certificates/'
+      path: '/certificates'
+      fullPath: '/school/certificates/'
+      preLoaderRoute: typeof SchoolCertificatesIndexRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/certificates/$certificateId': {
+      id: '/school/certificates/$certificateId'
+      path: '/certificates/$certificateId'
+      fullPath: '/school/certificates/$certificateId'
+      preLoaderRoute: typeof SchoolCertificatesCertificateIdRouteImport
+      parentRoute: typeof SchoolRoute
     }
     '/school/classes/': {
       id: '/school/classes/'
@@ -1820,6 +2026,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SchoolLearnersNewRouteImport
       parentRoute: typeof SchoolRoute
     }
+    '/school/reports/$learnerId': {
+      id: '/school/reports/$learnerId'
+      path: '/reports/$learnerId'
+      fullPath: '/school/reports/$learnerId'
+      preLoaderRoute: typeof SchoolReportsLearnerIdRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/teach/certificates/': {
+      id: '/teach/certificates/'
+      path: '/certificates'
+      fullPath: '/teach/certificates/'
+      preLoaderRoute: typeof TeachCertificatesIndexRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/certificates/$certificateId': {
+      id: '/teach/certificates/$certificateId'
+      path: '/certificates/$certificateId'
+      fullPath: '/teach/certificates/$certificateId'
+      preLoaderRoute: typeof TeachCertificatesCertificateIdRouteImport
+      parentRoute: typeof TeachRoute
+    }
     '/teach/classroom/$lessonId': {
       id: '/teach/classroom/$lessonId'
       path: '/classroom/$lessonId'
@@ -1832,6 +2059,13 @@ declare module '@tanstack/react-router' {
       path: '/learners/$learnerId'
       fullPath: '/teach/learners/$learnerId'
       preLoaderRoute: typeof TeachLearnersLearnerIdRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/reports/$learnerId': {
+      id: '/teach/reports/$learnerId'
+      path: '/reports/$learnerId'
+      fullPath: '/teach/reports/$learnerId'
+      preLoaderRoute: typeof TeachReportsLearnerIdRouteImport
       parentRoute: typeof TeachRoute
     }
   }
@@ -1867,10 +2101,12 @@ interface FamilyRouteChildren {
   FamilyMessagesRoute: typeof FamilyMessagesRoute
   FamilyPaymentsRoute: typeof FamilyPaymentsRoute
   FamilyReceiptRoute: typeof FamilyReceiptRoute
+  FamilyReportRoute: typeof FamilyReportRoute
   FamilyResultsRoute: typeof FamilyResultsRoute
   FamilySubscriptionsRoute: typeof FamilySubscriptionsRoute
   FamilyTimetableRoute: typeof FamilyTimetableRoute
   FamilyIndexRoute: typeof FamilyIndexRoute
+  FamilyCertificatesCertificateIdRoute: typeof FamilyCertificatesCertificateIdRoute
   FamilyChildrenLearnerIdRoute: typeof FamilyChildrenLearnerIdRoute
 }
 
@@ -1880,10 +2116,12 @@ const FamilyRouteChildren: FamilyRouteChildren = {
   FamilyMessagesRoute: FamilyMessagesRoute,
   FamilyPaymentsRoute: FamilyPaymentsRoute,
   FamilyReceiptRoute: FamilyReceiptRoute,
+  FamilyReportRoute: FamilyReportRoute,
   FamilyResultsRoute: FamilyResultsRoute,
   FamilySubscriptionsRoute: FamilySubscriptionsRoute,
   FamilyTimetableRoute: FamilyTimetableRoute,
   FamilyIndexRoute: FamilyIndexRoute,
+  FamilyCertificatesCertificateIdRoute: FamilyCertificatesCertificateIdRoute,
   FamilyChildrenLearnerIdRoute: FamilyChildrenLearnerIdRoute,
 }
 
@@ -1896,10 +2134,12 @@ interface LearnRouteChildren {
   LearnMessagesRoute: typeof LearnMessagesRoute
   LearnOfflineRoute: typeof LearnOfflineRoute
   LearnProfileRoute: typeof LearnProfileRoute
+  LearnReportRoute: typeof LearnReportRoute
   LearnResourcesRoute: typeof LearnResourcesRoute
   LearnResultsRoute: typeof LearnResultsRoute
   LearnTimetableRoute: typeof LearnTimetableRoute
   LearnIndexRoute: typeof LearnIndexRoute
+  LearnCertificatesCertificateIdRoute: typeof LearnCertificatesCertificateIdRoute
   LearnClassroomLessonIdRoute: typeof LearnClassroomLessonIdRoute
   LearnExamsSittingIdRoute: typeof LearnExamsSittingIdRoute
   LearnExamsIndexRoute: typeof LearnExamsIndexRoute
@@ -1911,10 +2151,12 @@ const LearnRouteChildren: LearnRouteChildren = {
   LearnMessagesRoute: LearnMessagesRoute,
   LearnOfflineRoute: LearnOfflineRoute,
   LearnProfileRoute: LearnProfileRoute,
+  LearnReportRoute: LearnReportRoute,
   LearnResourcesRoute: LearnResourcesRoute,
   LearnResultsRoute: LearnResultsRoute,
   LearnTimetableRoute: LearnTimetableRoute,
   LearnIndexRoute: LearnIndexRoute,
+  LearnCertificatesCertificateIdRoute: LearnCertificatesCertificateIdRoute,
   LearnClassroomLessonIdRoute: LearnClassroomLessonIdRoute,
   LearnExamsSittingIdRoute: LearnExamsSittingIdRoute,
   LearnExamsIndexRoute: LearnExamsIndexRoute,
@@ -1938,10 +2180,13 @@ interface SchoolRouteChildren {
   SchoolSubjectsRoute: typeof SchoolSubjectsRoute
   SchoolTimetableRoute: typeof SchoolTimetableRoute
   SchoolIndexRoute: typeof SchoolIndexRoute
+  SchoolCertificatesCertificateIdRoute: typeof SchoolCertificatesCertificateIdRoute
   SchoolClassesClassIdRoute: typeof SchoolClassesClassIdRoute
   SchoolLearnersLearnerIdRoute: typeof SchoolLearnersLearnerIdRoute
   SchoolLearnersImportRoute: typeof SchoolLearnersImportRoute
   SchoolLearnersNewRoute: typeof SchoolLearnersNewRoute
+  SchoolReportsLearnerIdRoute: typeof SchoolReportsLearnerIdRoute
+  SchoolCertificatesIndexRoute: typeof SchoolCertificatesIndexRoute
   SchoolClassesIndexRoute: typeof SchoolClassesIndexRoute
   SchoolLearnersIndexRoute: typeof SchoolLearnersIndexRoute
 }
@@ -1962,10 +2207,13 @@ const SchoolRouteChildren: SchoolRouteChildren = {
   SchoolSubjectsRoute: SchoolSubjectsRoute,
   SchoolTimetableRoute: SchoolTimetableRoute,
   SchoolIndexRoute: SchoolIndexRoute,
+  SchoolCertificatesCertificateIdRoute: SchoolCertificatesCertificateIdRoute,
   SchoolClassesClassIdRoute: SchoolClassesClassIdRoute,
   SchoolLearnersLearnerIdRoute: SchoolLearnersLearnerIdRoute,
   SchoolLearnersImportRoute: SchoolLearnersImportRoute,
   SchoolLearnersNewRoute: SchoolLearnersNewRoute,
+  SchoolReportsLearnerIdRoute: SchoolReportsLearnerIdRoute,
+  SchoolCertificatesIndexRoute: SchoolCertificatesIndexRoute,
   SchoolClassesIndexRoute: SchoolClassesIndexRoute,
   SchoolLearnersIndexRoute: SchoolLearnersIndexRoute,
 }
@@ -1989,8 +2237,11 @@ interface TeachRouteChildren {
   TeachTimetableRoute: typeof TeachTimetableRoute
   TeachWhiteboardRoute: typeof TeachWhiteboardRoute
   TeachIndexRoute: typeof TeachIndexRoute
+  TeachCertificatesCertificateIdRoute: typeof TeachCertificatesCertificateIdRoute
   TeachClassroomLessonIdRoute: typeof TeachClassroomLessonIdRoute
   TeachLearnersLearnerIdRoute: typeof TeachLearnersLearnerIdRoute
+  TeachReportsLearnerIdRoute: typeof TeachReportsLearnerIdRoute
+  TeachCertificatesIndexRoute: typeof TeachCertificatesIndexRoute
 }
 
 const TeachRouteChildren: TeachRouteChildren = {
@@ -2009,8 +2260,11 @@ const TeachRouteChildren: TeachRouteChildren = {
   TeachTimetableRoute: TeachTimetableRoute,
   TeachWhiteboardRoute: TeachWhiteboardRoute,
   TeachIndexRoute: TeachIndexRoute,
+  TeachCertificatesCertificateIdRoute: TeachCertificatesCertificateIdRoute,
   TeachClassroomLessonIdRoute: TeachClassroomLessonIdRoute,
   TeachLearnersLearnerIdRoute: TeachLearnersLearnerIdRoute,
+  TeachReportsLearnerIdRoute: TeachReportsLearnerIdRoute,
+  TeachCertificatesIndexRoute: TeachCertificatesIndexRoute,
 }
 
 const TeachRouteWithChildren = TeachRoute._addFileChildren(TeachRouteChildren)
@@ -2037,6 +2291,8 @@ const rootRouteChildren: RootRouteChildren = {
   AccountDisplayRoute: AccountDisplayRoute,
   AccountSecurityRoute: AccountSecurityRoute,
   AuthMfaRoute: AuthMfaRoute,
+  VerifyCodeRoute: VerifyCodeRoute,
+  VerifyIndexRoute: VerifyIndexRoute,
   ApiCronBillingRoute: ApiCronBillingRoute,
   ApiCronNotificationsRoute: ApiCronNotificationsRoute,
   ApiPaymentsPayfastRoute: ApiPaymentsPayfastRoute,

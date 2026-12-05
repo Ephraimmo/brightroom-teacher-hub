@@ -35,7 +35,12 @@ const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 // --- Period -------------------------------------------------------------------------------------
 
 /** p_from / p_to as South African dates; default the last 90 days. */
-function period(ctx: RpcContext): { from: string; to: string; fromMs: number; toMs: number } {
+export function period(ctx: RpcContext): {
+  from: string;
+  to: string;
+  fromMs: number;
+  toMs: number;
+} {
   const toText = trimmed(ctx.args["p_to"]) || schoolToday();
   const toDay = Date.parse(`${toText}T00:00:00+02:00`);
   const fromText =
@@ -58,14 +63,14 @@ function period(ctx: RpcContext): { from: string; to: string; fromMs: number; to
 // --- Scope --------------------------------------------------------------------------------------
 
 /** Subjects I teach in this class today; null = all subjects (admin). */
-type Subjects = Set<string> | null;
+export type Subjects = Set<string> | null;
 
-async function myMembershipIds(ctx: RpcContext): Promise<Set<string>> {
+export async function myMembershipIds(ctx: RpcContext): Promise<Set<string>> {
   if (!ctx.uid) return new Set();
   return new Set((await activeMemberships(ctx.uid)).map((m) => String(m.id)));
 }
 
-async function taughtSubjects(classId: string, mine: Set<string>): Promise<Set<string>> {
+export async function taughtSubjects(classId: string, mine: Set<string>): Promise<Set<string>> {
   const today = schoolToday();
   const out = new Set<string>();
   for (const ta of await rows(col("teaching_assignments").where("class_id", "==", classId))) {
@@ -91,7 +96,7 @@ const inScope = (subjects: Subjects, code: unknown) =>
 
 // --- Counting -----------------------------------------------------------------------------------
 
-interface LearnerCounts {
+export interface LearnerCounts {
   learner_id: string;
   name: string;
   live_expected: number;
@@ -151,11 +156,13 @@ function liveStatus(mine: Row[], start: number, end: number) {
   return { status, minutes: Math.round(ms / MINUTE) };
 }
 
-async function countClass(
+/** Counts for a class's current learners (or just one of them). */
+export async function countClass(
   cls: Row,
   subjects: Subjects,
   fromMs: number,
   toMs: number,
+  onlyLearner?: string,
 ): Promise<LearnerCounts[]> {
   const classId = String(cls.id);
   const members = await rows(
@@ -164,6 +171,7 @@ async function countClass(
   const byId = new Map<string, LearnerCounts>();
   const userOf = new Map<string, string>();
   for (const m of members) {
+    if (onlyLearner && m["learner_id"] !== onlyLearner) continue;
     const l = await getRow("learners", String(m["learner_id"]));
     if (!l) continue;
     byId.set(String(l.id), {
@@ -298,7 +306,7 @@ async function countClass(
 
 const pct = (n: number, d: number) => (d > 0 ? Math.round((Math.min(n, d) / d) * 100) : null);
 
-function learnerSummary(c: LearnerCounts) {
+export function learnerSummary(c: LearnerCounts) {
   const attendance = pct(c.live_attended, c.live_expected);
   const handIn = pct(c.homework_handed_in, c.homework_expected);
   const testAverage = mean(c.test_results);

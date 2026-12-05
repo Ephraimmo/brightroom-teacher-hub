@@ -233,6 +233,12 @@ import {
 } from "./demo-data";
 import { demoUserId } from "./demo-session";
 import { attentionReasons } from "@/domain/analytics";
+import {
+  normaliseCertificateCode,
+  type CertificateKind,
+  type ReportFigures,
+} from "@/domain/reports";
+import type { Certificate, CertificateCheck, IssueInput, LearnerReport } from "@/lib/reports";
 import type {
   ClassAnalytics,
   ClassLearnerAnalytics,
@@ -10117,18 +10123,28 @@ function demoSeed(text: string): number {
   return (h >>> 0) / 4294967295;
 }
 
-function demoAnalyticsClasses(s: DemoState, institutionId: string, area: "school_admin" | "teacher") {
-  const classes = s.classes.filter((c) => c.institutionId === institutionId && c.status === "active");
+function demoAnalyticsClasses(
+  s: DemoState,
+  institutionId: string,
+  area: "school_admin" | "teacher",
+) {
+  const classes = s.classes.filter(
+    (c) => c.institutionId === institutionId && c.status === "active",
+  );
   if (area === "school_admin") return classes.map((c) => ({ cls: c, subjects: null }));
   const u = me(s);
-  const mine = s.memberships.filter((m) => m.userId === u.id && m.status === "active").map((m) => m.id);
+  const mine = s.memberships
+    .filter((m) => m.userId === u.id && m.status === "active")
+    .map((m) => m.id);
   return classes
     .map((c) => ({
       cls: c,
       subjects: [
         ...new Set(
           s.teaching
-            .filter((a) => a.classId === c.id && mine.includes(a.membershipId) && isCurrentTeaching(a))
+            .filter(
+              (a) => a.classId === c.id && mine.includes(a.membershipId) && isCurrentTeaching(a),
+            )
             .map((a) => a.subjectCode),
         ),
       ].sort() as string[] | null,
@@ -10136,10 +10152,16 @@ function demoAnalyticsClasses(s: DemoState, institutionId: string, area: "school
     .filter((x) => x.subjects!.length > 0);
 }
 
-function demoLearnerAnalytics(s: DemoState, learnerId: string, p: AnalyticsPeriod, subjects: number) {
+function demoLearnerAnalytics(
+  s: DemoState,
+  learnerId: string,
+  p: AnalyticsPeriod,
+  subjects: number,
+  salt = "",
+) {
   const days = Math.max(1, (Date.parse(p.to) - Date.parse(p.from)) / 86_400_000 + 1);
   const weeks = days / 7;
-  const r = (k: string) => demoSeed(`${learnerId}:${k}`);
+  const r = (k: string) => demoSeed(`${learnerId}${salt}:${k}`);
   const share = (total: number, low: number, k: string) =>
     Math.min(total, Math.round(total * (low + (1 - low) * r(k))));
   const liveExpected = Math.round(weeks * Math.min(subjects, 3));
@@ -10151,8 +10173,9 @@ function demoLearnerAnalytics(s: DemoState, learnerId: string, p: AnalyticsPerio
   const marked = share(handedIn, 0.5, "hwmarked");
   const testsExpected = Math.max(0, Math.round(weeks / 3) * Math.min(subjects, 2));
   const written = share(testsExpected, 0.75, "tests");
-  const results = Array.from({ length: share(written, 0.6, "testmarked") }, (_, i) =>
-    Math.round((25 + 65 * r(`t${i}`) * 0.7 + 20 * r("ability")) * 10) / 10,
+  const results = Array.from(
+    { length: share(written, 0.6, "testmarked") },
+    (_, i) => Math.round((25 + 65 * r(`t${i}`) * 0.7 + 20 * r("ability")) * 10) / 10,
   );
   const avg = (v: number[]) =>
     v.length ? Math.round((v.reduce((t, x) => t + x, 0) / v.length) * 10) / 10 : null;
@@ -10160,7 +10183,10 @@ function demoLearnerAnalytics(s: DemoState, learnerId: string, p: AnalyticsPerio
   const trendValue =
     results.length < 2
       ? null
-      : Math.round(((avg(results.slice(results.length - half)) ?? 0) - (avg(results.slice(0, half)) ?? 0)) * 10) / 10;
+      : Math.round(
+          ((avg(results.slice(results.length - half)) ?? 0) - (avg(results.slice(0, half)) ?? 0)) *
+            10,
+        ) / 10;
   const hwMark = marked > 0 ? Math.round((45 + 50 * r("hwmark")) * 10) / 10 : null;
   const l = s.learners.find((x) => x.id === learnerId);
   const row: LearnerAnalytics = {
@@ -10168,7 +10194,13 @@ function demoLearnerAnalytics(s: DemoState, learnerId: string, p: AnalyticsPerio
     name: l ? `${l.preferredName ?? l.firstName} ${l.lastName}` : "",
     live: { expected: liveExpected, attended, onTime, minutes: attended * 40 },
     homework: { expected: hwExpected, handedIn, onTime: hwOnTime, marked, averageMark: hwMark },
-    tests: { expected: testsExpected, written, marked: results.length, average: avg(results), trend: trendValue },
+    tests: {
+      expected: testsExpected,
+      written,
+      marked: results.length,
+      average: avg(results),
+      trend: trendValue,
+    },
     attention: [],
   };
   const pctOf = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : null);
@@ -10193,7 +10225,9 @@ function demoClassAnalytics(
   const sum = (f: (l: LearnerAnalytics) => number) => learners.reduce((t, l) => t + f(l), 0);
   const avg = (v: number[]) =>
     v.length ? Math.round((v.reduce((t, x) => t + x, 0) / v.length) * 10) / 10 : null;
-  const marks = all.flatMap((x) => (x.hwMark === null ? [] : Array(x.row.homework.marked).fill(x.hwMark)));
+  const marks = all.flatMap((x) =>
+    x.hwMark === null ? [] : Array(x.row.homework.marked).fill(x.hwMark),
+  );
   const summary: ClassAnalytics = {
     classId: cls.id,
     name: cls.name,
@@ -10249,7 +10283,9 @@ export const classLearnerAnalytics = async (
 ): Promise<ClassLearnerAnalytics> =>
   read((s) => {
     const cls = s.classes.find((c) => c.id === classId) ?? notFound();
-    const allowed = demoAnalyticsClasses(s, cls.institutionId, area).find((x) => x.cls.id === classId);
+    const allowed = demoAnalyticsClasses(s, cls.institutionId, area).find(
+      (x) => x.cls.id === classId,
+    );
     if (!allowed) notFound();
     const { summary, learners } = demoClassAnalytics(s, cls, allowed!.subjects, p);
     return {
@@ -10259,5 +10295,314 @@ export const classLearnerAnalytics = async (
       learners: learners.sort(
         (a, b) => b.attention.length - a.attention.length || a.name.localeCompare(b.name),
       ),
+    };
+  });
+
+// ---------------------------------------------------------------------------
+// Learner reports and certificates (P10-06). Certificates issued in the demo are
+// kept in their own session store, so the sample data's version is unchanged.
+
+const DEMO_CERTIFICATES_KEY = "learnbridge-demo-certificates";
+
+interface DemoCertificate {
+  id: string;
+  code: string;
+  institutionId: string;
+  learnerId: string;
+  kind: CertificateKind;
+  title: string;
+  note: string | null;
+  learnerName: string;
+  schoolName: string;
+  schoolEmisNumber: string | null;
+  grade: string;
+  className: string;
+  subjectName: string | null;
+  periodFrom: string;
+  periodTo: string;
+  evidence: ReportFigures | null;
+  issuedOn: string;
+  issuedBy: string;
+  issuedByName: string | null;
+  status: "valid" | "revoked";
+  revokedOn: string | null;
+  revokedReason: string | null;
+}
+
+let demoCertificateCache: DemoCertificate[] | null = null;
+
+function demoCertificates(s: DemoState): DemoCertificate[] {
+  if (demoCertificateCache) return demoCertificateCache;
+  try {
+    const raw = storage()?.getItem(DEMO_CERTIFICATES_KEY);
+    if (raw) return (demoCertificateCache = JSON.parse(raw) as DemoCertificate[]);
+  } catch {
+    // Unreadable: start again from the sample.
+  }
+  demoCertificateCache = [];
+  const first = s.classMemberships.find((m) => m.endedOn === null);
+  if (first) {
+    const made = demoMakeCertificate(s, first.learnerId, null, "participation", "", "", null);
+    if (made) {
+      made.code = "LB-DEM0C-ERT1F";
+      made.issuedOn = "2026-11-20";
+      made.issuedByName = "Demo school admin";
+      made.issuedBy = "";
+      demoCertificateCache.push(made);
+    }
+  }
+  return demoCertificateCache;
+}
+
+function saveDemoCertificates() {
+  try {
+    storage()?.setItem(DEMO_CERTIFICATES_KEY, JSON.stringify(demoCertificateCache ?? []));
+  } catch {
+    // Storage full or blocked: lasts until the page reloads.
+  }
+}
+
+const DEMO_CODE_LETTERS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+
+function demoPlace(s: DemoState, learnerId: string) {
+  const m = s.classMemberships.find((x) => x.learnerId === learnerId && x.endedOn === null);
+  const cls = m ? s.classes.find((c) => c.id === m.classId && c.status === "active") : undefined;
+  const school = cls ? s.schools.find((x) => x.id === cls.institutionId) : undefined;
+  const learner = s.learners.find((l) => l.id === learnerId);
+  return cls && school && learner ? { cls, school, learner } : null;
+}
+
+const demoGradeLabel = (code: string) =>
+  DEMO_GRADE_LEVELS.find((g) => g.code === code)?.label ?? code;
+
+function demoDefaultPeriod(from: string, to: string): AnalyticsPeriod {
+  const end = to || new Date().toISOString().slice(0, 10);
+  const start = from || new Date(Date.parse(end) - 90 * 86_400_000).toISOString().slice(0, 10);
+  return { from: start, to: end };
+}
+
+function demoFigures(
+  s: DemoState,
+  learnerId: string,
+  p: AnalyticsPeriod,
+  subjects: number,
+  salt: string,
+) {
+  return demoLearnerAnalytics(s, learnerId, p, subjects, salt).row as ReportFigures;
+}
+
+function demoMakeCertificate(
+  s: DemoState,
+  learnerId: string,
+  subjectCode: string | null,
+  kind: CertificateKind,
+  title: string,
+  note: string,
+  period: AnalyticsPeriod | null,
+): DemoCertificate | null {
+  const place = demoPlace(s, learnerId);
+  if (!place) return null;
+  const p = period ?? demoDefaultPeriod("", "");
+  const grade = demoGradeLabel(place.learner.gradeCode);
+  const subjectName = subjectCode ? demoSubjectName(s, subjectCode) : null;
+  const bytes = Array.from({ length: 10 }, () => Math.floor(Math.random() * 32));
+  const body = bytes.map((b) => DEMO_CODE_LETTERS[b]).join("");
+  const u = s.users.find((x) => x.id === demoUserId());
+  const evidence = demoFigures(
+    s,
+    learnerId,
+    p,
+    subjectCode ? 1 : place.learner.subjects.length,
+    subjectCode ?? "",
+  );
+  return {
+    id: `demo-certificate-${Date.now()}-${body}`,
+    code: `LB-${body.slice(0, 5)}-${body.slice(5)}`,
+    institutionId: place.school.id,
+    learnerId,
+    kind,
+    title:
+      title.trim() ||
+      (subjectName ? `${grade} ${subjectName}` : `${grade} live lessons and homework`),
+    note: note.trim() || null,
+    learnerName: `${place.learner.firstName} ${place.learner.lastName}`,
+    schoolName: place.school.name,
+    schoolEmisNumber: place.school.emisNumber,
+    grade,
+    className: place.cls.name,
+    subjectName,
+    periodFrom: p.from,
+    periodTo: p.to,
+    evidence: {
+      live: evidence.live,
+      homework: evidence.homework,
+      tests: evidence.tests,
+      attention: evidence.attention,
+    },
+    issuedOn: new Date().toISOString().slice(0, 10),
+    issuedBy: u?.id ?? "",
+    issuedByName: u?.displayName ?? null,
+    status: "valid",
+    revokedOn: null,
+    revokedReason: null,
+  };
+}
+
+const demoCertificateOut = (c: DemoCertificate): Certificate => ({
+  id: c.id,
+  code: c.code,
+  kind: c.kind,
+  title: c.title,
+  note: c.note,
+  learnerId: c.learnerId,
+  learnerName: c.learnerName,
+  institutionId: c.institutionId,
+  schoolName: c.schoolName,
+  schoolEmisNumber: c.schoolEmisNumber,
+  grade: c.grade,
+  className: c.className,
+  subjectName: c.subjectName,
+  issuedOn: c.issuedOn,
+  issuedByName: c.issuedByName,
+  status: c.status,
+  revokedOn: c.revokedOn,
+  revokedReason: c.revokedReason,
+  periodFrom: c.periodFrom,
+  periodTo: c.periodTo,
+  evidence: c.evidence,
+});
+
+/** Who may see this learner's report in the demo: themself, a parent, or school staff. */
+function demoCanSeeLearner(s: DemoState, learnerId: string): "family" | "staff" | null {
+  const u = me(s);
+  if (!isActive(u)) return null;
+  if (s.learners.some((l) => l.id === learnerId && l.userId === u.id)) return "family";
+  if (isLinkedParentOf(s, u, learnerId)) return "family";
+  const place = demoPlace(s, learnerId);
+  if (
+    place &&
+    s.memberships.some(
+      (m) => m.userId === u.id && m.status === "active" && m.institutionId === place.school.id,
+    )
+  )
+    return "staff";
+  return isPlatformAdmin(u) ? "staff" : null;
+}
+
+export const learnerReport = async (
+  learnerId: string | null,
+  from: string,
+  to: string,
+): Promise<LearnerReport> =>
+  read((s) => {
+    const id = learnerId ?? myLearnerRow(s)?.id ?? "";
+    const place = demoPlace(s, id);
+    if (!place || !demoCanSeeLearner(s, id)) notFound();
+    const p = demoDefaultPeriod(from, to);
+    const subjects = place!.learner.subjects.map((code) => ({
+      ...demoFigures(s, id, p, 1, code),
+      subjectCode: code,
+      subjectName: demoSubjectName(s, code),
+    }));
+    subjects.sort((a, b) => a.subjectName.localeCompare(b.subjectName));
+    return {
+      from: p.from,
+      to: p.to,
+      generatedAt: new Date().toISOString(),
+      school: {
+        id: place!.school.id,
+        name: place!.school.name,
+        emisNumber: place!.school.emisNumber,
+        province: place!.school.province,
+        address: place!.school.address,
+        contactEmail: place!.school.contactEmail,
+        contactPhone: place!.school.contactPhone,
+      },
+      learner: {
+        id,
+        name: `${place!.learner.firstName} ${place!.learner.lastName}`,
+        learnerNumber: place!.learner.learnerNumber,
+        grade: demoGradeLabel(place!.learner.gradeCode),
+        className: place!.cls.name,
+      },
+      limitedToMySubjects: false,
+      overall: demoFigures(s, id, p, Math.max(place!.learner.subjects.length, 1), ""),
+      subjects,
+    };
+  });
+
+export const issueCertificate = async (input: IssueInput): Promise<{ id: string; code: string }> =>
+  read((s) => {
+    if (demoCanSeeLearner(s, input.learnerId) !== "staff") notAllowed();
+    const made = demoMakeCertificate(
+      s,
+      input.learnerId,
+      input.subjectCode,
+      input.kind,
+      input.title,
+      input.note,
+      demoDefaultPeriod(input.from, input.to),
+    );
+    if (!made) notFound();
+    demoCertificates(s).unshift(made!);
+    saveDemoCertificates();
+    return { id: made!.id, code: made!.code };
+  });
+
+export const revokeCertificate = async (id: string, reason: string): Promise<boolean> =>
+  read((s) => {
+    needReason(reason);
+    const c = demoCertificates(s).find((x) => x.id === id) ?? notFound();
+    if (demoCanSeeLearner(s, c.learnerId) !== "staff") notAllowed();
+    if (c.status === "revoked") return false;
+    c.status = "revoked";
+    c.revokedOn = new Date().toISOString().slice(0, 10);
+    c.revokedReason = reason.trim();
+    saveDemoCertificates();
+    return true;
+  });
+
+export const schoolCertificates = async (institutionId: string): Promise<Certificate[]> =>
+  read((s) =>
+    demoCertificates(s)
+      .filter((c) => c.institutionId === institutionId)
+      .sort((a, b) => b.issuedOn.localeCompare(a.issuedOn))
+      .map(demoCertificateOut),
+  );
+
+export const learnerCertificates = async (learnerId: string | null): Promise<Certificate[]> =>
+  read((s) => {
+    const id = learnerId ?? myLearnerRow(s)?.id ?? "";
+    const who = demoCanSeeLearner(s, id);
+    if (!who) notFound();
+    return demoCertificates(s)
+      .filter((c) => c.learnerId === id && (who === "staff" || c.status === "valid"))
+      .map(demoCertificateOut);
+  });
+
+export const certificateDetail = async (id: string): Promise<Certificate> =>
+  read((s) => {
+    const c = demoCertificates(s).find((x) => x.id === id) ?? notFound();
+    const who = demoCanSeeLearner(s, c.learnerId);
+    if (!who || (who === "family" && c.status !== "valid")) notFound();
+    return demoCertificateOut(c);
+  });
+
+export const verifyCertificate = async (code: string): Promise<CertificateCheck> =>
+  read((s) => {
+    const wanted = normaliseCertificateCode(code);
+    const c = wanted ? demoCertificates(s).find((x) => x.code === wanted) : undefined;
+    if (!c) return { status: "not_found" };
+    return {
+      status: c.status,
+      code: c.code,
+      kind: c.kind,
+      title: c.title,
+      learnerName: c.learnerName,
+      schoolName: c.schoolName,
+      grade: c.grade,
+      subjectName: c.subjectName,
+      issuedOn: c.issuedOn,
+      revokedOn: c.revokedOn,
     };
   });

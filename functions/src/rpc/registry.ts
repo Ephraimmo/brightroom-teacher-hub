@@ -24,6 +24,7 @@ import { MESSAGING_HANDLERS } from "./messaging.js";
 import { NOTIFICATION_HANDLERS } from "./notifications.js";
 import { OFFLINE_PROGRESS_HANDLERS } from "./offline-progress.js";
 import { PAPER_HANDLERS } from "./papers.js";
+import { REPORT_HANDLERS } from "./reports.js";
 import { RESOURCE_HANDLERS } from "./resources.js";
 import { SCHOOL_SETTINGS_HANDLERS } from "./school-settings.js";
 import { STAFF_HANDLERS } from "./staff.js";
@@ -75,6 +76,8 @@ export const HANDLERS: Record<string, RpcHandler> = {
   ...OFFLINE_PROGRESS_HANDLERS,
   // P10-05: academic analytics
   ...ANALYTICS_HANDLERS,
+  // P10-06: learner reports and certificates
+  ...REPORT_HANDLERS,
   // P9-09: parent academic summary (the weekly and daily jobs are in ../summary-functions.ts)
   ...ACADEMIC_SUMMARY_HANDLERS,
 };
