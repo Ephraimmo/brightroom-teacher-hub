@@ -292,11 +292,7 @@ Developed only, not tested. The owner chose to flip **before F5 (live lessons) a
 
 ### Not working until ported
 
-These screens show "isn't switched on yet" (PGRST202):
-
-| Area                                                                        | Stage | Owner      |
-| --------------------------------------------------------------------------- | ----- | ---------- |
-| Question bank, assessments, sittings, attempts, marking, results, integrity | F7    | session 5e |
+Nothing now. F5 and F7 have since been ported, so no screen shows "isn't switched on yet" (PGRST202) because a stage is missing.
 
 ### Owner steps before publishing
 
