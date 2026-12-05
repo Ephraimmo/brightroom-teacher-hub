@@ -60,7 +60,8 @@ export async function verifyLiveKitWebhook(
     };
     if (claims.iss !== apiKey) return false;
     const seconds = Math.floor(now.getTime() / 1000);
-    if (typeof claims.exp === "number" && claims.exp < seconds) return false;
+    // LiveKit always sets an expiry; a token without one could be replayed forever (P10-09).
+    if (typeof claims.exp !== "number" || claims.exp < seconds) return false;
     if (typeof claims.nbf === "number" && claims.nbf > seconds + 60) return false;
     const bodyHash = toBase64(await crypto.subtle.digest("SHA-256", encoder.encode(body)));
     return claims.sha256 === bodyHash;

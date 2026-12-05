@@ -9,7 +9,7 @@
  * it with a server-to-server call, and it's for our merchant id. The database
  * then checks the amount, subscription and learner against our own record.
  */
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 
 import {
   fromAmount,
@@ -21,6 +21,13 @@ import {
 } from "@/domain/payments";
 
 const env = (name: string) => process.env[name]?.trim() || null;
+
+/** Equal text, compared in constant time (P10-09: signatures). */
+function sameText(a: string, b: string): boolean {
+  const x = Buffer.from(a, "utf8");
+  const y = Buffer.from(b, "utf8");
+  return x.length === y.length && timingSafeEqual(x, y);
+}
 
 export const payfastConfigured = () =>
   Boolean(env("PAYFAST_MERCHANT_ID") && env("PAYFAST_MERCHANT_KEY"));
@@ -97,7 +104,7 @@ export const payfast: PaymentProvider = {
     const given = data["signature"];
     if (!given) return null;
     const signed = ordered.filter(([k]) => k !== "signature");
-    if (payfastSignature(signed, env("PAYFAST_PASSPHRASE")) !== given) return null;
+    if (!sameText(payfastSignature(signed, env("PAYFAST_PASSPHRASE")), given)) return null;
     if (data["merchant_id"] !== env("PAYFAST_MERCHANT_ID")) return null;
 
     // Ask PayFast to confirm this notice really came from them.
