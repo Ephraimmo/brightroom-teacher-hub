@@ -26,6 +26,7 @@ import { MEETING_HANDLERS } from "./meetings.js";
 import { MESSAGING_HANDLERS } from "./messaging.js";
 import { NOTIFICATION_HANDLERS } from "./notifications.js";
 import { OFFLINE_PROGRESS_HANDLERS } from "./offline-progress.js";
+import { PAPER_EXTRACTION_HANDLERS } from "./paper-extraction.js";
 import { PAPER_HANDLERS } from "./papers.js";
 import { REPORT_HANDLERS } from "./reports.js";
 import { RESOURCE_HANDLERS } from "./resources.js";
@@ -87,4 +88,6 @@ export const HANDLERS: Record<string, RpcHandler> = {
   ...EXAM_HANDLERS,
   ...EXAM_ATTEMPT_HANDLERS,
   ...EXAM_MARKING_HANDLERS,
+  // P5-06: OCR and question extraction for question papers (Mathpix)
+  ...PAPER_EXTRACTION_HANDLERS,
 };

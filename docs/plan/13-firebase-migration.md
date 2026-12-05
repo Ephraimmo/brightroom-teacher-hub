@@ -411,3 +411,30 @@ How the data is stored:
 `learnerExamResults(learnerId)` in exam-marking.ts is exported for other modules, such as the academic summary.
 
 Owner set-up: deploy the functions (`firebase deploy --only functions`). No new secrets or indexes are needed. All queries filter on single fields, or on equality across fields.
+
+## Done in P5-06 (question paper OCR and extraction)
+
+Developed only, not tested, and not yet run against Mathpix. The owner chose **Mathpix** as the reader (5 Dec 2026).
+
+- **Flow.** On a paper's workspace, _Extract questions_ calls `start_paper_extraction`. That queues a `paper_extractions` document, and the `onPaperExtraction` trigger sends the original to Mathpix through a 30-minute signed link:
+  - **PDF or Word:** `POST v3/pdf`. `pollPaperExtractions` checks every 2 minutes, downloads `lines.json` when Mathpix finishes, then deletes Mathpix's copy (`DELETE v3/pdf/{id}`). A run still reading after an hour is stopped.
+  - **Page pictures:** `POST v3/text`, one picture at a time, with `improve_mathpix: false` so Mathpix keeps nothing. Pictures over 10 MB are skipped and reported as unread pages.
+- **Structure** ([`paper-structure.ts`](../../functions/src/rpc/paper-structure.ts), pure functions):
+  - It recognises `QUESTION 1`, `1.1`, `1.1.1`, `1.`, `(a)` and `(i)` numbering, with marks written `(3)` and question totals written `[10]`.
+  - It flags low confidence (below 0.85), numbering gaps, missing marks, totals that don't add up, diagrams, tables, handwriting and empty parts.
+- **Review** (`paper_extraction`, `save_extraction_item`, `add_extraction_item`, `link_extraction_question` in [`paper-extraction.ts`](../../functions/src/rpc/paper-extraction.ts)):
+  - Staff of the school see the candidates next to the original.
+  - Each candidate is _not checked_ until a teacher marks it _matches the original_, corrects it, or marks it _not a question_.
+  - The reading as first returned is kept, so changes can be compared with it.
+  - Missed questions can be added.
+  - A checked candidate can be copied into the question bank (P8-01) as a long-answer question.
+  - The original files are never changed.
+- **Who and how often.** Starting a run, which costs money, is for the paper's owner, school admins and teachers of its grade and subject. A paper can be read at most 5 times, and two clicks at once start one run.
+- **Collections:** `paper_extractions/{id}` and `paper_extraction_items/{extraction_n}`. Queries use a single field, so no new indexes are needed.
+
+### Set-up needed (owner)
+
+1. Create a Mathpix account and app at console.mathpix.com, then set `firebase functions:secrets:set MATHPIX_APP_ID` and `MATHPIX_APP_KEY`. Until both are set, runs fail and the page says the reader isn't set up.
+2. Deploy the functions: `onPaperExtraction`, `pollPaperExtractions` and the new `rpc` handlers.
+3. Optionally set a monthly page limit in the Mathpix console, to cap cost.
+4. **POPIA:** papers are sent to Mathpix, which is outside South Africa. Question papers rarely hold personal information, but pictures of marked scripts would, so they shouldn't be imported as papers.

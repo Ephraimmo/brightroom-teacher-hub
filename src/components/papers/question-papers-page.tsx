@@ -40,6 +40,7 @@ import {
 import { listResourceTargets } from "@/lib/resources";
 
 import { AnnotationOverlay, type PageActions } from "./annotation-layer";
+import { PaperExtractionPanel } from "./paper-extraction-panel";
 
 type Area = "teacher" | "school_admin";
 
@@ -346,95 +347,103 @@ function Workspace({
         ) : null}
       </section>
 
-      <section className="workspace-panel paper-workspace" aria-label="Original paper">
-        {p.files.length > 1 ? (
-          <ul className="paper-pages" aria-label="Pages">
-            {p.files.map((f, i) => (
-              <li key={f.path}>
+      <div className="paper-review">
+        <section className="workspace-panel paper-workspace" aria-label="Original paper">
+          {p.files.length > 1 ? (
+            <ul className="paper-pages" aria-label="Pages">
+              {p.files.map((f, i) => (
+                <li key={f.path}>
+                  <Button
+                    size="sm"
+                    variant={i === index ? "secondary" : "ghost"}
+                    aria-current={i === index ? "page" : undefined}
+                    onClick={() => setFileIndex(i)}
+                  >
+                    Page {i + 1}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {file ? (
+            <>
+              <p className="resource-meta">
+                Original file: {file.name} ({formatBytes(file.size)})
+              </p>
+              <div className="resource-actions">
                 <Button
                   size="sm"
-                  variant={i === index ? "secondary" : "ghost"}
-                  aria-current={i === index ? "page" : undefined}
-                  onClick={() => setFileIndex(i)}
+                  variant={annotating ? "secondary" : "outline"}
+                  aria-pressed={annotating}
+                  onClick={() => setAnnotating((v) => !v)}
                 >
-                  Page {i + 1}
+                  <PencilLine aria-hidden="true" />
+                  {annotating ? "Stop annotating" : "Annotate"}
                 </Button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {file ? (
-          <>
-            <p className="resource-meta">
-              Original file: {file.name} ({formatBytes(file.size)})
-            </p>
-            <div className="resource-actions">
-              <Button
-                size="sm"
-                variant={annotating ? "secondary" : "outline"}
-                aria-pressed={annotating}
-                onClick={() => setAnnotating((v) => !v)}
-              >
-                <PencilLine aria-hidden="true" />
-                {annotating ? "Stop annotating" : "Annotate"}
-              </Button>
-              {annotating ? (
-                <>
-                  <label className="resource-archived-toggle">
-                    <input
-                      type="checkbox"
-                      checked={actions?.shared ?? false}
-                      disabled={!actions}
-                      onChange={(e) => actions?.setShared(e.currentTarget.checked)}
-                    />
-                    Share this page's notes with staff
-                  </label>
-                  <label className="resource-archived-toggle">
-                    <input
-                      type="checkbox"
-                      checked={showOthers}
-                      onChange={(e) => setShowOthers(e.currentTarget.checked)}
-                    />
-                    Show colleagues' shared notes
-                  </label>
-                </>
-              ) : null}
-            </div>
-            {annotating ? (
-              <DrawingToolbar
-                settings={settings}
-                onChange={setSettings}
-                canUndo={actions?.canUndo ?? false}
-                canRedo={actions?.canRedo ?? false}
-                onUndo={() => actions?.undo()}
-                onRedo={() => actions?.redo()}
-                onClear={() => actions?.clear()}
-              />
-            ) : null}
-            <DocumentPane
-              key={file.path}
-              file={file}
-              title={p.files.length > 1 ? `${p.title}, page ${index + 1}` : p.title}
-              overlay={
-                annotating
-                  ? ({ page, height }) => (
-                      <AnnotationOverlay
-                        key={`${file.path}-${page}`}
-                        pageRef={{ paperId: p.id, filePosition: index + 1, page }}
-                        height={height}
-                        settings={settings}
-                        showOthers={showOthers}
-                        onActions={setActions}
+                {annotating ? (
+                  <>
+                    <label className="resource-archived-toggle">
+                      <input
+                        type="checkbox"
+                        checked={actions?.shared ?? false}
+                        disabled={!actions}
+                        onChange={(e) => actions?.setShared(e.currentTarget.checked)}
                       />
-                    )
-                  : undefined
-              }
-            />
-          </>
-        ) : (
-          <p className="people-note">This paper has no files.</p>
-        )}
-      </section>
+                      Share this page's notes with staff
+                    </label>
+                    <label className="resource-archived-toggle">
+                      <input
+                        type="checkbox"
+                        checked={showOthers}
+                        onChange={(e) => setShowOthers(e.currentTarget.checked)}
+                      />
+                      Show colleagues' shared notes
+                    </label>
+                  </>
+                ) : null}
+              </div>
+              {annotating ? (
+                <DrawingToolbar
+                  settings={settings}
+                  onChange={setSettings}
+                  canUndo={actions?.canUndo ?? false}
+                  canRedo={actions?.canRedo ?? false}
+                  onUndo={() => actions?.undo()}
+                  onRedo={() => actions?.redo()}
+                  onClear={() => actions?.clear()}
+                />
+              ) : null}
+              <DocumentPane
+                key={file.path}
+                file={file}
+                title={p.files.length > 1 ? `${p.title}, page ${index + 1}` : p.title}
+                overlay={
+                  annotating
+                    ? ({ page, height }) => (
+                        <AnnotationOverlay
+                          key={`${file.path}-${page}`}
+                          pageRef={{ paperId: p.id, filePosition: index + 1, page }}
+                          height={height}
+                          settings={settings}
+                          showOthers={showOthers}
+                          onActions={setActions}
+                        />
+                      )
+                    : undefined
+                }
+              />
+            </>
+          ) : (
+            <p className="people-note">This paper has no files.</p>
+          )}
+        </section>
+        <PaperExtractionPanel
+          institutionId={institutionId}
+          paper={p}
+          area={area === "school_admin" ? "school" : "teacher"}
+          onShowPage={p.files.length > 1 ? (page) => setFileIndex(page - 1) : undefined}
+        />
+      </div>
     </>
   );
 }

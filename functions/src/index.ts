@@ -57,3 +57,6 @@ export { academicAlerts, weeklySummaries } from "./summary-functions.js";
 
 // F7: records time-up hand-ins for exam attempts nobody handed in.
 export { closeOverdueExams } from "./exam-functions.js";
+
+// P5-06: question paper OCR (Mathpix): start a run, collect finished documents.
+export { onPaperExtraction, pollPaperExtractions } from "./extraction-functions.js";

@@ -3507,6 +3507,92 @@ form.workspace-panel.resource-search {
   height: 80dvh;
 }
 
+/* P5-06: extracted questions beside the original paper. */
+.paper-review {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 1200px) {
+  .paper-review {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+
+  .paper-review .extraction-panel {
+    position: sticky;
+    top: 16px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+  }
+}
+
+.extraction-panel {
+  display: grid;
+  gap: 10px;
+}
+
+.extraction-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.extraction-item {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.extraction-item[data-review="rejected"] {
+  opacity: 0.7;
+}
+
+.extraction-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.extraction-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+.extraction-flags {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.extraction-flag {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.extraction-flag svg {
+  flex: none;
+  color: var(--warning);
+}
+
+.extraction-edit {
+  display: grid;
+  gap: 10px;
+}
+
 .document-pane {
   display: flex;
   flex: 1 1 auto;

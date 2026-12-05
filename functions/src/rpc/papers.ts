@@ -201,7 +201,7 @@ const updateQuestionPaper: RpcHandler = async (ctx) => {
   return null;
 };
 
-async function paperFiles(paperId: string) {
+export async function paperFiles(paperId: string) {
   const list = (await rows(col("question_paper_files").where("paper_id", "==", paperId))).sort(
     (a, b) => Number(a["position"]) - Number(b["position"]),
   );
@@ -275,7 +275,7 @@ const schoolQuestionPapers: RpcHandler = async (ctx) => {
 
 // --- P5-07: annotations --------------------------------------------------------------------------------
 
-async function staffPaper(ctx: Parameters<RpcHandler>[0], paperId: string | null) {
+export async function staffPaper(ctx: Parameters<RpcHandler>[0], paperId: string | null) {
   const p = paperId ? await getRow("question_papers", paperId) : null;
   if (!p || !(await isInstitutionMember(ctx, String(p["institution_id"])))) {
     fail("LBR03", "Paper not found");
