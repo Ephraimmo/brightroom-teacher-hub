@@ -57,6 +57,7 @@ import { Route as LearnResourcesRouteImport } from './routes/learn.resources'
 import { Route as LearnResultsRouteImport } from './routes/learn.results'
 import { Route as LearnTimetableRouteImport } from './routes/learn.timetable'
 import { Route as SchoolIndexRouteImport } from './routes/school.index'
+import { Route as SchoolAnalyticsRouteImport } from './routes/school.analytics'
 import { Route as SchoolAssessmentsRouteImport } from './routes/school.assessments'
 import { Route as SchoolLibraryRouteImport } from './routes/school.library'
 import { Route as SchoolNoticesRouteImport } from './routes/school.notices'
@@ -71,6 +72,7 @@ import { Route as SchoolStaffRouteImport } from './routes/school.staff'
 import { Route as SchoolSubjectsRouteImport } from './routes/school.subjects'
 import { Route as SchoolTimetableRouteImport } from './routes/school.timetable'
 import { Route as TeachIndexRouteImport } from './routes/teach.index'
+import { Route as TeachAnalyticsRouteImport } from './routes/teach.analytics'
 import { Route as TeachAssessmentsRouteImport } from './routes/teach.assessments'
 import { Route as TeachClassesRouteImport } from './routes/teach.classes'
 import { Route as TeachHomeworkRouteImport } from './routes/teach.homework'
@@ -342,6 +344,11 @@ const SchoolIndexRoute = SchoolIndexRouteImport.update({
   path: '/',
   getParentRoute: () => SchoolRoute,
 } as any)
+const SchoolAnalyticsRoute = SchoolAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => SchoolRoute,
+} as any)
 const SchoolAssessmentsRoute = SchoolAssessmentsRouteImport.update({
   id: '/assessments',
   path: '/assessments',
@@ -410,6 +417,11 @@ const SchoolTimetableRoute = SchoolTimetableRouteImport.update({
 const TeachIndexRoute = TeachIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachAnalyticsRoute = TeachAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
   getParentRoute: () => TeachRoute,
 } as any)
 const TeachAssessmentsRoute = TeachAssessmentsRouteImport.update({
@@ -608,6 +620,7 @@ export interface FileRoutesByFullPath {
   '/learn/resources': typeof LearnResourcesRoute
   '/learn/results': typeof LearnResultsRoute
   '/learn/timetable': typeof LearnTimetableRoute
+  '/school/analytics': typeof SchoolAnalyticsRoute
   '/school/assessments': typeof SchoolAssessmentsRoute
   '/school/library': typeof SchoolLibraryRoute
   '/school/notices': typeof SchoolNoticesRoute
@@ -621,6 +634,7 @@ export interface FileRoutesByFullPath {
   '/school/staff': typeof SchoolStaffRoute
   '/school/subjects': typeof SchoolSubjectsRoute
   '/school/timetable': typeof SchoolTimetableRoute
+  '/teach/analytics': typeof TeachAnalyticsRoute
   '/teach/assessments': typeof TeachAssessmentsRoute
   '/teach/classes': typeof TeachClassesRoute
   '/teach/homework': typeof TeachHomeworkRoute
@@ -697,6 +711,7 @@ export interface FileRoutesByTo {
   '/learn/resources': typeof LearnResourcesRoute
   '/learn/results': typeof LearnResultsRoute
   '/learn/timetable': typeof LearnTimetableRoute
+  '/school/analytics': typeof SchoolAnalyticsRoute
   '/school/assessments': typeof SchoolAssessmentsRoute
   '/school/library': typeof SchoolLibraryRoute
   '/school/notices': typeof SchoolNoticesRoute
@@ -710,6 +725,7 @@ export interface FileRoutesByTo {
   '/school/staff': typeof SchoolStaffRoute
   '/school/subjects': typeof SchoolSubjectsRoute
   '/school/timetable': typeof SchoolTimetableRoute
+  '/teach/analytics': typeof TeachAnalyticsRoute
   '/teach/assessments': typeof TeachAssessmentsRoute
   '/teach/classes': typeof TeachClassesRoute
   '/teach/homework': typeof TeachHomeworkRoute
@@ -792,6 +808,7 @@ export interface FileRoutesById {
   '/learn/resources': typeof LearnResourcesRoute
   '/learn/results': typeof LearnResultsRoute
   '/learn/timetable': typeof LearnTimetableRoute
+  '/school/analytics': typeof SchoolAnalyticsRoute
   '/school/assessments': typeof SchoolAssessmentsRoute
   '/school/library': typeof SchoolLibraryRoute
   '/school/notices': typeof SchoolNoticesRoute
@@ -805,6 +822,7 @@ export interface FileRoutesById {
   '/school/staff': typeof SchoolStaffRoute
   '/school/subjects': typeof SchoolSubjectsRoute
   '/school/timetable': typeof SchoolTimetableRoute
+  '/teach/analytics': typeof TeachAnalyticsRoute
   '/teach/assessments': typeof TeachAssessmentsRoute
   '/teach/classes': typeof TeachClassesRoute
   '/teach/homework': typeof TeachHomeworkRoute
@@ -888,6 +906,7 @@ export interface FileRouteTypes {
     | '/learn/resources'
     | '/learn/results'
     | '/learn/timetable'
+    | '/school/analytics'
     | '/school/assessments'
     | '/school/library'
     | '/school/notices'
@@ -901,6 +920,7 @@ export interface FileRouteTypes {
     | '/school/staff'
     | '/school/subjects'
     | '/school/timetable'
+    | '/teach/analytics'
     | '/teach/assessments'
     | '/teach/classes'
     | '/teach/homework'
@@ -977,6 +997,7 @@ export interface FileRouteTypes {
     | '/learn/resources'
     | '/learn/results'
     | '/learn/timetable'
+    | '/school/analytics'
     | '/school/assessments'
     | '/school/library'
     | '/school/notices'
@@ -990,6 +1011,7 @@ export interface FileRouteTypes {
     | '/school/staff'
     | '/school/subjects'
     | '/school/timetable'
+    | '/teach/analytics'
     | '/teach/assessments'
     | '/teach/classes'
     | '/teach/homework'
@@ -1071,6 +1093,7 @@ export interface FileRouteTypes {
     | '/learn/resources'
     | '/learn/results'
     | '/learn/timetable'
+    | '/school/analytics'
     | '/school/assessments'
     | '/school/library'
     | '/school/notices'
@@ -1084,6 +1107,7 @@ export interface FileRouteTypes {
     | '/school/staff'
     | '/school/subjects'
     | '/school/timetable'
+    | '/teach/analytics'
     | '/teach/assessments'
     | '/teach/classes'
     | '/teach/homework'
@@ -1488,6 +1512,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SchoolIndexRouteImport
       parentRoute: typeof SchoolRoute
     }
+    '/school/analytics': {
+      id: '/school/analytics'
+      path: '/analytics'
+      fullPath: '/school/analytics'
+      preLoaderRoute: typeof SchoolAnalyticsRouteImport
+      parentRoute: typeof SchoolRoute
+    }
     '/school/assessments': {
       id: '/school/assessments'
       path: '/assessments'
@@ -1584,6 +1615,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/teach/'
       preLoaderRoute: typeof TeachIndexRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/analytics': {
+      id: '/teach/analytics'
+      path: '/analytics'
+      fullPath: '/teach/analytics'
+      preLoaderRoute: typeof TeachAnalyticsRouteImport
       parentRoute: typeof TeachRoute
     }
     '/teach/assessments': {
@@ -1885,6 +1923,7 @@ const LearnRouteChildren: LearnRouteChildren = {
 const LearnRouteWithChildren = LearnRoute._addFileChildren(LearnRouteChildren)
 
 interface SchoolRouteChildren {
+  SchoolAnalyticsRoute: typeof SchoolAnalyticsRoute
   SchoolAssessmentsRoute: typeof SchoolAssessmentsRoute
   SchoolLibraryRoute: typeof SchoolLibraryRoute
   SchoolNoticesRoute: typeof SchoolNoticesRoute
@@ -1908,6 +1947,7 @@ interface SchoolRouteChildren {
 }
 
 const SchoolRouteChildren: SchoolRouteChildren = {
+  SchoolAnalyticsRoute: SchoolAnalyticsRoute,
   SchoolAssessmentsRoute: SchoolAssessmentsRoute,
   SchoolLibraryRoute: SchoolLibraryRoute,
   SchoolNoticesRoute: SchoolNoticesRoute,
@@ -1934,6 +1974,7 @@ const SchoolRouteWithChildren =
   SchoolRoute._addFileChildren(SchoolRouteChildren)
 
 interface TeachRouteChildren {
+  TeachAnalyticsRoute: typeof TeachAnalyticsRoute
   TeachAssessmentsRoute: typeof TeachAssessmentsRoute
   TeachClassesRoute: typeof TeachClassesRoute
   TeachHomeworkRoute: typeof TeachHomeworkRoute
@@ -1953,6 +1994,7 @@ interface TeachRouteChildren {
 }
 
 const TeachRouteChildren: TeachRouteChildren = {
+  TeachAnalyticsRoute: TeachAnalyticsRoute,
   TeachAssessmentsRoute: TeachAssessmentsRoute,
   TeachClassesRoute: TeachClassesRoute,
   TeachHomeworkRoute: TeachHomeworkRoute,

@@ -351,3 +351,23 @@ Developed only, not tested. There was no SQL version; this is new, in [`function
 - **Attendance** is only known for children with their own login, since it comes from live-lesson presence. Class registers aren't recorded yet.
 - `presenceStatus()` was moved out of `live_lesson_attendance` in `live-room.ts` so both use one rule.
 - **Owner step:** none beyond deploying the functions; the two jobs use Cloud Scheduler (Blaze plan).
+
+## Done in P10-05 (academic analytics)
+
+Developed only, not tested. Built straight on Firestore (no SQL version) in [`functions/src/rpc/analytics.ts`](../../functions/src/rpc/analytics.ts). The definitions are in [`src/domain/analytics.ts`](../../src/domain/analytics.ts), and the page shows them under "How these figures are worked out".
+
+- `school_analytics(p_institution_id, p_from, p_to)` returns each class the caller may see, with live attendance, homework handed in and marks, tests written, test average, progress, and how many learners need attention.
+- `class_learner_analytics(p_class_id, p_from, p_to)` returns the same figures for one class, learner by learner. The page can download them as CSV.
+- **Who sees what:**
+  - School admins and platform admins see every active class at the school, all subjects.
+  - Teachers see only the classes they teach now, and only their subjects there.
+  - Anyone else gets `LBR03`.
+- **Period:** South African dates. The default is the last 90 days; at most 366 days. A bad period gives `LBRY1`.
+- Every figure comes back as counts (for example 42 of 48), so it can be checked against the records it was counted from.
+- **Data sources:**
+  - Live attendance uses `live_presence`, with the same merge rule as the lesson's own attendance list.
+  - Homework uses `assignments`, `assignment_targets`, `submissions` and released `submission_marks`.
+  - Tests use `assessment_sittings`, `sitting_adjustments`, `assessment_attempts` and `attempt_question_marks`. Until F7 ports exams, these collections are empty and the test figures show a dash.
+- It reads the records on each request. If large schools find it slow, keep summary documents up to date on each write, or export to BigQuery (see "Reporting" above).
+- No new index: it uses the existing `live_lessons` index on class_id + starts_at; every other query is single-field or equality-only.
+- **Screens:** `/school/analytics` and `/teach/analytics` ("Analytics" in the menu). Demo mode shows sample figures worked out from each learner's id.

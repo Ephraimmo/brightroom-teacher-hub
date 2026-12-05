@@ -5432,3 +5432,80 @@ html[data-contrast="high"] textarea {
   border-radius: 0.5rem;
   background: #000;
 }
+
+/* Academic analytics (P10-05) */
+.analytics {
+  display: grid;
+  gap: 1.25rem;
+}
+.analytics-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+.analytics-period label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.analytics-period .form-error {
+  flex-basis: 100%;
+}
+.analytics-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+.analytics-tiles > div {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.875rem 1rem;
+  background: var(--card);
+}
+.analytics-tiles dt {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+.analytics-tiles dd {
+  margin: 0.25rem 0 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.analytics-figure {
+  white-space: nowrap;
+}
+.analytics-class {
+  display: grid;
+  gap: 0.75rem;
+}
+.analytics-actions {
+  display: inline-flex;
+  gap: 0.5rem;
+}
+.analytics-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.analytics-definitions summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.analytics-definitions dl {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0.75rem 0 0;
+}
+.analytics-definitions dt {
+  font-weight: 600;
+}
+.analytics-definitions dd {
+  margin: 0;
+  color: var(--muted-foreground);
+}

@@ -148,6 +148,13 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
       icon: "homework",
       phone: false,
     },
+    {
+      id: "analytics",
+      label: "Analytics",
+      to: "/teach/analytics",
+      icon: "overview",
+      phone: false,
+    },
   ],
   // The other areas get their pages in P4-01 (admin), P4-02 (school),
   // P4-04 (learner) and P4-05 (parent).
@@ -218,6 +225,13 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
       label: "Tests & exams",
       to: "/school/assessments",
       icon: "homework",
+      phone: false,
+    },
+    {
+      id: "analytics",
+      label: "Analytics",
+      to: "/school/analytics",
+      icon: "overview",
       phone: false,
     },
   ],

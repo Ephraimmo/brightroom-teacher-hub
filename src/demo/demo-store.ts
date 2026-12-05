@@ -223,6 +223,7 @@ import {
   createDemoSeed,
   DEMO_GRADE_LEVELS,
   DEMO_SUBJECTS,
+  type DemoClass,
   type DemoLearner,
   type DemoAuditEntry,
   type DemoGuardian,
@@ -231,6 +232,14 @@ import {
   type DemoUser,
 } from "./demo-data";
 import { demoUserId } from "./demo-session";
+import { attentionReasons } from "@/domain/analytics";
+import type {
+  ClassAnalytics,
+  ClassLearnerAnalytics,
+  LearnerAnalytics,
+  Period as AnalyticsPeriod,
+  SchoolAnalytics as SchoolAnalyticsResult,
+} from "@/lib/analytics";
 
 const DATA_KEY = "learnbridge.demo.data";
 const AUDIT_PAGE_SIZE = 50;
@@ -10026,7 +10035,9 @@ export const getRecordingState = async (lessonId: string): Promise<RecordingStat
     const host = hostsLesson(s, u.id, lesson);
     const inRoom = participantOf(s, lessonId, u.id)?.status === "admitted";
     if (!isActive(u) || (!host && !inRoom)) fail("LBRJ2", "You're not in this lesson");
-    const active = s.liveRecordings.find((r) => r.lessonId === lessonId && r.status === "recording");
+    const active = s.liveRecordings.find(
+      (r) => r.lessonId === lessonId && r.status === "recording",
+    );
     return {
       allowed: recordingAllowed(s, lesson),
       active: Boolean(active),
@@ -10085,9 +10096,168 @@ export const listLessonRecordings = async (lessonId: string): Promise<LessonReco
         startedAt: r.startedAt,
         durationSeconds: Math.max(
           1,
-          Math.round((new Date(r.endedAt ?? r.startedAt).getTime() - new Date(r.startedAt).getTime()) / 1000),
+          Math.round(
+            (new Date(r.endedAt ?? r.startedAt).getTime() - new Date(r.startedAt).getTime()) / 1000,
+          ),
         ),
-        retentionUntil: new Date(new Date(r.endedAt ?? r.startedAt).getTime() + 90 * 86_400_000).toISOString(),
+        retentionUntil: new Date(
+          new Date(r.endedAt ?? r.startedAt).getTime() + 90 * 86_400_000,
+        ).toISOString(),
         mine: r.startedBy === u.id,
       }));
+  });
+
+// ---------------------------------------------------------------------------
+// Academic analytics (P10-05). Sample figures from a fixed formula per learner,
+// so the dashboard looks the same on every visit; nothing is stored.
+
+function demoSeed(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return (h >>> 0) / 4294967295;
+}
+
+function demoAnalyticsClasses(s: DemoState, institutionId: string, area: "school_admin" | "teacher") {
+  const classes = s.classes.filter((c) => c.institutionId === institutionId && c.status === "active");
+  if (area === "school_admin") return classes.map((c) => ({ cls: c, subjects: null }));
+  const u = me(s);
+  const mine = s.memberships.filter((m) => m.userId === u.id && m.status === "active").map((m) => m.id);
+  return classes
+    .map((c) => ({
+      cls: c,
+      subjects: [
+        ...new Set(
+          s.teaching
+            .filter((a) => a.classId === c.id && mine.includes(a.membershipId) && isCurrentTeaching(a))
+            .map((a) => a.subjectCode),
+        ),
+      ].sort() as string[] | null,
+    }))
+    .filter((x) => x.subjects!.length > 0);
+}
+
+function demoLearnerAnalytics(s: DemoState, learnerId: string, p: AnalyticsPeriod, subjects: number) {
+  const days = Math.max(1, (Date.parse(p.to) - Date.parse(p.from)) / 86_400_000 + 1);
+  const weeks = days / 7;
+  const r = (k: string) => demoSeed(`${learnerId}:${k}`);
+  const share = (total: number, low: number, k: string) =>
+    Math.min(total, Math.round(total * (low + (1 - low) * r(k))));
+  const liveExpected = Math.round(weeks * Math.min(subjects, 3));
+  const attended = share(liveExpected, 0.55, "live");
+  const onTime = share(attended, 0.6, "punctual");
+  const hwExpected = Math.round(weeks * 0.8 * Math.min(subjects, 3));
+  const handedIn = share(hwExpected, 0.5, "hw");
+  const hwOnTime = share(handedIn, 0.65, "ontime");
+  const marked = share(handedIn, 0.5, "hwmarked");
+  const testsExpected = Math.max(0, Math.round(weeks / 3) * Math.min(subjects, 2));
+  const written = share(testsExpected, 0.75, "tests");
+  const results = Array.from({ length: share(written, 0.6, "testmarked") }, (_, i) =>
+    Math.round((25 + 65 * r(`t${i}`) * 0.7 + 20 * r("ability")) * 10) / 10,
+  );
+  const avg = (v: number[]) =>
+    v.length ? Math.round((v.reduce((t, x) => t + x, 0) / v.length) * 10) / 10 : null;
+  const half = Math.floor(results.length / 2);
+  const trendValue =
+    results.length < 2
+      ? null
+      : Math.round(((avg(results.slice(results.length - half)) ?? 0) - (avg(results.slice(0, half)) ?? 0)) * 10) / 10;
+  const hwMark = marked > 0 ? Math.round((45 + 50 * r("hwmark")) * 10) / 10 : null;
+  const l = s.learners.find((x) => x.id === learnerId);
+  const row: LearnerAnalytics = {
+    learnerId,
+    name: l ? `${l.preferredName ?? l.firstName} ${l.lastName}` : "",
+    live: { expected: liveExpected, attended, onTime, minutes: attended * 40 },
+    homework: { expected: hwExpected, handedIn, onTime: hwOnTime, marked, averageMark: hwMark },
+    tests: { expected: testsExpected, written, marked: results.length, average: avg(results), trend: trendValue },
+    attention: [],
+  };
+  const pctOf = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : null);
+  row.attention = attentionReasons({
+    attendance: pctOf(attended, liveExpected),
+    handIn: pctOf(handedIn, hwExpected),
+    testAverage: row.tests.average,
+  });
+  return { row, results, hwMark };
+}
+
+function demoClassAnalytics(
+  s: DemoState,
+  cls: DemoClass,
+  subjects: string[] | null,
+  p: AnalyticsPeriod,
+) {
+  const subjectCount = subjects?.length ?? 4;
+  const members = s.classMemberships.filter((m) => m.classId === cls.id && m.endedOn === null);
+  const all = members.map((m) => demoLearnerAnalytics(s, m.learnerId, p, subjectCount));
+  const learners = all.map((x) => x.row);
+  const sum = (f: (l: LearnerAnalytics) => number) => learners.reduce((t, l) => t + f(l), 0);
+  const avg = (v: number[]) =>
+    v.length ? Math.round((v.reduce((t, x) => t + x, 0) / v.length) * 10) / 10 : null;
+  const marks = all.flatMap((x) => (x.hwMark === null ? [] : Array(x.row.homework.marked).fill(x.hwMark)));
+  const summary: ClassAnalytics = {
+    classId: cls.id,
+    name: cls.name,
+    gradeCode: cls.gradeCode,
+    subjects,
+    learners: learners.length,
+    live: {
+      expected: sum((l) => l.live.expected),
+      attended: sum((l) => l.live.attended),
+      onTime: sum((l) => l.live.onTime),
+    },
+    homework: {
+      expected: sum((l) => l.homework.expected),
+      handedIn: sum((l) => l.homework.handedIn),
+      onTime: sum((l) => l.homework.onTime),
+      marked: marks.length,
+      averageMark: avg(marks),
+    },
+    tests: {
+      expected: sum((l) => l.tests.expected),
+      written: sum((l) => l.tests.written),
+      marked: sum((l) => l.tests.marked),
+      average: avg(all.flatMap((x) => x.results)),
+      trend: avg(learners.map((l) => l.tests.trend).filter((t): t is number => t !== null)),
+    },
+    attention: learners.filter((l) => l.attention.length > 0).length,
+  };
+  return { summary, learners };
+}
+
+export const schoolAnalytics = async (
+  institutionId: string,
+  p: AnalyticsPeriod,
+  area: "school_admin" | "teacher",
+): Promise<SchoolAnalyticsResult> =>
+  read((s) => ({
+    from: p.from,
+    to: p.to,
+    scope: area === "school_admin" ? "school" : "teaching",
+    classes: demoAnalyticsClasses(s, institutionId, area)
+      .map((x) => demoClassAnalytics(s, x.cls, x.subjects, p).summary)
+      .sort(
+        (a, b) =>
+          a.gradeCode.localeCompare(b.gradeCode, undefined, { numeric: true }) ||
+          a.name.localeCompare(b.name),
+      ),
+  }));
+
+export const classLearnerAnalytics = async (
+  classId: string,
+  p: AnalyticsPeriod,
+  area: "school_admin" | "teacher",
+): Promise<ClassLearnerAnalytics> =>
+  read((s) => {
+    const cls = s.classes.find((c) => c.id === classId) ?? notFound();
+    const allowed = demoAnalyticsClasses(s, cls.institutionId, area).find((x) => x.cls.id === classId);
+    if (!allowed) notFound();
+    const { summary, learners } = demoClassAnalytics(s, cls, allowed!.subjects, p);
+    return {
+      from: p.from,
+      to: p.to,
+      class: summary,
+      learners: learners.sort(
+        (a, b) => b.attention.length - a.attention.length || a.name.localeCompare(b.name),
+      ),
+    };
   });

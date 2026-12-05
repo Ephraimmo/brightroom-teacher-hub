@@ -6,6 +6,7 @@
  */
 import { ACADEMIC_SUMMARY_HANDLERS } from "./academic-summary.js";
 import { ACCOUNT_HANDLERS } from "./accounts.js";
+import { ANALYTICS_HANDLERS } from "./analytics.js";
 import { ASSIGNMENT_HANDLERS } from "./assignments.js";
 import { requireUser } from "./auth.js";
 import { BILLING_HANDLERS } from "./billing.js";
@@ -72,6 +73,8 @@ export const HANDLERS: Record<string, RpcHandler> = {
   ...LIVE_ROOM_HANDLERS,
   // P10-07: offline resource progress
   ...OFFLINE_PROGRESS_HANDLERS,
+  // P10-05: academic analytics
+  ...ANALYTICS_HANDLERS,
   // P9-09: parent academic summary (the weekly and daily jobs are in ../summary-functions.ts)
   ...ACADEMIC_SUMMARY_HANDLERS,
 };
