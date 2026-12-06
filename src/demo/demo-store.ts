@@ -10606,3 +10606,115 @@ export const verifyCertificate = async (code: string): Promise<CertificateCheck>
       revokedOn: c.revokedOn,
     };
   });
+
+// ---------------------------------------------------------------------------
+// Parent academic summary (P9-09): the same shape as child_academic_summary,
+// built from the demo's homework, released marks, test results and live-lesson
+// attendance for the last `days` days. The learner or a linked parent only.
+
+export const childWeekSummary = async (learnerId: string, days = 7): Promise<unknown> => {
+  const to = Date.now();
+  const from = to - days * 86_400_000;
+  const within = (iso: string | null | undefined) => {
+    const t = iso ? Date.parse(iso) : NaN;
+    return !Number.isNaN(t) && t >= from && t < to;
+  };
+  // These check that the caller is the learner or a linked parent.
+  const [homework, marks, exams] = await Promise.all([
+    learnerHomework(learnerId),
+    learnerResults(learnerId),
+    learnerExamResults(learnerId),
+  ]);
+
+  const items = homework
+    .filter((h) => within(h.dueAt))
+    .map((h) => ({
+      assignment_id: h.assignmentId,
+      title: h.title,
+      subject_name: h.subjectName,
+      due_at: h.dueAt,
+      state: h.state,
+    }));
+  const count = (states: string[]) => items.filter((i) => states.includes(i.state)).length;
+
+  const results = [
+    ...marks
+      .filter((m) => within(m.releasedAt) && m.score !== null && (m.maxMarks ?? 0) > 0)
+      .map((m) => ({
+        kind: "homework",
+        id: `${m.assignmentId}_${m.version}`,
+        title: m.title,
+        subject_name: m.subjectName,
+        score: m.score!,
+        max_marks: m.maxMarks!,
+        percent: Math.round((m.score! / m.maxMarks!) * 100),
+        released_at: m.releasedAt,
+      })),
+    ...exams.results
+      .filter((r) => r.visible && within(r.releasedAt) && r.score !== null && r.totalMarks > 0)
+      .map((r) => ({
+        kind: "test",
+        id: r.attemptId,
+        title: r.title,
+        subject_name: r.subjectName,
+        score: r.score!,
+        max_marks: r.totalMarks,
+        percent: r.percent ?? Math.round((r.score! / r.totalMarks) * 100),
+        released_at: r.releasedAt,
+      })),
+  ];
+
+  const attendance = read((s) => {
+    const l = s.learners.find((x) => x.id === learnerId);
+    if (!l?.userId) return null;
+    const classIds = s.classMemberships
+      .filter((cm) => cm.learnerId === learnerId && cm.endedOn === null)
+      .map((cm) => cm.classId);
+    const rows = s.liveLessons
+      .filter(
+        (lesson) =>
+          classIds.includes(lesson.classId) &&
+          lesson.status !== "cancelled" &&
+          within(lesson.endsAt) &&
+          Date.parse(lesson.endsAt) <= to,
+      )
+      .map((lesson) => {
+        const p = participantOf(s, lesson.id, l.userId!);
+        const intervals = p?.admittedAt
+          ? [
+              {
+                joinedAt: p.admittedAt,
+                leftAt: p.status === "admitted" ? null : (p.leftAt ?? null),
+              },
+            ]
+          : [];
+        return summarizeAttendance(lesson, intervals).status;
+      });
+    const n = (st: string) => rows.filter((r) => r === st).length;
+    return {
+      lessons: rows.length,
+      present: n("present"),
+      late: n("late"),
+      partial: n("partial"),
+      absent: n("absent"),
+    };
+  });
+
+  return {
+    learner_id: learnerId,
+    from: new Date(from).toISOString(),
+    to: new Date(to).toISOString(),
+    attendance,
+    homework: {
+      due: items.length,
+      handed_in: count(["submitted", "late", "marked", "returned"]),
+      late: count(["late"]),
+      overdue: count(["overdue"]),
+      items,
+    },
+    results,
+    average_percent: results.length
+      ? Math.round(results.reduce((t, r) => t + r.percent, 0) / results.length)
+      : null,
+  };
+};

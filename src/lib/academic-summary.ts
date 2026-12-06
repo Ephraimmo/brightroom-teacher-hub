@@ -5,14 +5,15 @@
  * sent by scheduled functions, not from here.
  */
 import { parseWeekSummary, type WeekSummary } from "@/domain/academic-summary";
+import * as demo from "@/demo/demo-store";
 import { isDemo } from "@/demo/demo-session";
 import { rpc } from "@/lib/rpc";
 
 const db = { rpc };
 
-/** Null before the server operation is deployed, and in demo mode. */
+/** Null before the server operation is deployed. Demo mode builds it from the demo data. */
 export async function childWeekSummary(learnerId: string): Promise<WeekSummary | null> {
-  if (isDemo()) return null;
+  if (isDemo()) return parseWeekSummary(await demo.childWeekSummary(learnerId));
   const { data, error } = await db.rpc("child_academic_summary", {
     p_learner_id: learnerId,
     p_days: 7,

@@ -187,7 +187,7 @@ Log each defect here or in GitHub Issues with the label `acceptance`. Severity:
 
 | ID   | Found in    | Severity | Summary                                                                                                                                                                                       | Owner | Status |
 | ---- | ----------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ |
-| D-01 | Code review | S4       | In demo mode, the parent's "This week" panel (P9-09) says "isn't switched on yet", because the demo store has no weekly summary. Add a demo summary built from the demo homework and results. | —     | Open   |
+| D-01 | Code review | S4       | In demo mode, the parent's "This week" panel (P9-09) says "isn't switched on yet", because the demo store has no weekly summary. Add a demo summary built from the demo homework and results. | —     | Fixed  |
 
 ## Results
 
