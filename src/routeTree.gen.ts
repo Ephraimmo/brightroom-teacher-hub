@@ -38,6 +38,7 @@ import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
 import { Route as AdminPeopleRouteImport } from './routes/admin.people'
 import { Route as AdminPlansRouteImport } from './routes/admin.plans'
 import { Route as AdminVideoRouteImport } from './routes/admin.video'
+import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as AuthMfaRouteImport } from './routes/auth_.mfa'
 import { Route as FamilyIndexRouteImport } from './routes/family.index'
 import { Route as FamilyLiveRouteImport } from './routes/family.live'
@@ -264,6 +265,11 @@ const AdminVideoRoute = AdminVideoRouteImport.update({
   id: '/video',
   path: '/video',
   getParentRoute: () => AdminRoute,
+} as any)
+const ApiHealthRoute = ApiHealthRouteImport.update({
+  id: '/api/health',
+  path: '/api/health',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthMfaRoute = AuthMfaRouteImport.update({
   id: '/auth_/mfa',
@@ -704,6 +710,7 @@ export interface FileRoutesByFullPath {
   '/admin/people': typeof AdminPeopleRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/video': typeof AdminVideoRoute
+  '/api/health': typeof ApiHealthRoute
   '/auth/mfa': typeof AuthMfaRoute
   '/family/live': typeof FamilyLiveRoute
   '/family/meetings': typeof FamilyMeetingsRoute
@@ -811,6 +818,7 @@ export interface FileRoutesByTo {
   '/admin/people': typeof AdminPeopleRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/video': typeof AdminVideoRoute
+  '/api/health': typeof ApiHealthRoute
   '/auth/mfa': typeof AuthMfaRoute
   '/family/live': typeof FamilyLiveRoute
   '/family/meetings': typeof FamilyMeetingsRoute
@@ -924,6 +932,7 @@ export interface FileRoutesById {
   '/admin/people': typeof AdminPeopleRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/video': typeof AdminVideoRoute
+  '/api/health': typeof ApiHealthRoute
   '/auth_/mfa': typeof AuthMfaRoute
   '/family/live': typeof FamilyLiveRoute
   '/family/meetings': typeof FamilyMeetingsRoute
@@ -1038,6 +1047,7 @@ export interface FileRouteTypes {
     | '/admin/people'
     | '/admin/plans'
     | '/admin/video'
+    | '/api/health'
     | '/auth/mfa'
     | '/family/live'
     | '/family/meetings'
@@ -1145,6 +1155,7 @@ export interface FileRouteTypes {
     | '/admin/people'
     | '/admin/plans'
     | '/admin/video'
+    | '/api/health'
     | '/auth/mfa'
     | '/family/live'
     | '/family/meetings'
@@ -1257,6 +1268,7 @@ export interface FileRouteTypes {
     | '/admin/people'
     | '/admin/plans'
     | '/admin/video'
+    | '/api/health'
     | '/auth_/mfa'
     | '/family/live'
     | '/family/meetings'
@@ -1362,6 +1374,7 @@ export interface RootRouteChildren {
   TimetableRoute: typeof TimetableRoute
   AccountDisplayRoute: typeof AccountDisplayRoute
   AccountSecurityRoute: typeof AccountSecurityRoute
+  ApiHealthRoute: typeof ApiHealthRoute
   AuthMfaRoute: typeof AuthMfaRoute
   VerifyCodeRoute: typeof VerifyCodeRoute
   VerifyIndexRoute: typeof VerifyIndexRoute
@@ -1576,6 +1589,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/video'
       preLoaderRoute: typeof AdminVideoRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/auth_/mfa': {
       id: '/auth_/mfa'
@@ -2374,6 +2394,7 @@ const rootRouteChildren: RootRouteChildren = {
   TimetableRoute: TimetableRoute,
   AccountDisplayRoute: AccountDisplayRoute,
   AccountSecurityRoute: AccountSecurityRoute,
+  ApiHealthRoute: ApiHealthRoute,
   AuthMfaRoute: AuthMfaRoute,
   VerifyCodeRoute: VerifyCodeRoute,
   VerifyIndexRoute: VerifyIndexRoute,
