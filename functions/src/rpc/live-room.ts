@@ -354,12 +354,31 @@ const liveChatMessages: RpcHandler = async (ctx) => {
       .limit(300),
   );
   const out = [];
+  // One lookup per sender, not per message: every learner polls this every few seconds (P10-10).
+  const senders = new Map<string, Promise<{ p: Row | null; name: string }>>();
+  const sender = (userId: string) => {
+    let s = senders.get(userId);
+    if (!s) {
+      s = participantRow(id, userId).then(async (p) => ({ p, name: await participantName(p, userId) }));
+      senders.set(userId, s);
+    }
+    return s;
+  };
+  const answerers = new Map<string, Promise<string>>();
+  const answerer = (userId: string) => {
+    let s = answerers.get(userId);
+    if (!s) {
+      s = personName(userId);
+      answerers.set(userId, s);
+    }
+    return s;
+  };
   for (const c of list) {
-    const p = await participantRow(id, String(c["user_id"]));
+    const { p, name } = await sender(String(c["user_id"]));
     const hidden = Boolean(c["hidden_at"]);
     out.push({
       id: c["id"],
-      sender_name: await participantName(p, String(c["user_id"])),
+      sender_name: name,
       sender_is_host: p?.["role"] === "host",
       mine: c["user_id"] === ctx.uid,
       kind: c["kind"],
@@ -367,7 +386,7 @@ const liveChatMessages: RpcHandler = async (ctx) => {
       created_at: iso(c["created_at"]),
       hidden,
       answer: hidden ? null : (c["answer"] ?? null),
-      answered_by_name: c["answered_by"] ? await personName(c["answered_by"]) : null,
+      answered_by_name: c["answered_by"] ? await answerer(String(c["answered_by"])) : null,
       answered_at: iso(c["answered_at"]),
       chat_enabled: l!["chat_enabled"] !== false,
     });
