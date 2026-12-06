@@ -4,8 +4,8 @@
  *
  * A linked parent gets, for each child:
  *   - a weekly summary (Sunday evening): online-lesson attendance, homework
- *     due that week, and marks released that week (homework, and tests once
- *     F7 is ported), with the average;
+ *     due that week, and marks released that week (homework and tests,
+ *     including tests that show the mark on hand-in), with the average;
  *   - alerts (daily): homework that has just become overdue, and a released
  *     mark under 40% (CAPS level 1 or 2, "Elementary" or "Not achieved").
  * Everything is read from the real records; nothing is stored about the child
@@ -40,6 +40,7 @@ import {
 } from "./core.js";
 import { fail } from "./fail.js";
 import { assignmentsReaching, homeworkState } from "./assignments.js";
+import { learnerExamResults } from "./exam-marking.js";
 import { isLinkedParent, learnerRow, subjectRow } from "./learners.js";
 import { presenceStatus } from "./live-room.js";
 import { notifyUser } from "./notifications.js";
@@ -191,28 +192,21 @@ async function resultsIn(learnerId: string, from: number, to: number) {
     }
   }
 
-  // Tests (F7, session 5e's names): submitted attempts on sittings whose results are released.
-  // Per question coalesce(manual_marks, auto_marks), as in P8-08. Empty until F7 is ported.
-  for (const att of await rows(col("assessment_attempts").where("learner_id", "==", learnerId))) {
-    if (att["submitted_at"] == null) continue;
-    const sitting = await getRow("assessment_sittings", String(att["sitting_id"]));
-    if (!sitting || sitting["cancelled_at"] != null) continue;
-    if (!inWindow(sitting["results_released_at"])) continue;
-    const marks = await rows(col("attempt_question_marks").where("attempt_id", "==", att.id));
-    const max = marks.reduce((t, m) => t + Number(m["max_marks"] ?? 0), 0);
-    if (!(max > 0)) continue;
-    const score = marks.reduce((t, m) => t + Number(m["manual_marks"] ?? m["auto_marks"] ?? 0), 0);
-    const assessment = await getRow("assessments", String(sitting["assessment_id"]));
-    const sub = assessment ? await subjectRow(String(assessment["subject_code"] ?? "")) : null;
+  // Tests (F7): every submitted attempt whose mark the learner may see, whether the
+  // teacher released results or the test shows its mark on hand-in. Same rules as Results.
+  for (const r of await learnerExamResults(learnerId)) {
+    if (!r.visible || !inWindow(r.released_at) || r.score === null || !(r.total_marks > 0)) {
+      continue;
+    }
     out.push({
       kind: "test",
-      id: String(att.id),
-      title: String(assessment?.["title"] ?? "Test"),
-      subject_name: sub?.name ?? String(assessment?.["subject_code"] ?? ""),
-      score,
-      max_marks: max,
-      percent: Math.round((score / max) * 100),
-      released_at: iso(sitting["results_released_at"]),
+      id: String(r.attempt_id),
+      title: String(r.title ?? "Test"),
+      subject_name: String(r.subject_name ?? ""),
+      score: r.score,
+      max_marks: r.total_marks,
+      percent: r.percent ?? Math.round((r.score / r.total_marks) * 100),
+      released_at: r.released_at,
     });
   }
   return out.sort((a, b) => String(a.released_at).localeCompare(String(b.released_at)));

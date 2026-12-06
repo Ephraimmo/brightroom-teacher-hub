@@ -343,7 +343,7 @@ Developed only, not tested. There was no SQL version; this is new, in [`function
 - **Records it keeps:** only what was sent, so a retried job never repeats a message:
   - `academic_summaries/{parent}_{learner}_{week}`
   - `academic_alerts/{parent}_{learner}_{kind}_{item}`
-- **Tests (F7):** test results are read from session 5e's planned names (`assessment_attempts`, `assessment_sittings`, `attempt_question_marks`, `assessments`). F7 is now ported; `learnerExamResults()` in exam-marking.ts gives the same results.
+- **Tests (F7):** test marks come from `learnerExamResults()` in exam-marking.ts, the same rules as the Results page. That includes tests that show the mark on hand-in as well as those whose results a teacher releases.
 - **Attendance** is only known for children with their own login, since it comes from live-lesson presence. Class registers aren't recorded yet.
 - `presenceStatus()` was moved out of `live_lesson_attendance` in `live-room.ts` so both use one rule.
 - **Owner step:** none beyond deploying the functions; the two jobs use Cloud Scheduler (Blaze plan).
