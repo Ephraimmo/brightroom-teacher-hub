@@ -264,8 +264,36 @@ export function resultVisible(t: Row, st: Row, content: Row, marks: Row[]): bool
 }
 
 /**
+ * Has everyone finished this sitting? Entry has closed (closing time plus late
+ * entry) and no attempt is still being written. Until then a result released
+ * on hand-in must not carry the answer key: an early finisher could pass it to
+ * classmates still writing (security review P10-09, finding 8).
+ */
+async function sittingFinished(st: Row): Promise<boolean> {
+  if (st["results_released_at"] != null) return true;
+  const t = Date.now();
+  const closes = millis(st["closes_at"]);
+  const late = Number(st["late_entry_minutes"] ?? 0) * 60_000;
+  if (closes === null || t <= closes + late) return false;
+  const open = await rows(
+    col("assessment_attempts")
+      .where("sitting_id", "==", st.id)
+      .where("submitted_at", "==", null),
+  );
+  return !open.some((a) => (millis(a["deadline_at"]) ?? Infinity) > t);
+}
+
+/** The question without its answer key: option texts stay, so the learner's own choice can be shown. */
+function withoutAnswerKey(body: unknown): Row {
+  const options = (body as Row | null)?.["options"];
+  if (!Array.isArray(options)) return {};
+  return { options: (options as Row[]).map((o) => ({ text: o["text"] })) };
+}
+
+/**
  * A learner's test and exam history (learner_exam_results() without the
- * access check). Only visible results carry marks and answers.
+ * access check). Only visible results carry marks and answers; the answer key
+ * only once everyone has finished the sitting.
  */
 export async function learnerExamResults(learnerId: string) {
   const results = [];
@@ -283,6 +311,7 @@ export async function learnerExamResults(learnerId: string) {
     const pct = score !== null && total > 0 ? (score * 100) / total : null;
     let questions = null;
     if (visible) {
+      const keyShown = await sittingFinished(st);
       const answers = new Map(
         (await answersOf(String(t.id))).map((x) => [String(x["question_id"]), x["answer"]]),
       );
@@ -294,7 +323,8 @@ export async function learnerExamResults(learnerId: string) {
           type: q["type"],
           prompt: q["prompt"],
           marks: Number(q["marks"]),
-          body: q["body"],
+          body: keyShown ? q["body"] : withoutAnswerKey(q["body"]),
+          key_hidden: !keyShown,
           answer: answers.get(String(q["id"])) ?? null,
           awarded: m ? finalMark(m) : null,
           feedback: m?.["feedback"] ?? null,

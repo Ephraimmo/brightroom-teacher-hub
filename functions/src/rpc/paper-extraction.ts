@@ -189,10 +189,17 @@ const startPaperExtraction: RpcHandler = async (ctx) => {
 };
 
 /** The item and its paper, after checking the caller is staff of that school. */
+/** A paper whose reading the caller may correct: the same people who may start one. */
+async function editablePaper(ctx: RpcContext, paperId: string) {
+  const p = await staffPaper(ctx, paperId);
+  if (!(await canStart(ctx, p))) fail("42501", "Only the paper's teachers can do this");
+  return p;
+}
+
 async function staffItem(ctx: RpcContext, id: string | null) {
   const item = id ? await getRow("paper_extraction_items", id) : null;
   if (!item) fail("LBR03", "Not found");
-  await staffPaper(ctx, String(item["paper_id"]));
+  await editablePaper(ctx, String(item["paper_id"]));
   return item;
 }
 
@@ -233,7 +240,7 @@ const addExtractionItem: RpcHandler = async (ctx) => {
     ? await getRow("paper_extractions", str(a["p_extraction_id"])!)
     : null;
   if (!e) fail("LBR03", "Not found");
-  await staffPaper(ctx, String(e["paper_id"]));
+  await editablePaper(ctx, String(e["paper_id"]));
   if (e["status"] !== "ready") fail("LBRX3", "The paper hasn't been read yet");
   checkItem(a["p_number"], a["p_text"], a["p_marks"]);
   const items = await rows(col("paper_extraction_items").where("extraction_id", "==", e.id));

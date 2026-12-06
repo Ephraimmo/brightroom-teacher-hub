@@ -156,7 +156,11 @@ export function ExamResultsView({ learnerId }: { learnerId: string | null }) {
                         </strong>
                       </p>
                       <p className="exam-mark-answer">Your answer: {shownAnswer(q, q.answer)}</p>
-                      <p className="people-note">Expected: {answerText(q.type, q.body)}</p>
+                      <p className="people-note">
+                        {q.keyHidden
+                          ? "Expected answer: shown once everyone has finished this test."
+                          : `Expected: ${answerText(q.type, q.body)}`}
+                      </p>
                       <p>
                         {q.awarded ?? 0} / {q.marks}
                         {q.feedback ? ` · ${q.feedback}` : ""}

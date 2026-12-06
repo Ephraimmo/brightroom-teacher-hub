@@ -20,6 +20,8 @@ export interface ResultQuestion {
   prompt: string;
   marks: number;
   body: QuestionBody;
+  /** True while classmates may still be writing: `body` then has no answer key. */
+  keyHidden?: boolean;
   answer: ExamAnswer | null;
   awarded: number | null;
   feedback: string | null;
@@ -79,6 +81,7 @@ export async function learnerExamResults(learnerId: string | null): Promise<Exam
             prompt: String(q["prompt"]),
             marks: Number(q["marks"]),
             body: q["body"] as QuestionBody,
+            keyHidden: q["key_hidden"] === true,
             answer: (q["answer"] as ExamAnswer | null) ?? null,
             awarded: numOrNull(q["awarded"]),
             feedback: (q["feedback"] as string | null) ?? null,
