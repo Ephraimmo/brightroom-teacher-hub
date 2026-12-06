@@ -16,6 +16,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install chromium",
+    "test:acceptance": "playwright test -c playwright.acceptance.config.ts",
     "check:secrets": "node scripts/check-secrets.ts",
     "check": "npm run typecheck && npm run lint && npm run test && npm run check:secrets"
   },

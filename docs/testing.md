@@ -4,17 +4,18 @@ What tests exist today, how to run them, and where to add new ones. The full str
 
 ## Commands
 
-| Command                    | What it runs                                                                                        | Time     |
-| -------------------------- | --------------------------------------------------------------------------------------------------- | -------- |
-| `npm run test`             | Unit and component tests (Vitest, in a simulated browser)                                           | ~20 s    |
-| `npm run test:watch`       | The same, re-running as you edit                                                                    | —        |
-| `npm run test:e2e:install` | Downloads the Chromium browser Playwright uses. **Once per machine**, and after Playwright upgrades | ~1 min   |
-| `npm run test:e2e`         | End-to-end tests in a real browser, on desktop and phone sizes. Starts the dev server itself        | ~1–2 min |
-| `npm run typecheck`        | TypeScript                                                                                          | ~15 s    |
-| `npm run lint`             | Code rules                                                                                          | ~15 s    |
-| `npm run format:check`     | Formatting (`npm run format` fixes it)                                                              | ~5 s     |
-| `npm run check:secrets`    | No secrets in committed files                                                                       | ~2 s     |
-| `npm run check`            | Typecheck + lint + unit tests + secret check                                                        | ~1 min   |
+| Command                    | What it runs                                                                                                                                    | Time      |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| `npm run test`             | Unit and component tests (Vitest, in a simulated browser)                                                                                       | ~20 s     |
+| `npm run test:watch`       | The same, re-running as you edit                                                                                                                | —         |
+| `npm run test:e2e:install` | Downloads the Chromium browser Playwright uses. **Once per machine**, and after Playwright upgrades                                             | ~1 min    |
+| `npm run test:e2e`         | End-to-end tests in a real browser, on desktop and phone sizes. Starts the dev server itself                                                    | ~1–2 min  |
+| `npm run test:acceptance`  | The acceptance suite (P10-12): every page for each role and the main journeys, in demo mode. Not part of CI; see [acceptance.md](acceptance.md) | ~5–10 min |
+| `npm run typecheck`        | TypeScript                                                                                                                                      | ~15 s     |
+| `npm run lint`             | Code rules                                                                                                                                      | ~15 s     |
+| `npm run format:check`     | Formatting (`npm run format` fixes it)                                                                                                          | ~5 s      |
+| `npm run check:secrets`    | No secrets in committed files                                                                                                                   | ~2 s      |
+| `npm run check`            | Typecheck + lint + unit tests + secret check                                                                                                    | ~1 min    |
 
 **CI** (GitHub Actions, `.github/workflows/ci.yml`) runs all of these on every push to `main` and every pull request, in two jobs: `checks` and `e2e`. When `e2e` fails, its report (screenshots and a trace of each failed test) is attached to the run for 7 days.
 

@@ -11,6 +11,8 @@ const baseURL = process.env["E2E_BASE_URL"] ?? `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
+  // The acceptance suite (P10-12) runs on its own: npm run test:acceptance.
+  testIgnore: ["acceptance/**"],
   globalSetup: "./e2e/warm-up.ts",
   fullyParallel: true,
   forbidOnly: Boolean(process.env["CI"]),
