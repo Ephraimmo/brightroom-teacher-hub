@@ -26,6 +26,7 @@ import { MEETING_HANDLERS } from "./meetings.js";
 import { MESSAGING_HANDLERS } from "./messaging.js";
 import { NOTIFICATION_HANDLERS } from "./notifications.js";
 import { OFFLINE_PROGRESS_HANDLERS } from "./offline-progress.js";
+import { AI_HANDLERS } from "./ai.js";
 import { PAPER_EXTRACTION_HANDLERS } from "./paper-extraction.js";
 import { PAPER_HANDLERS } from "./papers.js";
 import { REPORT_HANDLERS } from "./reports.js";
@@ -90,4 +91,6 @@ export const HANDLERS: Record<string, RpcHandler> = {
   ...EXAM_MARKING_HANDLERS,
   // P5-06: OCR and question extraction for question papers (Mathpix)
   ...PAPER_EXTRACTION_HANDLERS,
+  // P10-01: AI policy, allowances and request log (the model call is on the web server)
+  ...AI_HANDLERS,
 };

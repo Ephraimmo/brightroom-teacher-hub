@@ -438,3 +438,33 @@ Developed only, not tested, and not yet run against Mathpix. The owner chose **M
 2. Deploy the functions: `onPaperExtraction`, `pollPaperExtractions` and the new `rpc` handlers.
 3. Optionally set a monthly page limit in the Mathpix console, to cap cost.
 4. **POPIA:** papers are sent to Mathpix, which is outside South Africa. Question papers rarely hold personal information, but pictures of marked scripts would, so they shouldn't be imported as papers.
+
+## Done in P10-01 (AI service, limits and safety)
+
+Developed only, not tested. The owner hasn't chosen an AI provider yet, so AI is **off** until it's switched on on both the server and the platform.
+
+- **One way to a model.** Every AI call goes through `askAi` ([`src/lib/ai/ai.functions.ts`](../../src/lib/ai/ai.functions.ts)) on the web server. Providers sit behind `AiProvider` ([`providers.server.ts`](../../src/lib/ai/providers.server.ts)) and are chosen by the `AI_PROVIDER` secret:
+  - `off` is the default and sends nothing.
+  - `lovable` uses Lovable's AI gateway with `LOVABLE_API_KEY`, as AGENTS.md requires. `AI_MODEL` sets the model (default `google/gemini-2.5-flash`).
+  - Keys never reach the browser.
+- **Policy and limits** ([`functions/src/rpc/ai.ts`](../../functions/src/rpc/ai.ts)). `ai_begin` checks, as the signed-in person:
+  - the platform switch, plus per-feature and per-role switches (Admin > AI);
+  - the school's own switches (School > AI);
+  - for learners, a plan with `ai_questions_month` above 0 and no test or exam in progress;
+  - the monthly allowance (the plan's figure for learners, the platform's staff limit for staff) and a daily limit.
+  - Requests that fail, or that the safety rules answer, are given back to the allowance.
+- **Safety** ([`src/domain/ai-safety.ts`](../../src/domain/ai-safety.ts)):
+  - ID numbers, phone numbers and email addresses are removed before anything is sent.
+  - A message about self-harm or abuse gets Childline (116), SADAG (0800 567 567) and 10111/112, plus a nudge to a trusted adult, instead of a model answer.
+  - Answers for learners are checked for unsuitable content.
+  - Every request carries age-appropriate instructions based on the learner's grade phase.
+  - Every answer carries an _AI-generated_ label (`AiLabel`).
+- **Logging.** `ai_requests` keeps numbers only: feature, role, outcome, flags, characters and tokens. It never keeps the question or the answer. Admins see this month's counts.
+- **Degrading.** Every failure (provider off, busy or out of credit, server error, offline) comes back as `{ ok: false, reason }` with a plain message. Nothing else on the page breaks.
+- **For P10-02 to P10-04:** call `askAi` from `src/lib/ai.ts` with the feature and audience, check `getMyAiAccess` to show or hide the entry point, and show `AiLabel` under answers. Teacher and parent restrictions on the tutor belong in `evaluate()` in `ai.ts`.
+- **Collections:** `ai_settings`, `ai_school_settings`, `ai_usage`, `ai_usage_days` and `ai_requests`. Queries use equality only, so no new indexes are needed.
+
+### Set-up needed (owner)
+
+1. When a provider is chosen, set `AI_PROVIDER` (for example to `lovable`), and optionally `AI_MODEL`, in Lovable Secrets.
+2. Deploy the functions, then switch AI on under Admin > AI. Learners also need a plan with AI questions a month.

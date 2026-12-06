@@ -173,6 +173,7 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
     { id: "plans", label: "Plans", to: "/admin/plans", icon: "plans", phone: false },
     { id: "payments", label: "Payments", to: "/admin/payments", icon: "plans", phone: false },
     { id: "video", label: "Live video", to: "/admin/video", icon: "timetable", phone: false },
+    { id: "ai", label: "AI", to: "/admin/ai", icon: "settings", phone: false },
     { id: "notices", label: "Notices", to: "/admin/notices", icon: "notices", phone: false },
   ],
   school_admin: [
@@ -219,6 +220,7 @@ const NAVIGATION: Record<PlatformRole, NavItem[]> = {
       icon: "audit",
       phone: false,
     },
+    { id: "ai", label: "AI", to: "/school/ai", icon: "settings", phone: false },
     { id: "settings", label: "Settings", to: "/school/settings", icon: "settings", phone: false },
     {
       id: "questions",

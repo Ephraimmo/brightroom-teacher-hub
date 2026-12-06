@@ -40,7 +40,7 @@ There are three kinds of value. The full list is in [`.env.example`](../.env.exa
 | Kind                         | Examples                                                                                                                                                      | Where it lives                           | Who can see it                 |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------ |
 | **Public**                   | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID` and the rest of the web config                                                                            | `.env` (committed)                       | Anyone; they're in the browser |
-| **Secret (web server)**      | `CRON_SECRET`, `BILLING_SERVER_KEY`, `NOTIFY_SERVER_KEY`, PayFast, LiveKit, email keys                                                                        | **Lovable → Project settings → Secrets** | Workers server code only       |
+| **Secret (web server)**      | `CRON_SECRET`, `BILLING_SERVER_KEY`, `NOTIFY_SERVER_KEY`, PayFast, LiveKit, email keys; `AI_PROVIDER`, `AI_MODEL`, `LOVABLE_API_KEY` (AI help)                | **Lovable → Project settings → Secrets** | Workers server code only       |
 | **Secret (Cloud Functions)** | `BILLING_SERVER_KEY`, `NOTIFY_SERVER_KEY`, `LIVE_SERVER_KEY` (same values as above); `MATHPIX_APP_ID`, `MATHPIX_APP_KEY` (question paper OCR, Functions only) | `firebase functions:secrets:set NAME`    | Cloud Functions only           |
 
 Rules:

@@ -5802,3 +5802,47 @@ html[data-contrast="high"] textarea {
     break-inside: avoid;
   }
 }
+
+/* P10-01: AI settings and the AI-generated label. */
+.ai-settings-form {
+  display: grid;
+  gap: 12px;
+}
+
+.ai-switches {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.ai-switches:disabled {
+  opacity: 0.6;
+}
+
+.ai-switches legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.ai-usage-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.ai-usage-heading {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+
+.ai-label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+}

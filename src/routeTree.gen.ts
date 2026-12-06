@@ -30,6 +30,7 @@ import { Route as TimetableRouteImport } from './routes/timetable'
 import { Route as AccountDisplayRouteImport } from './routes/account_.display'
 import { Route as AccountSecurityRouteImport } from './routes/account_.security'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAiRouteImport } from './routes/admin.ai'
 import { Route as AdminAuditRouteImport } from './routes/admin.audit'
 import { Route as AdminInstitutionsRouteImport } from './routes/admin.institutions'
 import { Route as AdminNoticesRouteImport } from './routes/admin.notices'
@@ -59,6 +60,7 @@ import { Route as LearnResourcesRouteImport } from './routes/learn.resources'
 import { Route as LearnResultsRouteImport } from './routes/learn.results'
 import { Route as LearnTimetableRouteImport } from './routes/learn.timetable'
 import { Route as SchoolIndexRouteImport } from './routes/school.index'
+import { Route as SchoolAiRouteImport } from './routes/school.ai'
 import { Route as SchoolAnalyticsRouteImport } from './routes/school.analytics'
 import { Route as SchoolAssessmentsRouteImport } from './routes/school.assessments'
 import { Route as SchoolLibraryRouteImport } from './routes/school.library'
@@ -221,6 +223,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminAiRoute = AdminAiRouteImport.update({
+  id: '/ai',
+  path: '/ai',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminAuditRoute = AdminAuditRouteImport.update({
   id: '/audit',
   path: '/audit',
@@ -364,6 +371,11 @@ const LearnTimetableRoute = LearnTimetableRouteImport.update({
 const SchoolIndexRoute = SchoolIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolAiRoute = SchoolAiRouteImport.update({
+  id: '/ai',
+  path: '/ai',
   getParentRoute: () => SchoolRoute,
 } as any)
 const SchoolAnalyticsRoute = SchoolAnalyticsRouteImport.update({
@@ -672,6 +684,7 @@ export interface FileRoutesByFullPath {
   '/timetable': typeof TimetableRoute
   '/account/display': typeof AccountDisplayRoute
   '/account/security': typeof AccountSecurityRoute
+  '/admin/ai': typeof AdminAiRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/institutions': typeof AdminInstitutionsRoute
   '/admin/notices': typeof AdminNoticesRoute
@@ -698,6 +711,7 @@ export interface FileRoutesByFullPath {
   '/learn/resources': typeof LearnResourcesRoute
   '/learn/results': typeof LearnResultsRoute
   '/learn/timetable': typeof LearnTimetableRoute
+  '/school/ai': typeof SchoolAiRoute
   '/school/analytics': typeof SchoolAnalyticsRoute
   '/school/assessments': typeof SchoolAssessmentsRoute
   '/school/library': typeof SchoolLibraryRoute
@@ -775,6 +789,7 @@ export interface FileRoutesByTo {
   '/timetable': typeof TimetableRoute
   '/account/display': typeof AccountDisplayRoute
   '/account/security': typeof AccountSecurityRoute
+  '/admin/ai': typeof AdminAiRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/institutions': typeof AdminInstitutionsRoute
   '/admin/notices': typeof AdminNoticesRoute
@@ -801,6 +816,7 @@ export interface FileRoutesByTo {
   '/learn/resources': typeof LearnResourcesRoute
   '/learn/results': typeof LearnResultsRoute
   '/learn/timetable': typeof LearnTimetableRoute
+  '/school/ai': typeof SchoolAiRoute
   '/school/analytics': typeof SchoolAnalyticsRoute
   '/school/assessments': typeof SchoolAssessmentsRoute
   '/school/library': typeof SchoolLibraryRoute
@@ -884,6 +900,7 @@ export interface FileRoutesById {
   '/timetable': typeof TimetableRoute
   '/account_/display': typeof AccountDisplayRoute
   '/account_/security': typeof AccountSecurityRoute
+  '/admin/ai': typeof AdminAiRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/institutions': typeof AdminInstitutionsRoute
   '/admin/notices': typeof AdminNoticesRoute
@@ -910,6 +927,7 @@ export interface FileRoutesById {
   '/learn/resources': typeof LearnResourcesRoute
   '/learn/results': typeof LearnResultsRoute
   '/learn/timetable': typeof LearnTimetableRoute
+  '/school/ai': typeof SchoolAiRoute
   '/school/analytics': typeof SchoolAnalyticsRoute
   '/school/assessments': typeof SchoolAssessmentsRoute
   '/school/library': typeof SchoolLibraryRoute
@@ -994,6 +1012,7 @@ export interface FileRouteTypes {
     | '/timetable'
     | '/account/display'
     | '/account/security'
+    | '/admin/ai'
     | '/admin/audit'
     | '/admin/institutions'
     | '/admin/notices'
@@ -1020,6 +1039,7 @@ export interface FileRouteTypes {
     | '/learn/resources'
     | '/learn/results'
     | '/learn/timetable'
+    | '/school/ai'
     | '/school/analytics'
     | '/school/assessments'
     | '/school/library'
@@ -1097,6 +1117,7 @@ export interface FileRouteTypes {
     | '/timetable'
     | '/account/display'
     | '/account/security'
+    | '/admin/ai'
     | '/admin/audit'
     | '/admin/institutions'
     | '/admin/notices'
@@ -1123,6 +1144,7 @@ export interface FileRouteTypes {
     | '/learn/resources'
     | '/learn/results'
     | '/learn/timetable'
+    | '/school/ai'
     | '/school/analytics'
     | '/school/assessments'
     | '/school/library'
@@ -1205,6 +1227,7 @@ export interface FileRouteTypes {
     | '/timetable'
     | '/account_/display'
     | '/account_/security'
+    | '/admin/ai'
     | '/admin/audit'
     | '/admin/institutions'
     | '/admin/notices'
@@ -1231,6 +1254,7 @@ export interface FileRouteTypes {
     | '/learn/resources'
     | '/learn/results'
     | '/learn/timetable'
+    | '/school/ai'
     | '/school/analytics'
     | '/school/assessments'
     | '/school/library'
@@ -1473,6 +1497,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/ai': {
+      id: '/admin/ai'
+      path: '/ai'
+      fullPath: '/admin/ai'
+      preLoaderRoute: typeof AdminAiRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/audit': {
       id: '/admin/audit'
       path: '/audit'
@@ -1674,6 +1705,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/school/'
       preLoaderRoute: typeof SchoolIndexRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/ai': {
+      id: '/school/ai'
+      path: '/ai'
+      fullPath: '/school/ai'
+      preLoaderRoute: typeof SchoolAiRouteImport
       parentRoute: typeof SchoolRoute
     }
     '/school/analytics': {
@@ -2072,6 +2110,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteChildren {
+  AdminAiRoute: typeof AdminAiRoute
   AdminAuditRoute: typeof AdminAuditRoute
   AdminInstitutionsRoute: typeof AdminInstitutionsRoute
   AdminNoticesRoute: typeof AdminNoticesRoute
@@ -2083,6 +2122,7 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminAiRoute: AdminAiRoute,
   AdminAuditRoute: AdminAuditRoute,
   AdminInstitutionsRoute: AdminInstitutionsRoute,
   AdminNoticesRoute: AdminNoticesRoute,
@@ -2165,6 +2205,7 @@ const LearnRouteChildren: LearnRouteChildren = {
 const LearnRouteWithChildren = LearnRoute._addFileChildren(LearnRouteChildren)
 
 interface SchoolRouteChildren {
+  SchoolAiRoute: typeof SchoolAiRoute
   SchoolAnalyticsRoute: typeof SchoolAnalyticsRoute
   SchoolAssessmentsRoute: typeof SchoolAssessmentsRoute
   SchoolLibraryRoute: typeof SchoolLibraryRoute
@@ -2192,6 +2233,7 @@ interface SchoolRouteChildren {
 }
 
 const SchoolRouteChildren: SchoolRouteChildren = {
+  SchoolAiRoute: SchoolAiRoute,
   SchoolAnalyticsRoute: SchoolAnalyticsRoute,
   SchoolAssessmentsRoute: SchoolAssessmentsRoute,
   SchoolLibraryRoute: SchoolLibraryRoute,
