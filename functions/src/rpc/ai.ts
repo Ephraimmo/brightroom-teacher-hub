@@ -47,6 +47,7 @@ import {
 } from "./core.js";
 import { fail } from "./fail.js";
 import { learnerEntitlements } from "./billing.js";
+import { tutorBlock, type TutorBlock } from "./ai-tutor.js";
 import { activeEnrolment } from "./learners.js";
 import { adminActorRole, hasInstitutionRole, isSchoolAdmin } from "./tenancy.js";
 import type { RpcContext, RpcHandler } from "./types.js";
@@ -183,7 +184,8 @@ export type AiRefusal =
   | "no_allowance"
   | "exam"
   | "month_limit"
-  | "day_limit";
+  | "day_limit"
+  | TutorBlock;
 
 interface Evaluation {
   allowed: boolean;
@@ -200,6 +202,7 @@ async function evaluate(
   feature: AiFeature,
   school: string,
   audience: AiAudience,
+  subject: string | null = null,
 ): Promise<Evaluation> {
   const no = (reason: AiRefusal): Evaluation => ({
     allowed: false,
@@ -241,6 +244,11 @@ async function evaluate(
     monthLimit = (await learnerEntitlements(learnerId)).ai_questions_month;
     if (monthLimit <= 0) return no("no_allowance");
     if (await sittingInProgress(learnerId)) return no("exam");
+    // P10-02: a parent or the class's teacher may have switched the tutor off.
+    if (feature === "tutor") {
+      const block = await tutorBlock(learnerId, school, subject);
+      if (block) return no(block);
+    }
   }
   return {
     allowed: true,
@@ -263,15 +271,16 @@ function args(ctx: RpcContext) {
   if (!isFeature(feature)) fail("LBRA1", "Unknown AI feature", "feature");
   if (!isAudience(audience)) fail("LBRA1", "Unknown audience", "audience");
   if (!school) fail("LBRA1", "Choose a school", "institution_id");
-  return { feature, audience, school };
+  const subject = trimmed(ctx.args["p_subject"]) || null;
+  return { feature, audience, school, subject };
 }
 
 // --- Handlers ------------------------------------------------------------------------------------
 
 /** my_ai_access(p_feature, p_institution_id, p_audience): for showing or hiding AI help. */
 const myAiAccess: RpcHandler = async (ctx) => {
-  const { feature, audience, school } = args(ctx);
-  const e = await evaluate(ctx, feature, school, audience);
+  const { feature, audience, school, subject } = args(ctx);
+  const e = await evaluate(ctx, feature, school, audience, subject);
   if (!e.allowed || !ctx.uid) {
     return { allowed: false, reason: e.reason, month_limit: 0, month_used: 0 };
   }
@@ -289,8 +298,8 @@ const myAiAccess: RpcHandler = async (ctx) => {
  */
 const aiBegin: RpcHandler = async (ctx) => {
   const uid = requireUser(ctx);
-  const { feature, audience, school } = args(ctx);
-  const e = await evaluate(ctx, feature, school, audience);
+  const { feature, audience, school, subject } = args(ctx);
+  const e = await evaluate(ctx, feature, school, audience, subject);
   const { month, day } = periods();
   const base = {
     user_id: uid,

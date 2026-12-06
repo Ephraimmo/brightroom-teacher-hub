@@ -6,7 +6,13 @@
  * Demo mode answers from memory and never contacts a provider.
  */
 import { isDemo } from "@/demo/demo-session";
-import { AI_LABEL, type AiAudience, type AiFeature, type AiMessage } from "@/domain/ai-safety";
+import {
+  AI_LABEL,
+  type AiAudience,
+  type AiFeature,
+  type AiMessage,
+  type TutorMode,
+} from "@/domain/ai-safety";
 import type { AskAiResult } from "@/lib/ai/ai.functions";
 import { rpc } from "@/lib/rpc";
 
@@ -59,6 +65,7 @@ export interface ProviderStatus {
 }
 
 type Row = Record<string, unknown>;
+const PARAGRAPH = "\n\n";
 const allOn = <K extends string>(keys: K[]) =>
   Object.fromEntries(keys.map((k) => [k, true])) as Record<K, boolean>;
 const FEATURE_IDS = AI_FEATURE_LIST.map((f) => f.id);
@@ -82,6 +89,9 @@ const demoState = {
   } as PlatformAiSettings,
   schools: new Map<string, AiSwitches>(),
   used: 0,
+  /** P10-02: class|subject -> tutor on, and learner -> tutor on. */
+  classes: new Map<string, boolean>(),
+  family: new Map<string, boolean>(),
 };
 
 const demoSchool = (id: string): AiSwitches =>
@@ -99,10 +109,32 @@ export async function askAi(input: {
   institutionId: string;
   messages: AiMessage[];
   subject?: string | null;
+  subjectCode?: string | null;
+  mode?: TutorMode | null;
   maxTokens?: number;
 }): Promise<AskAiResult> {
   if (isDemo()) {
     demoState.used += 1;
+    if (input.feature === "tutor") {
+      return {
+        ok: true,
+        kind: "answer",
+        label: AI_LABEL,
+        text:
+          input.mode === "practice"
+            ? [
+                "Demo practice question (nothing is sent to an AI service in demo mode):",
+                "Solve for $x$: $3x + 4 = 19$.",
+                "Type your answer and I'll check it.",
+              ].join(PARAGRAPH)
+            : [
+                "Demo explanation (nothing is sent to an AI service in demo mode):",
+                "To solve $2x + 3 = 11$, undo each step: subtract 3 from both sides to get $2x = 8$, then divide both sides by 2, so $x = 4$.",
+                "Your turn: what is $x$ if $2x + 5 = 13$?",
+              ].join(PARAGRAPH),
+        monthRemaining: Math.max(50 - demoState.used, 0),
+      };
+    }
     return {
       ok: true,
       kind: "answer",
@@ -124,12 +156,20 @@ export async function getMyAiAccess(
   feature: AiFeature,
   institutionId: string,
   audience: AiAudience,
+  subjectCode: string | null = null,
 ): Promise<AiAccess> {
-  if (isDemo()) return { allowed: true, reason: null, monthLimit: 50, monthUsed: demoState.used };
+  if (isDemo()) {
+    const child = [...demoState.family.values()].some((on) => !on);
+    if (feature === "tutor" && child) {
+      return { allowed: false, reason: "parent_off", monthLimit: 50, monthUsed: demoState.used };
+    }
+    return { allowed: true, reason: null, monthLimit: 50, monthUsed: demoState.used };
+  }
   const { data, error } = await rpc("my_ai_access", {
     p_feature: feature,
     p_institution_id: institutionId,
     p_audience: audience,
+    p_subject: subjectCode,
   });
   if (error) return { allowed: false, reason: "unavailable", monthLimit: 0, monthUsed: 0 };
   const d = (data as Row | null) ?? {};
@@ -250,4 +290,53 @@ export function aiSettingsError(error: unknown): string {
   if (code === "PGRST202")
     return "AI settings aren't switched on yet: the Cloud Functions need to be deployed.";
   return "That didn't work. Please try again.";
+}
+
+// --- The learner tutor's switches (P10-02) --------------------------------------------------------
+
+/** The class subjects where a teacher has switched the tutor off. Key: "classId|subject". */
+export async function getTutorClassPolicies(classIds: string[]): Promise<Map<string, boolean>> {
+  if (isDemo()) return new Map(demoState.classes);
+  if (classIds.length === 0) return new Map();
+  const { data, error } = await rpc("tutor_class_policies", { p_class_ids: classIds });
+  if (error) throw error;
+  return new Map(
+    ((data as Row[] | null) ?? []).map((r) => [
+      `${String(r["class_id"])}|${String(r["subject_code"])}`,
+      r["enabled"] !== false,
+    ]),
+  );
+}
+
+export async function setTutorClassPolicy(
+  classId: string,
+  subjectCode: string,
+  enabled: boolean,
+): Promise<void> {
+  if (isDemo()) {
+    demoState.classes.set(`${classId}|${subjectCode}`, enabled);
+    return;
+  }
+  const { error } = await rpc("set_tutor_class_policy", {
+    p_class_id: classId,
+    p_subject: subjectCode,
+    p_enabled: enabled,
+  });
+  if (error) throw error;
+}
+
+export async function getChildTutor(learnerId: string): Promise<boolean> {
+  if (isDemo()) return demoState.family.get(learnerId) ?? true;
+  const { data, error } = await rpc("child_tutor", { p_learner_id: learnerId });
+  if (error) throw error;
+  return (data as Row | null)?.["enabled"] !== false;
+}
+
+export async function setChildTutor(learnerId: string, enabled: boolean): Promise<void> {
+  if (isDemo()) {
+    demoState.family.set(learnerId, enabled);
+    return;
+  }
+  const { error } = await rpc("set_child_tutor", { p_learner_id: learnerId, p_enabled: enabled });
+  if (error) throw error;
 }

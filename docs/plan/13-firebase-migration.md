@@ -468,3 +468,21 @@ Developed only, not tested. The owner hasn't chosen an AI provider yet, so AI is
 
 1. When a provider is chosen, set `AI_PROVIDER` (for example to `lovable`), and optionally `AI_MODEL`, in Lovable Secrets.
 2. Deploy the functions, then switch AI on under Admin > AI. Learners also need a plan with AI questions a month.
+
+## Done in P10-02 (learner AI tutor)
+
+Developed only, not tested. It runs on P10-01, so it stays off until an AI provider is chosen and AI is switched on.
+
+- **Learners** ([`/learn/tutor`](../../src/components/ai/tutor-page.tsx)) pick one of their own subjects and a mode:
+  - _Explain it_ gives step-by-step explanations with a check question.
+  - _Practise_ gives one question at a time and marks the answer.
+- **How answers are pitched.** Answers are written for the learner's grade phase, and every one is labelled AI-generated.
+- **Conversations aren't stored.** They stay in the browser tab only. The tutor shows how many AI questions are left this month.
+- **Teachers** (`/teach/tutor`) switch the tutor off for a class and subject they teach; school admins can do this for any class.
+- **Parents** switch it off for their own child on the child's page. The latest choice of any linked parent applies.
+- **The checks are on the server.** `tutorBlock()` ([`functions/src/rpc/ai-tutor.ts`](../../functions/src/rpc/ai-tutor.ts)) runs inside `ai_begin` before every tutor request. It refuses when:
+  - a parent has switched the tutor off;
+  - the subject isn't one of the learner's own;
+  - a class the learner is in has the tutor off for that subject.
+  - This is on top of P10-01's platform and school switches, the plan allowance, and the exam lock.
+- **Collections:** `ai_tutor_classes/{class_subject}` and `ai_tutor_family/{learner}`. Changes are written to the audit log.

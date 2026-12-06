@@ -122,12 +122,23 @@ const FEATURE_TEXT: Record<AiFeature, string> = {
     "You help a teacher draft lesson plans, summaries and feedback. Everything you write is a draft the teacher will review before using.",
 };
 
+/** How the learner tutor (P10-02) works. */
+export type TutorMode = "explain" | "practice";
+
+const MODE_TEXT: Record<TutorMode, string> = {
+  explain:
+    "Mode: explain. Explain the idea step by step with a short worked example, then ask one question to check understanding.",
+  practice:
+    "Mode: practice. Give one practice question at a time for the learner's grade. Wait for their answer, then say what was right, gently correct what wasn't, and offer the next question.",
+};
+
 /** The instructions sent ahead of every conversation. */
 export function systemPrompt(input: {
   feature: AiFeature;
   band: AgeBand;
   subject?: string | null;
   grade?: string | null;
+  mode?: TutorMode | null;
 }): string {
   const lines = [
     "You are LearnBridge's learning assistant for South African schools, following the CAPS curriculum.",
@@ -135,6 +146,7 @@ export function systemPrompt(input: {
     BAND_TEXT[input.band],
     input.subject ? `Subject: ${input.subject}.` : "",
     input.grade ? `Grade: ${input.grade}.` : "",
+    input.mode ? MODE_TEXT[input.mode] : "",
     "Keep everything age-appropriate and respectful. Refuse anything sexual, violent, hateful, or about drugs, alcohol, weapons or gambling, and steer back to schoolwork.",
     "Never ask for or repeat personal details such as names, ID numbers, addresses, phone numbers or passwords.",
     "If someone mentions being harmed or wanting to harm themselves, tell them kindly to speak to a trusted adult and give Childline (116).",
@@ -159,6 +171,14 @@ export function aiUnavailableText(reason: string | null | undefined): string {
       return "Your school has switched this AI help off.";
     case "no_allowance":
       return "AI help isn't part of your current plan.";
+    case "parent_off":
+      return "Your parent or guardian has switched the AI tutor off for you.";
+    case "teacher_off":
+      return "Your teacher has switched the AI tutor off for this subject.";
+    case "subject_needed":
+      return "Choose one of your subjects first.";
+    case "not_my_subject":
+      return "The AI tutor helps with your own subjects only.";
     case "exam":
       return "AI help is off while you have a test or exam open. It comes back when you hand in.";
     case "month_limit":

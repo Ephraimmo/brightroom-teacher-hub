@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
+import { ChildTutorSwitch } from "@/components/ai/tutor-switches";
 import { AppShell } from "@/components/app-shell/app-shell";
 import { LearnerProfileView } from "@/components/learner/learner-profile-view";
 
@@ -21,6 +22,7 @@ function ProfileRoute() {
         <Link to="/family">← My family</Link>
       </p>
       <LearnerProfileView learnerId={learnerId} />
+      <ChildTutorSwitch learnerId={learnerId} />
     </AppShell>
   );
 }

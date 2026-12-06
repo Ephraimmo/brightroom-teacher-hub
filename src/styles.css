@@ -5846,3 +5846,44 @@ html[data-contrast="high"] textarea {
   color: var(--muted-foreground);
   font-size: 0.85rem;
 }
+
+/* P10-02: the learner AI tutor. */
+.tutor-panel {
+  display: grid;
+  gap: 12px;
+}
+
+.tutor-turns {
+  display: grid;
+  gap: 10px;
+  max-height: 60vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.tutor-turn {
+  display: grid;
+  gap: 6px;
+  max-width: min(46rem, 92%);
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.tutor-turn--me {
+  justify-self: end;
+  background: var(--muted);
+}
+
+.tutor-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tutor-form {
+  display: grid;
+  gap: 8px;
+}

@@ -28,6 +28,7 @@ import {
   type AiAudience,
   type AiFeature,
   type AiMessage,
+  type TutorMode,
 } from "@/domain/ai-safety";
 import { requireFirebaseAuth, serverRpc } from "@/integrations/firebase/auth-middleware";
 import { logger } from "@/lib/logging/logger";
@@ -42,6 +43,10 @@ export interface AskAiInput {
   messages: AiMessage[];
   /** Shown to the model as context, e.g. "Mathematics". */
   subject?: string | null;
+  /** The subject's code: the tutor's teacher switches are per subject (P10-02). */
+  subjectCode?: string | null;
+  /** The tutor's mode (P10-02). */
+  mode?: TutorMode | null;
   /** Upper bound on the answer's length. */
   maxTokens?: number;
 }
@@ -83,6 +88,8 @@ export function validateAskAi(input: unknown): AskAiInput {
     institutionId,
     messages: messages.slice(-MAX_MESSAGES),
     subject: typeof v["subject"] === "string" ? v["subject"].slice(0, 80) : null,
+    subjectCode: typeof v["subjectCode"] === "string" ? v["subjectCode"].slice(0, 40) : null,
+    mode: v["mode"] === "explain" || v["mode"] === "practice" ? v["mode"] : null,
     maxTokens: Math.min(Math.max(Math.round(maxTokens), 50), 2000),
   };
 }
@@ -140,6 +147,7 @@ export const askAi = createServerFn({ method: "POST" })
         p_feature: data.feature,
         p_institution_id: data.institutionId,
         p_audience: data.audience,
+        p_subject: data.subjectCode ?? null,
       });
       if (begin.error || !begin.data) return { ok: false, reason: "unavailable" };
       const b = begin.data;
@@ -174,6 +182,7 @@ export const askAi = createServerFn({ method: "POST" })
             band: b.age_band ?? "adult",
             subject: data.subject ?? null,
             grade: b.grade_code ?? null,
+            mode: data.mode ?? null,
           }),
           messages: prepared.messages,
           maxTokens: data.maxTokens ?? 800,

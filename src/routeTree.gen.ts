@@ -59,6 +59,7 @@ import { Route as LearnReportRouteImport } from './routes/learn.report'
 import { Route as LearnResourcesRouteImport } from './routes/learn.resources'
 import { Route as LearnResultsRouteImport } from './routes/learn.results'
 import { Route as LearnTimetableRouteImport } from './routes/learn.timetable'
+import { Route as LearnTutorRouteImport } from './routes/learn.tutor'
 import { Route as SchoolIndexRouteImport } from './routes/school.index'
 import { Route as SchoolAiRouteImport } from './routes/school.ai'
 import { Route as SchoolAnalyticsRouteImport } from './routes/school.analytics'
@@ -89,6 +90,7 @@ import { Route as TeachQuestionsRouteImport } from './routes/teach.questions'
 import { Route as TeachResourcesRouteImport } from './routes/teach.resources'
 import { Route as TeachRoomSetupRouteImport } from './routes/teach.room-setup'
 import { Route as TeachTimetableRouteImport } from './routes/teach.timetable'
+import { Route as TeachTutorRouteImport } from './routes/teach.tutor'
 import { Route as TeachWhiteboardRouteImport } from './routes/teach.whiteboard'
 import { Route as VerifyIndexRouteImport } from './routes/verify.index'
 import { Route as VerifyCodeRouteImport } from './routes/verify.$code'
@@ -368,6 +370,11 @@ const LearnTimetableRoute = LearnTimetableRouteImport.update({
   path: '/timetable',
   getParentRoute: () => LearnRoute,
 } as any)
+const LearnTutorRoute = LearnTutorRouteImport.update({
+  id: '/tutor',
+  path: '/tutor',
+  getParentRoute: () => LearnRoute,
+} as any)
 const SchoolIndexRoute = SchoolIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -516,6 +523,11 @@ const TeachRoomSetupRoute = TeachRoomSetupRouteImport.update({
 const TeachTimetableRoute = TeachTimetableRouteImport.update({
   id: '/timetable',
   path: '/timetable',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachTutorRoute = TeachTutorRouteImport.update({
+  id: '/tutor',
+  path: '/tutor',
   getParentRoute: () => TeachRoute,
 } as any)
 const TeachWhiteboardRoute = TeachWhiteboardRouteImport.update({
@@ -711,6 +723,7 @@ export interface FileRoutesByFullPath {
   '/learn/resources': typeof LearnResourcesRoute
   '/learn/results': typeof LearnResultsRoute
   '/learn/timetable': typeof LearnTimetableRoute
+  '/learn/tutor': typeof LearnTutorRoute
   '/school/ai': typeof SchoolAiRoute
   '/school/analytics': typeof SchoolAnalyticsRoute
   '/school/assessments': typeof SchoolAssessmentsRoute
@@ -739,6 +752,7 @@ export interface FileRoutesByFullPath {
   '/teach/resources': typeof TeachResourcesRoute
   '/teach/room-setup': typeof TeachRoomSetupRoute
   '/teach/timetable': typeof TeachTimetableRoute
+  '/teach/tutor': typeof TeachTutorRoute
   '/teach/whiteboard': typeof TeachWhiteboardRoute
   '/verify/$code': typeof VerifyCodeRoute
   '/admin/': typeof AdminIndexRoute
@@ -816,6 +830,7 @@ export interface FileRoutesByTo {
   '/learn/resources': typeof LearnResourcesRoute
   '/learn/results': typeof LearnResultsRoute
   '/learn/timetable': typeof LearnTimetableRoute
+  '/learn/tutor': typeof LearnTutorRoute
   '/school/ai': typeof SchoolAiRoute
   '/school/analytics': typeof SchoolAnalyticsRoute
   '/school/assessments': typeof SchoolAssessmentsRoute
@@ -844,6 +859,7 @@ export interface FileRoutesByTo {
   '/teach/resources': typeof TeachResourcesRoute
   '/teach/room-setup': typeof TeachRoomSetupRoute
   '/teach/timetable': typeof TeachTimetableRoute
+  '/teach/tutor': typeof TeachTutorRoute
   '/teach/whiteboard': typeof TeachWhiteboardRoute
   '/verify/$code': typeof VerifyCodeRoute
   '/admin': typeof AdminIndexRoute
@@ -927,6 +943,7 @@ export interface FileRoutesById {
   '/learn/resources': typeof LearnResourcesRoute
   '/learn/results': typeof LearnResultsRoute
   '/learn/timetable': typeof LearnTimetableRoute
+  '/learn/tutor': typeof LearnTutorRoute
   '/school/ai': typeof SchoolAiRoute
   '/school/analytics': typeof SchoolAnalyticsRoute
   '/school/assessments': typeof SchoolAssessmentsRoute
@@ -955,6 +972,7 @@ export interface FileRoutesById {
   '/teach/resources': typeof TeachResourcesRoute
   '/teach/room-setup': typeof TeachRoomSetupRoute
   '/teach/timetable': typeof TeachTimetableRoute
+  '/teach/tutor': typeof TeachTutorRoute
   '/teach/whiteboard': typeof TeachWhiteboardRoute
   '/verify/$code': typeof VerifyCodeRoute
   '/admin/': typeof AdminIndexRoute
@@ -1039,6 +1057,7 @@ export interface FileRouteTypes {
     | '/learn/resources'
     | '/learn/results'
     | '/learn/timetable'
+    | '/learn/tutor'
     | '/school/ai'
     | '/school/analytics'
     | '/school/assessments'
@@ -1067,6 +1086,7 @@ export interface FileRouteTypes {
     | '/teach/resources'
     | '/teach/room-setup'
     | '/teach/timetable'
+    | '/teach/tutor'
     | '/teach/whiteboard'
     | '/verify/$code'
     | '/admin/'
@@ -1144,6 +1164,7 @@ export interface FileRouteTypes {
     | '/learn/resources'
     | '/learn/results'
     | '/learn/timetable'
+    | '/learn/tutor'
     | '/school/ai'
     | '/school/analytics'
     | '/school/assessments'
@@ -1172,6 +1193,7 @@ export interface FileRouteTypes {
     | '/teach/resources'
     | '/teach/room-setup'
     | '/teach/timetable'
+    | '/teach/tutor'
     | '/teach/whiteboard'
     | '/verify/$code'
     | '/admin'
@@ -1254,6 +1276,7 @@ export interface FileRouteTypes {
     | '/learn/resources'
     | '/learn/results'
     | '/learn/timetable'
+    | '/learn/tutor'
     | '/school/ai'
     | '/school/analytics'
     | '/school/assessments'
@@ -1282,6 +1305,7 @@ export interface FileRouteTypes {
     | '/teach/resources'
     | '/teach/room-setup'
     | '/teach/timetable'
+    | '/teach/tutor'
     | '/teach/whiteboard'
     | '/verify/$code'
     | '/admin/'
@@ -1700,6 +1724,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LearnTimetableRouteImport
       parentRoute: typeof LearnRoute
     }
+    '/learn/tutor': {
+      id: '/learn/tutor'
+      path: '/tutor'
+      fullPath: '/learn/tutor'
+      preLoaderRoute: typeof LearnTutorRouteImport
+      parentRoute: typeof LearnRoute
+    }
     '/school/': {
       id: '/school/'
       path: '/'
@@ -1908,6 +1939,13 @@ declare module '@tanstack/react-router' {
       path: '/timetable'
       fullPath: '/teach/timetable'
       preLoaderRoute: typeof TeachTimetableRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/tutor': {
+      id: '/teach/tutor'
+      path: '/tutor'
+      fullPath: '/teach/tutor'
+      preLoaderRoute: typeof TeachTutorRouteImport
       parentRoute: typeof TeachRoute
     }
     '/teach/whiteboard': {
@@ -2178,6 +2216,7 @@ interface LearnRouteChildren {
   LearnResourcesRoute: typeof LearnResourcesRoute
   LearnResultsRoute: typeof LearnResultsRoute
   LearnTimetableRoute: typeof LearnTimetableRoute
+  LearnTutorRoute: typeof LearnTutorRoute
   LearnIndexRoute: typeof LearnIndexRoute
   LearnCertificatesCertificateIdRoute: typeof LearnCertificatesCertificateIdRoute
   LearnClassroomLessonIdRoute: typeof LearnClassroomLessonIdRoute
@@ -2195,6 +2234,7 @@ const LearnRouteChildren: LearnRouteChildren = {
   LearnResourcesRoute: LearnResourcesRoute,
   LearnResultsRoute: LearnResultsRoute,
   LearnTimetableRoute: LearnTimetableRoute,
+  LearnTutorRoute: LearnTutorRoute,
   LearnIndexRoute: LearnIndexRoute,
   LearnCertificatesCertificateIdRoute: LearnCertificatesCertificateIdRoute,
   LearnClassroomLessonIdRoute: LearnClassroomLessonIdRoute,
@@ -2277,6 +2317,7 @@ interface TeachRouteChildren {
   TeachResourcesRoute: typeof TeachResourcesRoute
   TeachRoomSetupRoute: typeof TeachRoomSetupRoute
   TeachTimetableRoute: typeof TeachTimetableRoute
+  TeachTutorRoute: typeof TeachTutorRoute
   TeachWhiteboardRoute: typeof TeachWhiteboardRoute
   TeachIndexRoute: typeof TeachIndexRoute
   TeachCertificatesCertificateIdRoute: typeof TeachCertificatesCertificateIdRoute
@@ -2300,6 +2341,7 @@ const TeachRouteChildren: TeachRouteChildren = {
   TeachResourcesRoute: TeachResourcesRoute,
   TeachRoomSetupRoute: TeachRoomSetupRoute,
   TeachTimetableRoute: TeachTimetableRoute,
+  TeachTutorRoute: TeachTutorRoute,
   TeachWhiteboardRoute: TeachWhiteboardRoute,
   TeachIndexRoute: TeachIndexRoute,
   TeachCertificatesCertificateIdRoute: TeachCertificatesCertificateIdRoute,
