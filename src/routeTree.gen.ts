@@ -88,6 +88,7 @@ import { Route as TeachMeetingsRouteImport } from './routes/teach.meetings'
 import { Route as TeachMessagesRouteImport } from './routes/teach.messages'
 import { Route as TeachPapersRouteImport } from './routes/teach.papers'
 import { Route as TeachQuestionsRouteImport } from './routes/teach.questions'
+import { Route as TeachQuizDraftsRouteImport } from './routes/teach.quiz-drafts'
 import { Route as TeachResourcesRouteImport } from './routes/teach.resources'
 import { Route as TeachRoomSetupRouteImport } from './routes/teach.room-setup'
 import { Route as TeachTimetableRouteImport } from './routes/teach.timetable'
@@ -516,6 +517,11 @@ const TeachQuestionsRoute = TeachQuestionsRouteImport.update({
   path: '/questions',
   getParentRoute: () => TeachRoute,
 } as any)
+const TeachQuizDraftsRoute = TeachQuizDraftsRouteImport.update({
+  id: '/quiz-drafts',
+  path: '/quiz-drafts',
+  getParentRoute: () => TeachRoute,
+} as any)
 const TeachResourcesRoute = TeachResourcesRouteImport.update({
   id: '/resources',
   path: '/resources',
@@ -756,6 +762,7 @@ export interface FileRoutesByFullPath {
   '/teach/messages': typeof TeachMessagesRoute
   '/teach/papers': typeof TeachPapersRoute
   '/teach/questions': typeof TeachQuestionsRoute
+  '/teach/quiz-drafts': typeof TeachQuizDraftsRoute
   '/teach/resources': typeof TeachResourcesRoute
   '/teach/room-setup': typeof TeachRoomSetupRoute
   '/teach/timetable': typeof TeachTimetableRoute
@@ -864,6 +871,7 @@ export interface FileRoutesByTo {
   '/teach/messages': typeof TeachMessagesRoute
   '/teach/papers': typeof TeachPapersRoute
   '/teach/questions': typeof TeachQuestionsRoute
+  '/teach/quiz-drafts': typeof TeachQuizDraftsRoute
   '/teach/resources': typeof TeachResourcesRoute
   '/teach/room-setup': typeof TeachRoomSetupRoute
   '/teach/timetable': typeof TeachTimetableRoute
@@ -978,6 +986,7 @@ export interface FileRoutesById {
   '/teach/messages': typeof TeachMessagesRoute
   '/teach/papers': typeof TeachPapersRoute
   '/teach/questions': typeof TeachQuestionsRoute
+  '/teach/quiz-drafts': typeof TeachQuizDraftsRoute
   '/teach/resources': typeof TeachResourcesRoute
   '/teach/room-setup': typeof TeachRoomSetupRoute
   '/teach/timetable': typeof TeachTimetableRoute
@@ -1093,6 +1102,7 @@ export interface FileRouteTypes {
     | '/teach/messages'
     | '/teach/papers'
     | '/teach/questions'
+    | '/teach/quiz-drafts'
     | '/teach/resources'
     | '/teach/room-setup'
     | '/teach/timetable'
@@ -1201,6 +1211,7 @@ export interface FileRouteTypes {
     | '/teach/messages'
     | '/teach/papers'
     | '/teach/questions'
+    | '/teach/quiz-drafts'
     | '/teach/resources'
     | '/teach/room-setup'
     | '/teach/timetable'
@@ -1314,6 +1325,7 @@ export interface FileRouteTypes {
     | '/teach/messages'
     | '/teach/papers'
     | '/teach/questions'
+    | '/teach/quiz-drafts'
     | '/teach/resources'
     | '/teach/room-setup'
     | '/teach/timetable'
@@ -1940,6 +1952,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeachQuestionsRouteImport
       parentRoute: typeof TeachRoute
     }
+    '/teach/quiz-drafts': {
+      id: '/teach/quiz-drafts'
+      path: '/quiz-drafts'
+      fullPath: '/teach/quiz-drafts'
+      preLoaderRoute: typeof TeachQuizDraftsRouteImport
+      parentRoute: typeof TeachRoute
+    }
     '/teach/resources': {
       id: '/teach/resources'
       path: '/resources'
@@ -2334,6 +2353,7 @@ interface TeachRouteChildren {
   TeachMessagesRoute: typeof TeachMessagesRoute
   TeachPapersRoute: typeof TeachPapersRoute
   TeachQuestionsRoute: typeof TeachQuestionsRoute
+  TeachQuizDraftsRoute: typeof TeachQuizDraftsRoute
   TeachResourcesRoute: typeof TeachResourcesRoute
   TeachRoomSetupRoute: typeof TeachRoomSetupRoute
   TeachTimetableRoute: typeof TeachTimetableRoute
@@ -2358,6 +2378,7 @@ const TeachRouteChildren: TeachRouteChildren = {
   TeachMessagesRoute: TeachMessagesRoute,
   TeachPapersRoute: TeachPapersRoute,
   TeachQuestionsRoute: TeachQuestionsRoute,
+  TeachQuizDraftsRoute: TeachQuizDraftsRoute,
   TeachResourcesRoute: TeachResourcesRoute,
   TeachRoomSetupRoute: TeachRoomSetupRoute,
   TeachTimetableRoute: TeachTimetableRoute,

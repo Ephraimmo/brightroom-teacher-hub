@@ -486,3 +486,18 @@ Developed only, not tested. It runs on P10-01, so it stays off until an AI provi
   - a class the learner is in has the tutor off for that subject.
   - This is on top of P10-01's platform and school switches, the plan allowance, and the exam lock.
 - **Collections:** `ai_tutor_classes/{class_subject}` and `ai_tutor_family/{learner}`. Changes are written to the audit log.
+
+## Done in P10-03 (AI quiz and revision drafts)
+
+Developed only, not tested. It runs on P10-01, so it stays off until an AI provider is chosen.
+
+- **Asking for drafts.** On Teaching > AI quiz drafts (`/teach/quiz-drafts`), a teacher picks a grade and subject they teach, then a topic and/or notes to work from. They choose how many questions (1 to 10), which types (multiple choice, true or false, short answer, long answer) and the difficulty.
+- **Source permissions.** `ai_quiz_check` ([`functions/src/rpc/ai-quiz.ts`](../../functions/src/rpc/ai-quiz.ts)) runs as the teacher before any request:
+  - they must teach that grade and subject, or be the school's admin;
+  - notes must be a resource of that school, grade and subject that isn't archived;
+  - the notes must be the teacher's own, or have a licence recorded (P5-11);
+  - only the resource's teacher notes and description are sent, up to 12 000 characters.
+  - The notes are fenced and marked as material, not instructions.
+- **One request, same checks.** `draftQuiz` ([`src/lib/ai/ai.functions.ts`](../../src/lib/ai/ai.functions.ts)) makes one request through `runAi()` ([`run.server.ts`](../../src/lib/ai/run.server.ts)), so the P10-01 policy, allowance, safety and logging apply. `runAi()` is now shared by every AI server function. Its wellbeing redirect applies to learners only, so staff can prepare lessons on those topics.
+- **Reading the reply.** `parseQuizDrafts()` ([`src/domain/ai-quiz.ts`](../../src/domain/ai-quiz.ts)) turns the reply into question-bank forms. Anything malformed, of a type that wasn't asked for, or that the bank would refuse is dropped and counted.
+- **Teacher approval.** Drafts exist only on the page. Each one opens in the question bank editor (P8-01), where the teacher corrects it and saves it, or discards it. Only saved questions can go into tests, so nothing reaches learners without the teacher's approval.

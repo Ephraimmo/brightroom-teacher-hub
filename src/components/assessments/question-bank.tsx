@@ -304,7 +304,7 @@ function Bank({ institutionId }: { institutionId: string }) {
   );
 }
 
-function QuestionEditor({
+export function QuestionEditor({
   institutionId,
   targets,
   id,

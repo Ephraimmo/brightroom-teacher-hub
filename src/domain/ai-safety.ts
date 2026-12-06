@@ -171,6 +171,18 @@ export function aiUnavailableText(reason: string | null | undefined): string {
       return "Your school has switched this AI help off.";
     case "no_allowance":
       return "AI help isn't part of your current plan.";
+    case "not_teacher":
+      return "You can draft questions only for a grade and subject you teach.";
+    case "source_missing":
+      return "Those notes couldn't be found. They may have been archived.";
+    case "source_mismatch":
+      return "Those notes are for another grade or subject.";
+    case "source_licence":
+      return "Those notes aren't yours and have no licence recorded, so they can't be sent to AI. Record the licence in the library first.";
+    case "source_empty":
+      return "Those notes have no text to work from. Add teacher notes to the resource, or give a topic instead.";
+    case "no_drafts":
+      return "The AI didn't return usable questions. Try again, or change the topic.";
     case "parent_off":
       return "Your parent or guardian has switched the AI tutor off for you.";
     case "teacher_off":

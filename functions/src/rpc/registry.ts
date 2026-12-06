@@ -27,6 +27,7 @@ import { MESSAGING_HANDLERS } from "./messaging.js";
 import { NOTIFICATION_HANDLERS } from "./notifications.js";
 import { OFFLINE_PROGRESS_HANDLERS } from "./offline-progress.js";
 import { AI_HANDLERS } from "./ai.js";
+import { AI_QUIZ_HANDLERS } from "./ai-quiz.js";
 import { AI_TUTOR_HANDLERS } from "./ai-tutor.js";
 import { PAPER_EXTRACTION_HANDLERS } from "./paper-extraction.js";
 import { PAPER_HANDLERS } from "./papers.js";
@@ -96,4 +97,6 @@ export const HANDLERS: Record<string, RpcHandler> = {
   ...AI_HANDLERS,
   // P10-02: teacher and parent switches for the learner AI tutor
   ...AI_TUTOR_HANDLERS,
+  // P10-03: source permissions for AI quiz drafts
+  ...AI_QUIZ_HANDLERS,
 };

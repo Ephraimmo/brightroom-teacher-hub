@@ -5887,3 +5887,11 @@ html[data-contrast="high"] textarea {
   display: grid;
   gap: 8px;
 }
+
+/* P10-03: AI quiz drafts. */
+.quiz-options {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}

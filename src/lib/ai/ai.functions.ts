@@ -1,37 +1,31 @@
 /**
- * The only way the app reaches an AI model (tracker P10-01). Runs on the web
- * server, where the provider key lives.
- *
- *   1. Is a provider switched on? (AI_PROVIDER; off by default)
- *   2. ai_begin, as the signed-in person: platform, school, role, plan,
- *      exam-in-progress and allowance checks; counts the request.
- *   3. Safety: personal details removed; a wellbeing concern gets help
- *      numbers instead of a model answer.
- *   4. The model call, with age-appropriate instructions.
- *   5. The answer is checked for learners, then ai_finish records the outcome
- *      (numbers only: no question or answer text is stored).
- * Anything that goes wrong comes back as { ok: false, reason }, never as a
- * crash, so pages can say AI help isn't available and carry on.
+ * AI server functions (tracker P10-01 to P10-03). They run on the web server,
+ * where the provider key lives, and every one goes through runAi()
+ * (run.server.ts): provider switch, ai_begin policy and allowance checks,
+ * safety rules, the model call and the ai_finish log. Anything that goes
+ * wrong comes back as { ok: false, reason }, never as a crash, so pages can
+ * say AI help isn't available and carry on.
  */
 import { createServerFn } from "@tanstack/react-start";
 
 import {
-  AI_LABEL,
-  checkAnswer,
-  hasWellbeingConcern,
+  parseQuizDrafts,
+  QUIZ_INSTRUCTIONS,
+  QUIZ_TYPES,
+  quizMessage,
+  validateQuizRequest,
+  type QuizRequest,
+} from "@/domain/ai-quiz";
+import {
   MAX_MESSAGE_CHARS,
   MAX_MESSAGES,
-  prepareMessages,
-  systemPrompt,
-  WELLBEING_REPLY,
-  type AgeBand,
   type AiAudience,
   type AiFeature,
   type AiMessage,
   type TutorMode,
 } from "@/domain/ai-safety";
+import { DIFFICULTIES, type QuestionForm } from "@/domain/questions";
 import { requireFirebaseAuth, serverRpc } from "@/integrations/firebase/auth-middleware";
-import { logger } from "@/lib/logging/logger";
 import { withSafeErrors } from "@/lib/safe-error";
 
 import type { ProviderSetup } from "./providers.server";
@@ -94,42 +88,6 @@ export function validateAskAi(input: unknown): AskAiInput {
   };
 }
 
-interface Begin {
-  allowed: boolean;
-  reason: string | null;
-  request_id?: string;
-  age_band?: AgeBand;
-  grade_code?: string | null;
-  month_remaining?: number;
-}
-
-async function finish(
-  idToken: string,
-  requestId: string,
-  outcome: string,
-  extra: {
-    flags: string[];
-    inputChars: number;
-    outputChars?: number;
-    tokens?: number | null;
-    provider?: string;
-    model?: string;
-  },
-) {
-  const { error } = await serverRpc(idToken, "ai_finish", {
-    p_request_id: requestId,
-    p_outcome: outcome,
-    p_flags: extra.flags,
-    p_input_chars: extra.inputChars,
-    p_output_chars: extra.outputChars ?? 0,
-    p_tokens: extra.tokens ?? null,
-    p_provider: extra.provider ?? null,
-    p_model: extra.model ?? null,
-  });
-  // The answer still goes back; the log entry just stays "started".
-  if (error) logger.warn("ai.finish_failed", { outcome });
-}
-
 export const askAi = createServerFn({ method: "POST" })
   .middleware([requireFirebaseAuth])
   .inputValidator(validateAskAi)
@@ -138,81 +96,115 @@ export const askAi = createServerFn({ method: "POST" })
       const last = data.messages[data.messages.length - 1]!;
       if (last.role !== "user" || !last.content.trim()) return { ok: false, reason: "empty" };
       if (last.content.length > MAX_MESSAGE_CHARS) return { ok: false, reason: "too_long" };
+      const { runAi } = await import("./run.server");
+      return runAi(context.idToken, data);
+    }),
+  );
 
-      const { AiProviderError, pickProvider } = await import("./providers.server");
-      const provider = pickProvider();
-      if (!provider) return { ok: false, reason: "provider_off" };
+// --- P10-03: quiz and revision drafts -------------------------------------------------------------
 
-      const begin = await serverRpc<Begin>(context.idToken, "ai_begin", {
-        p_feature: data.feature,
-        p_institution_id: data.institutionId,
-        p_audience: data.audience,
-        p_subject: data.subjectCode ?? null,
-      });
-      if (begin.error || !begin.data) return { ok: false, reason: "unavailable" };
-      const b = begin.data;
-      if (!b.allowed || !b.request_id) return { ok: false, reason: b.reason ?? "unavailable" };
-      const requestId = b.request_id;
+export type DraftQuizResult =
+  | {
+      ok: true;
+      drafts: QuestionForm[];
+      dropped: number;
+      label: string;
+      monthRemaining: number | null;
+    }
+  | { ok: false; reason: string };
 
-      const prepared = prepareMessages(data.messages);
-      const flags = [...prepared.flags];
-      const userText = data.messages
-        .filter((m) => m.role === "user")
-        .map((m) => m.content)
-        .join("\n");
-      if (hasWellbeingConcern(userText)) {
-        await finish(context.idToken, requestId, "safety_redirect", {
-          flags: [...flags, "wellbeing"],
-          inputChars: prepared.inputChars,
-        });
-        return {
-          ok: true,
-          text: WELLBEING_REPLY,
-          kind: "safety",
-          label: "From LearnBridge's safety rules, not the AI.",
-          monthRemaining: (b.month_remaining ?? 0) + 1,
-        };
-      }
+export function validateDraftQuiz(input: unknown): QuizRequest {
+  const v = (input ?? {}) as Record<string, unknown>;
+  const s = (k: string, max: number) =>
+    typeof v[k] === "string" ? (v[k] as string).slice(0, max) : "";
+  const types = Array.isArray(v["types"])
+    ? QUIZ_TYPES.map((t) => t.value).filter((t) => (v["types"] as unknown[]).includes(t))
+    : [];
+  const difficulty = DIFFICULTIES.find((d) => d.value === v["difficulty"])?.value ?? "medium";
+  const r: QuizRequest = {
+    institutionId: s("institutionId", 80),
+    gradeCode: s("gradeCode", 20),
+    gradeLabel: s("gradeLabel", 40),
+    subjectCode: s("subjectCode", 40),
+    subjectName: s("subjectName", 80),
+    topic: s("topic", 200),
+    resourceId: typeof v["resourceId"] === "string" && v["resourceId"] ? v["resourceId"] : null,
+    count: typeof v["count"] === "number" ? Math.round(v["count"]) : 0,
+    types,
+    difficulty,
+  };
+  if (!r.institutionId || Object.keys(validateQuizRequest(r)).length > 0) {
+    throw Object.assign(new Error("Invalid quiz request"), { code: "LBR02" });
+  }
+  return r;
+}
 
-      let completion;
-      try {
-        completion = await provider.complete({
-          system: systemPrompt({
-            feature: data.feature,
-            band: b.age_band ?? "adult",
-            subject: data.subject ?? null,
-            grade: b.grade_code ?? null,
-            mode: data.mode ?? null,
-          }),
-          messages: prepared.messages,
-          maxTokens: data.maxTokens ?? 800,
-        });
-      } catch (e) {
-        const reason = e instanceof AiProviderError ? e.reason : "unavailable";
-        logger.warn("ai.provider_failed", { provider: provider.name, reason });
-        await finish(context.idToken, requestId, "provider_failed", {
-          flags: [...flags, reason],
-          inputChars: prepared.inputChars,
-          provider: provider.name,
-        });
+/**
+ * Drafts quiz questions for a teacher. Checks the teacher teaches that grade
+ * and subject and may use the chosen notes (ai_quiz_check), then makes one AI
+ * request. Nothing is saved: the teacher reviews each draft and saves it to
+ * the question bank.
+ */
+export const draftQuiz = createServerFn({ method: "POST" })
+  .middleware([requireFirebaseAuth])
+  .inputValidator(validateDraftQuiz)
+  .handler(({ data, context }) =>
+    withSafeErrors("ai.draft_quiz", async (): Promise<DraftQuizResult> => {
+      const check = await serverRpc<{ source: { title: string; text: string } | null }>(
+        context.idToken,
+        "ai_quiz_check",
+        {
+          p_institution_id: data.institutionId,
+          p_grade: data.gradeCode,
+          p_subject: data.subjectCode,
+          p_resource_id: data.resourceId,
+        },
+      );
+      if (check.error || !check.data) {
+        const code = check.error?.code ?? "";
+        const reason =
+          code === "LBRA2"
+            ? "source_mismatch"
+            : code === "LBRA3"
+              ? "source_licence"
+              : code === "LBRA4"
+                ? "source_empty"
+                : code === "42501"
+                  ? "not_teacher"
+                  : code === "LBR03"
+                    ? "source_missing"
+                    : "unavailable";
         return { ok: false, reason };
       }
-
-      const checked = checkAnswer(completion.text, data.audience);
-      await finish(context.idToken, requestId, checked.blocked ? "output_blocked" : "answered", {
-        flags: checked.blocked ? [...flags, "output_blocked"] : flags,
-        inputChars: prepared.inputChars,
-        outputChars: checked.text.length,
-        tokens: completion.tokens,
-        provider: provider.name,
-        model: completion.model,
+      const { runAi } = await import("./run.server");
+      const result = await runAi(context.idToken, {
+        feature: "quiz",
+        audience: "teacher",
+        institutionId: data.institutionId,
+        subject: data.subjectName,
+        messages: [{ role: "user", content: quizMessage(data, check.data.source) }],
+        maxTokens: 2000,
+        extraSystem: QUIZ_INSTRUCTIONS,
       });
+      if (!result.ok) return result;
+      if (result.kind !== "answer") return { ok: false, reason: "unavailable" };
+      const parsed = parseQuizDrafts(
+        result.text,
+        {
+          gradeCode: data.gradeCode,
+          subjectCode: data.subjectCode,
+          topic: data.topic.trim() || check.data.source?.title || "",
+          difficulty: data.difficulty,
+        },
+        data.types,
+      );
+      if (parsed.drafts.length === 0) return { ok: false, reason: "no_drafts" };
       return {
         ok: true,
-        text: checked.text,
-        kind: "answer",
-        label: AI_LABEL,
-        monthRemaining: b.month_remaining ?? null,
+        drafts: parsed.drafts,
+        dropped: parsed.dropped,
+        label: result.label,
+        monthRemaining: result.monthRemaining,
       };
     }),
   );

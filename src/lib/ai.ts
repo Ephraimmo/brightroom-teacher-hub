@@ -13,7 +13,9 @@ import {
   type AiMessage,
   type TutorMode,
 } from "@/domain/ai-safety";
-import type { AskAiResult } from "@/lib/ai/ai.functions";
+import type { QuizRequest, QuizType } from "@/domain/ai-quiz";
+import { EMPTY_QUESTION, type QuestionForm } from "@/domain/questions";
+import type { AskAiResult, DraftQuizResult } from "@/lib/ai/ai.functions";
 import { rpc } from "@/lib/rpc";
 
 export const AI_FEATURE_LIST: { id: AiFeature; label: string; who: string }[] = [
@@ -339,4 +341,71 @@ export async function setChildTutor(learnerId: string, enabled: boolean): Promis
   }
   const { error } = await rpc("set_child_tutor", { p_learner_id: learnerId, p_enabled: enabled });
   if (error) throw error;
+}
+
+// --- Quiz and revision drafts (P10-03) ------------------------------------------------------------
+
+/** Draft questions for the teacher to check. Nothing is saved until they save a draft to the bank. */
+export async function draftQuizQuestions(request: QuizRequest): Promise<DraftQuizResult> {
+  if (isDemo()) {
+    demoState.used += 1;
+    const base = {
+      ...EMPTY_QUESTION,
+      gradeCode: request.gradeCode,
+      subjectCode: request.subjectCode,
+      topic: (request.topic.trim() || "Demo topic").slice(0, 100),
+      difficulty: request.difficulty,
+    };
+    const samples: QuestionForm[] = [
+      {
+        ...base,
+        type: "multiple_choice",
+        prompt: "Demo draft: which of these is a prime number?",
+        marks: "1",
+        options: [
+          { text: "9", correct: false },
+          { text: "15", correct: false },
+          { text: "17", correct: true },
+          { text: "21", correct: false },
+        ],
+      },
+      {
+        ...base,
+        type: "true_false",
+        prompt: "Demo draft: every even number greater than 2 is a prime number.",
+        marks: "1",
+        answer: false,
+      },
+      {
+        ...base,
+        type: "short_answer",
+        prompt: "Demo draft: what is the lowest common multiple of 4 and 6?",
+        marks: "2",
+        accepted: "12\ntwelve",
+      },
+      {
+        ...base,
+        type: "long_answer",
+        prompt:
+          "Demo draft: explain, with an example, how to find the highest common factor of two numbers.",
+        marks: "4",
+        guide:
+          "Lists the factors of both numbers, picks the largest shared one, and gives a correct example.",
+      },
+    ];
+    const drafts = samples.filter((q) => request.types.includes(q.type as QuizType));
+    return {
+      ok: true,
+      drafts: drafts.slice(0, request.count),
+      dropped: 0,
+      label: AI_LABEL,
+      monthRemaining: Math.max(50 - demoState.used, 0),
+    };
+  }
+  try {
+    const { draftQuiz } = await import("@/lib/ai/ai.functions");
+    return await draftQuiz({ data: request });
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
 }
