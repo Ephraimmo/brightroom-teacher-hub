@@ -1,0 +1,127 @@
+/**
+ * Submission calls (P7-02, db/pending/P7-02-submissions.sql). The database
+ * decides who may hand in what, and who may open a learner's files.
+ */
+
+import type { SubmissionStatus } from "@/domain/submissions";
+import type { AttachedFile } from "@/lib/assignments";
+import {
+  checkFile,
+  putFileInSlot,
+  removeUnfinishedUpload,
+  type UploadSlot,
+  type UploadedFile,
+} from "@/lib/files";
+import { rpc } from "@/lib/rpc";
+
+// Not in the generated types until Lovable applies the SQL.
+// The Firebase rpc function (docs/plan/13-firebase-migration.md).
+const db = { rpc };
+
+export interface SubmissionVersion {
+  version: number;
+  submittedAt: string;
+  late: boolean;
+  text: string;
+  files: AttachedFile[];
+}
+
+export interface MySubmission {
+  assignmentId: string;
+  status: SubmissionStatus;
+  version: number;
+  submittedAt: string | null;
+  late: boolean;
+  open: boolean;
+  draftText: string;
+  draftFiles: AttachedFile[];
+  versions: SubmissionVersion[];
+}
+
+type Row = Record<string, unknown>;
+export const toFiles = (v: unknown): AttachedFile[] =>
+  ((v as Row[] | null) ?? []).map((f) => ({
+    id: String(f["id"]),
+    path: String(f["path"]),
+    name: String(f["name"]),
+    type: String(f["type"]),
+    size: Number(f["size"] ?? 0),
+    blocked: Boolean(f["blocked"]),
+  }));
+
+export async function listMySubmissions(): Promise<MySubmission[]> {
+  const { data, error } = await db.rpc("my_submissions");
+  if (error) {
+    if (error.code === "PGRST202") return [];
+    throw error;
+  }
+  return ((data as Row[] | null) ?? []).map((r) => ({
+    assignmentId: String(r["assignment_id"]),
+    status: r["status"] as SubmissionStatus,
+    version: Number(r["version"] ?? 0),
+    submittedAt: (r["submitted_at"] as string | null) ?? null,
+    late: Boolean(r["late"]),
+    open: Boolean(r["open"]),
+    draftText: String(r["draft_text"] ?? ""),
+    draftFiles: toFiles(r["draft_files"]),
+    versions: ((r["versions"] as Row[] | null) ?? []).map((v) => ({
+      version: Number(v["version"]),
+      submittedAt: String(v["submitted_at"]),
+      late: Boolean(v["late"]),
+      text: String(v["text"] ?? ""),
+      files: toFiles(v["files"]),
+    })),
+  }));
+}
+
+/** Upload a file or photo as part of an answer: ask, upload, confirm. */
+export async function uploadSubmissionFile(
+  assignmentId: string,
+  file: File,
+): Promise<UploadedFile> {
+  const { name, type } = await checkFile(file);
+  const begun = await db.rpc("begin_submission_upload", {
+    p_assignment_id: assignmentId,
+    p_file_name: name,
+    p_mime_type: type,
+    p_size_bytes: file.size,
+  });
+  if (begun.error) throw begun.error;
+  const row = ((begun.data as UploadSlot[] | null) ?? [])[0];
+  if (!row) throw new Error("No upload slot was given");
+  await putFileInSlot(row, file, type);
+  const finished = await db.rpc("finish_submission_upload", { p_upload_id: row.id });
+  if (finished.error) {
+    await removeUnfinishedUpload(row);
+    throw finished.error;
+  }
+  return { id: row.id, name, type, size: file.size };
+}
+
+export async function saveSubmissionDraft(
+  assignmentId: string,
+  text: string,
+  fileIds: string[],
+): Promise<void> {
+  const { error } = await db.rpc("save_submission_draft", {
+    p_assignment_id: assignmentId,
+    p_text: text,
+    p_file_ids: fileIds,
+  });
+  if (error) throw error;
+}
+
+/** Hand in. Returns the version number. */
+export async function submitAssignment(
+  assignmentId: string,
+  text: string,
+  fileIds: string[],
+): Promise<number> {
+  const { data, error } = await db.rpc("submit_assignment", {
+    p_assignment_id: assignmentId,
+    p_text: text,
+    p_file_ids: fileIds,
+  });
+  if (error) throw error;
+  return Number(data);
+}

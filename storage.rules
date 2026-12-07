@@ -1,0 +1,28 @@
+rules_version = '2';
+
+// Deny by default. Files are uploaded and downloaded through short-lived
+// signed URLs issued by the `rpc` Cloud Function after its permission checks.
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Profile photos (P2-04): private; each person only touches their own
+    // folder. JPEG, PNG or WebP, at most 2 MB. Many users are children, so
+    // photos are read with the SDK (rules checked every time), never public URLs.
+    match /avatars/{userId}/{file} {
+      allow read, delete: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId
+        && request.resource.size <= 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+
+    // Learning files (F4, P5-02): no direct access at all. The rpc Cloud
+    // Function checks who may upload or read a file and hands out signed
+    // links (upload: 15 minutes, download: 5 minutes); see functions/src/rpc/storage.ts.
+    match /learning-files/{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

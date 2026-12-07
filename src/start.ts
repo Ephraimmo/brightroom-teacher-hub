@@ -1,19 +1,29 @@
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "./lib/error-page";
-import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
+import { logger } from "./lib/logging/logger";
+import { redactPath } from "./lib/logging/redact";
+import { REQUEST_ID_HEADER, requestIdOf } from "./lib/request-id";
+import { attachFirebaseAuth } from "@/integrations/firebase/auth-middleware";
 
-const errorMiddleware = createMiddleware().server(async ({ next }) => {
+const errorMiddleware = createMiddleware().server(async ({ next, request, pathname }) => {
   try {
     return await next();
   } catch (error) {
     if (error != null && typeof error === "object" && "statusCode" in error) {
       throw error;
     }
-    console.error(error);
-    return new Response(renderErrorPage(), {
+    // Set by src/server.ts for every request.
+    const requestId = requestIdOf(request);
+    logger.error("server.request_failed", {
+      requestId,
+      error,
+      method: request.method,
+      path: redactPath(pathname),
+    });
+    return new Response(renderErrorPage(requestId), {
       status: 500,
-      headers: { "content-type": "text/html; charset=utf-8" },
+      headers: { "content-type": "text/html; charset=utf-8", [REQUEST_ID_HEADER]: requestId },
     });
   }
 });
@@ -27,11 +37,10 @@ const csrfMiddleware = createCsrfMiddleware({
 
 // requestMiddleware runs on every request; functionMiddleware only on server functions, where
 // client sendContext is unvalidated input. Append to these arrays, never replace them.
-// Enabling Lovable Cloud adds functionMiddleware: [attachSupabaseAuth], the bearer token that
-// requireSupabaseAuth server functions need. Add it by hand only if Lovable Cloud or a
-// user-managed Supabase project is connected, no middleware here sets Authorization, and the
-// project did not intentionally replace it.
+// attachFirebaseAuth sends the Firebase ID token that requireFirebaseAuth server functions
+// need (docs/plan/13-firebase-migration.md). If Lovable re-adds attachSupabaseAuth here,
+// Lovable Cloud is still connected: disconnect it in the Lovable editor and remove it again.
 export const startInstance = createStart(() => ({
-  functionMiddleware: [attachSupabaseAuth],
+  functionMiddleware: [attachFirebaseAuth],
   requestMiddleware: [errorMiddleware, csrfMiddleware],
 }));

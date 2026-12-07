@@ -16,7 +16,7 @@ Estimates are monthly, in US dollars because most providers bill in dollars, con
 | Live video minutes                            | ~76,000                                   | ~1.5 million                                   | ~15 million                                             |
 | **LiveKit Cloud**                             | $50 (Ship plan, 150k minutes included)    | ~$505 (Scale plan, 1.5M included)              | ~$5,950 at list price (enterprise pricing likely lower) |
 | _Agora, for comparison_                       | _~$265_                                   | _~$6,000_                                      | _~$60,000_                                              |
-| Database, auth, storage (Lovable Cloud)       | $25–50                                    | $150–400                                       | $800–2,000                                              |
+| Database, auth, functions, storage (Firebase) | $0–25                                     | $100–400                                       | $800–2,500                                              |
 | Lovable subscription                          | $25–50                                    | $50                                            | $50–100                                                 |
 | Recording storage (R2) + recording processing | $10–50                                    | $170–470                                       | $1,700–4,700                                            |
 | Email                                         | $0 (free tier)                            | $20                                            | $90–200                                                 |
@@ -24,8 +24,8 @@ Estimates are monthly, in US dollars because most providers bill in dollars, con
 | AI (capped allowance)                         | $50–300                                   | $400–2,000                                     | $4,000–20,000                                           |
 | OCR and document conversion                   | $5–20                                     | $30–100                                        | $200–500                                                |
 | Monitoring                                    | $0 (free tiers)                           | $30–50                                         | $100–300                                                |
-| **Total**                                     | **≈ $175–530**<br/>R3,200–9,500           | **≈ $1,600–3,800**<br/>R29,000–68,000          | **≈ $14,500–35,500**<br/>R260,000–640,000               |
-| **Per learner**                               | $0.60–1.75 (R11–32)                       | $0.32–0.76 (R6–14)                             | $0.29–0.71 (R5–13)                                      |
+| **Total**                                     | **≈ $150–505**<br/>R2,700–9,100           | **≈ $1,550–3,800**<br/>R28,000–68,000          | **≈ $14,500–36,000**<br/>R260,000–650,000               |
+| **Per learner**                               | $0.50–1.68 (R9–30)                        | $0.31–0.76 (R6–14)                             | $0.29–0.72 (R5–13)                                      |
 
 **What drives the ranges:**
 
@@ -36,7 +36,7 @@ Estimates are monthly, in US dollars because most providers bill in dollars, con
 ### Costs to confirm with providers
 
 - **LiveKit** may also charge for bandwidth and for recording processing. Run its pricing calculator with the Phase 2 trial data.
-- **Lovable Cloud** bills in credits rather than dollars. The database line uses equivalent Supabase pricing (Pro plan from $25, 8 GB database and 250 GB transfer included) as a benchmark.
+- **Firebase** (Blaze plan, pay as you go) bills per Firestore read, write and stored GB, per Cloud Functions call and compute time, and per Storage GB and download. The free daily quotas probably cover the pilot. The Growth and Scale figures are **rough, unverified estimates**: price them with the Firebase pricing calculator for the `africa-south1` region, which costs more than the US regions. The biggest driver is Firestore reads, because every screen load runs a function that reads several documents. Two-step sign-in for admins needs Identity Platform; check its per-user charge.
 - **tldraw**, if chosen for the whiteboard, needs a commercial licence; ask for a quote. Excalidraw is free.
 
 ## Payment fees (scale with revenue)
@@ -75,6 +75,6 @@ PayFast says its fees can be negotiated as volume grows. As a sense of scale: at
 - LiveKit: [pricing](https://www.livekit.com/pricing), [billing docs](https://docs.livekit.io/deploy/admin/billing/), [regions](https://docs.livekit.io/deploy/admin/regions/region-pinning), [third-party plan summary](https://apicostcalc.com/livekit.html)
 - Agora: [video calling pricing](https://www.agora.io/en/pricing/video-calling), [pricing docs](https://docs.agora.io/en/video-calling/overview/pricing)
 - PayFast: [fees](https://payfast.io/fees)
-- Supabase: [pricing](https://supabase.com/pricing), [billing](https://supabase.com/docs/guides/platform/org-based-billing)
+- Firebase: [pricing](https://firebase.google.com/pricing) (added 4 December 2026, figures not yet checked)
 - Lovable: [usage and costs](https://docs.lovable.dev/features/usage-and-costs), [pricing](https://lovable.dev/pricing)
 - SMS: [Clickatell SA](https://clickatell.com/promotions/bulk-sms-south-africa), [ITWeb price comparison](https://www.itweb.co.za/article/new-price-comparison-reveals-sas-cheapest-bulk-sms-provider/xA9POvNE6a9qo4J8)

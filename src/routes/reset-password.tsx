@@ -5,7 +5,7 @@ import { ArrowLeft, GraduationCap, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/integrations/supabase/client";
+import { completePasswordReset, recoveryValid as checkRecoveryLink } from "@/lib/auth-client";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
@@ -31,13 +31,13 @@ function ResetPasswordPage() {
 
   useEffect(() => {
     let mounted = true;
-    const recoveryType =
-      new URLSearchParams(window.location.hash.replace(/^#/, "")).get("type") === "recovery";
-    void supabase.auth.getUser().then(({ data, error: authError }) => {
-      if (!mounted) return;
-      setRecoveryValid(recoveryType && !authError && Boolean(data.user));
-      setChecking(false);
-    });
+    void checkRecoveryLink()
+      .catch(() => false)
+      .then((valid: boolean) => {
+        if (!mounted) return;
+        setRecoveryValid(valid);
+        setChecking(false);
+      });
     return () => {
       mounted = false;
     };
@@ -48,8 +48,7 @@ function ResetPasswordPage() {
     setBusy(true);
     setError("");
     setMessage("");
-    const { error: updateError } = await supabase.auth.updateUser({ password });
-    if (updateError) {
+    if (!(await completePasswordReset(password))) {
       setError("The password could not be changed. Request a fresh reset link and try again.");
     } else {
       setMessage("Your password has been changed. You can now sign in with it.");

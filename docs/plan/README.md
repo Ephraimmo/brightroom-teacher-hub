@@ -17,6 +17,8 @@ This folder is the technical plan for the hybrid learning platform. It answers s
 | 8   | [Testing](08-testing.md)                         | How each part is checked, including the 28 acceptance tests                                                     |
 | 9   | [Deployment](09-deployment.md)                   | Environments, releases, monitoring and backups                                                                  |
 | 10  | [Costs](10-costs.md)                             | Monthly running costs at 300, 5,000 and 50,000 learners                                                         |
+| 11  | [User journeys](11-user-journeys.md)             | How each role moves from registration to teaching, homework, exams, payment and reporting                       |
+| 13  | [Moving to Firebase](13-firebase-migration.md)   | Replacing Supabase with Firestore, Firebase Auth and Cloud Functions, in stages F0 to F10                       |
 
 ---
 
@@ -25,7 +27,7 @@ This folder is the technical plan for the hybrid learning platform. It answers s
 The existing project is a working foundation. The plan builds on it rather than replacing it.
 
 - **App:** TanStack Start (React 19, TypeScript). It is built and hosted through Lovable and runs on Cloudflare's edge network.
-- **Backend:** Lovable Cloud, which is a managed Supabase. It provides the Postgres database, sign-in and file storage.
+- **Backend:** Firebase (since F10, [plan 13](13-firebase-migration.md)): Cloud Firestore, Authentication, Cloud Functions and Storage. Lovable still builds and hosts the web app.
 - **Working today:**
   - email and password sign-up and sign-in, password reset, and Google and Lovable sign-in
   - a profile page
@@ -85,4 +87,4 @@ Still open:
 
 4. **Working copy.** This folder is a downloaded copy, not a git checkout. Changes here reach Lovable only once they are pushed to the connected GitHub repository.
 5. **The in-progress Lovable plan** (`remaining-learning-platform-ui`). Pausing it is recommended.
-6. **Data location and POPIA.** Confirm which region Lovable Cloud stores data in, and get legal sign-off before real learner data is loaded.
+6. **Data location and POPIA.** Firestore, Functions and Storage are set to `africa-south1` (Johannesburg); Firebase Authentication data is stored by Google globally. Get legal sign-off before real learner data is loaded.

@@ -16,6 +16,11 @@ dist-ssr
 .nitro
 *.local
 
+# Environment files. Only .env (public values, written by Lovable) and the
+# .env.example template are committed. Secrets belong in Lovable Secrets.
+.env.*
+!.env.example
+
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars
@@ -30,3 +35,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Playwright output
+test-results/
+playwright-report/
+
+# Firebase Cloud Functions build output
+functions/lib/
+functions/node_modules/
+.firebase/
+firebase-debug.log
+firestore-debug.log

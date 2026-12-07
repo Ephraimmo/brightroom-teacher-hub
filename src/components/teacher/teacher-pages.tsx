@@ -24,7 +24,9 @@ import {
   teacherSampleLessons,
   teacherSampleResources,
 } from "@/domain/teacher-sample-data";
-import { TeacherWorkspace, type WorkspaceSection } from "@/components/teacher/teacher-workspace";
+import { TeacherDashboard } from "@/components/teacher/teacher-dashboard";
+import { TeacherMyClasses } from "@/components/teacher/teacher-my-classes";
+import { TeacherWorkspace } from "@/components/teacher/teacher-workspace";
 
 const statCards = [
   {
@@ -218,133 +220,33 @@ function AttendanceChart() {
 }
 
 export function TeacherOverview() {
-  const [search, setSearch] = useState("");
   return (
     <TeacherWorkspace
-      active="overview"
       title="Your teaching day"
-      description="A clear view of classes, learner progress, and work that needs your attention."
+      description="Today's lessons, your classes and what's changed with your learners."
+      sample={false}
       actions={
         <Button variant="outline" asChild>
-          <Link to="/timetable">
+          <Link to="/teach/timetable">
             Open timetable <ArrowRight aria-hidden="true" />
           </Link>
         </Button>
       }
     >
-      <section className="metrics-grid" aria-label="Teaching summary">
-        {statCards.map((stat) => (
-          <StatCard key={stat.label} {...stat} />
-        ))}
-      </section>
-
-      <div className="overview-grid">
-        <section className="workspace-panel">
-          <div className="section-heading">
-            <div>
-              <p className="section-eyebrow">MONDAY · 23 NOVEMBER</p>
-              <h2>Today’s lessons</h2>
-            </div>
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/timetable">
-                Full week <ArrowRight aria-hidden="true" />
-              </Link>
-            </Button>
-          </div>
-          <SearchField value={search} onChange={setSearch} label="Search lessons" />
-          <LessonRows query={search} day="Mon" />
-        </section>
-
-        <section className="workspace-panel attention-panel">
-          <div className="section-heading">
-            <div>
-              <p className="section-eyebrow">STUDENT WORK</p>
-              <h2>Needs your attention</h2>
-            </div>
-            <span className="count-badge">12</span>
-          </div>
-          <p className="panel-intro">A few quick reviews will keep your classes moving.</p>
-          <AssignmentRows filter="marking" />
-          <Button variant="outline" className="panel-footer-action" asChild>
-            <Link to="/homework">
-              Review homework <ArrowRight aria-hidden="true" />
-            </Link>
-          </Button>
-        </section>
-
-        <section className="workspace-panel attendance-panel">
-          <div className="section-heading">
-            <div>
-              <p className="section-eyebrow">THIS WEEK</p>
-              <h2>Class attendance</h2>
-            </div>
-            <span className="trend-label">
-              <ArrowUpRight aria-hidden="true" /> 2.4%
-            </span>
-          </div>
-          <div className="attendance-summary">
-            <strong>94%</strong>
-            <span>average across your classes</span>
-          </div>
-          <AttendanceChart />
-        </section>
-
-        <section className="workspace-panel classes-panel">
-          <div className="section-heading">
-            <div>
-              <p className="section-eyebrow">YOUR GROUPS</p>
-              <h2>Class overview</h2>
-            </div>
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/classes">
-                All classes <ArrowRight aria-hidden="true" />
-              </Link>
-            </Button>
-          </div>
-          <div className="compact-class-list">
-            {teacherSampleClasses.slice(0, 3).map((group) => (
-              <div className="compact-class-row" key={group.id}>
-                <span className={`subject-mark subject-mark--${group.accent}`}>
-                  <BookOpen aria-hidden="true" />
-                </span>
-                <span className="compact-class-copy">
-                  <strong>
-                    {group.grade} · {group.subject}
-                  </strong>
-                  <small>
-                    {group.learners} learners · {group.room}
-                  </small>
-                </span>
-                <span className="compact-attendance">{group.attendance}%</span>
-              </div>
-            ))}
-          </div>
-        </section>
-      </div>
+      <TeacherDashboard />
     </TeacherWorkspace>
   );
 }
 
 export function TeacherClassesPage() {
-  const [search, setSearch] = useState("");
-  const visibleClasses = useMemo(
-    () =>
-      teacherSampleClasses.filter((group) =>
-        `${group.grade} ${group.subject} ${group.room}`
-          .toLowerCase()
-          .includes(search.toLowerCase()),
-      ),
-    [search],
-  );
-
   return (
     <TeacherWorkspace
-      active="classes"
       title="My classes"
-      description="Your groups, subjects, and learner attendance at a glance."
+      description="The classes and subjects your school has assigned to you, with their class lists."
+      sample={false}
       actions={
         <Button variant="outline" asChild>
-          <Link to="/timetable">
+          <Link to="/teach/timetable">
             View timetable <CalendarClock aria-hidden="true" />
           </Link>
         </Button>
@@ -353,46 +255,11 @@ export function TeacherClassesPage() {
       <section className="workspace-panel full-panel">
         <div className="section-heading">
           <div>
-            <p className="section-eyebrow">4 ACTIVE GROUPS</p>
-            <h2>Teaching groups</h2>
+            <p className="section-eyebrow">ASSIGNED BY YOUR SCHOOL</p>
+            <h2>Classes and subjects</h2>
           </div>
-          <span className="subtle-count">113 learners</span>
         </div>
-        <SearchField value={search} onChange={setSearch} label="Search classes or subjects" />
-        <div className="class-table" role="table" aria-label="Teaching groups">
-          <div className="class-table-heading" role="row">
-            <span role="columnheader">Class</span>
-            <span role="columnheader">Learners</span>
-            <span role="columnheader">Attendance</span>
-            <span role="columnheader">Room</span>
-          </div>
-          {visibleClasses.map((group) => (
-            <div className="class-table-row" role="row" key={group.id}>
-              <span className="class-table-name" role="cell">
-                <span className={`subject-mark subject-mark--${group.accent}`}>
-                  <BookOpen aria-hidden="true" />
-                </span>
-                <span>
-                  <strong>{group.grade}</strong>
-                  <small>{group.subject}</small>
-                </span>
-              </span>
-              <span className="class-table-learners" role="cell">
-                {group.learners}
-              </span>
-              <span className="class-table-attendance" role="cell">
-                <span>{group.attendance}%</span>
-                <Progress value={group.attendance} aria-label={`${group.attendance}% attendance`} />
-              </span>
-              <span className="class-table-room" role="cell">
-                {group.room}
-              </span>
-            </div>
-          ))}
-          {visibleClasses.length === 0 ? (
-            <p className="empty-state">No classes match this search.</p>
-          ) : null}
-        </div>
+        <TeacherMyClasses />
       </section>
     </TeacherWorkspace>
   );
@@ -404,7 +271,6 @@ export function TeacherTimetablePage() {
 
   return (
     <TeacherWorkspace
-      active="timetable"
       title="Timetable"
       description="Plan your teaching week and see each lesson’s time and location."
     >
@@ -466,7 +332,6 @@ export function TeacherResourcesPage() {
   );
   return (
     <TeacherWorkspace
-      active="resources"
       title="Learning resources"
       description="A sample library of notes and revision material organized by class."
     >
@@ -498,58 +363,6 @@ export function TeacherResourcesPage() {
           ) : null}
         </div>
         <p className="resource-note">Files are not connected in this sample workspace.</p>
-      </section>
-    </TeacherWorkspace>
-  );
-}
-
-export function TeacherHomeworkPage() {
-  const [filter, setFilter] = useState<"all" | "marking" | "due">("all");
-  const [search, setSearch] = useState("");
-  const filterOptions = [
-    { id: "all", label: "All work" },
-    { id: "marking", label: "Needs marking" },
-    { id: "due", label: "Due soon" },
-  ] as const;
-
-  return (
-    <TeacherWorkspace
-      active="homework"
-      title="Homework & tests"
-      description="Keep track of upcoming work and submissions from your classes."
-    >
-      <section className="workspace-panel full-panel">
-        <div className="section-heading">
-          <div>
-            <p className="section-eyebrow">12 SUBMISSIONS NEED REVIEW</p>
-            <h2>Assignment tracker</h2>
-          </div>
-          <span className="subtle-count">3 sample assignments</span>
-        </div>
-        <div className="homework-tools">
-          <div className="segmented-control" role="group" aria-label="Filter assignments">
-            {filterOptions.map((option) => (
-              <Button
-                key={option.id}
-                variant={filter === option.id ? "secondary" : "ghost"}
-                size="sm"
-                type="button"
-                aria-pressed={filter === option.id}
-                onClick={() => setFilter(option.id)}
-              >
-                {option.label}
-              </Button>
-            ))}
-          </div>
-          <SearchField value={search} onChange={setSearch} label="Search assignments" />
-        </div>
-        <AssignmentRows filter={filter} query={search} />
-        <div className="homework-summary">
-          <ArrowDownRight aria-hidden="true" />
-          <span>
-            Late work and returned assignments will appear here when learner records are connected.
-          </span>
-        </div>
       </section>
     </TeacherWorkspace>
   );

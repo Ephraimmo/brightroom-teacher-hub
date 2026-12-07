@@ -10,22 +10,141 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AccessPendingRouteImport } from './routes/access-pending'
 import { Route as AccountRouteImport } from './routes/account'
+import { Route as AccountSuspendedRouteImport } from './routes/account-suspended'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClassesRouteImport } from './routes/classes'
+import { Route as DesignSystemRouteImport } from './routes/design-system'
+import { Route as FamilyRouteImport } from './routes/family'
 import { Route as HomeworkRouteImport } from './routes/homework'
+import { Route as LearnRouteImport } from './routes/learn'
+import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ResourcesRouteImport } from './routes/resources'
+import { Route as SchoolRouteImport } from './routes/school'
+import { Route as TeachRouteImport } from './routes/teach'
 import { Route as TimetableRouteImport } from './routes/timetable'
+import { Route as AccountDisplayRouteImport } from './routes/account_.display'
+import { Route as AccountSecurityRouteImport } from './routes/account_.security'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAiRouteImport } from './routes/admin.ai'
+import { Route as AdminAuditRouteImport } from './routes/admin.audit'
+import { Route as AdminInstitutionsRouteImport } from './routes/admin.institutions'
+import { Route as AdminNoticesRouteImport } from './routes/admin.notices'
+import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
+import { Route as AdminPeopleRouteImport } from './routes/admin.people'
+import { Route as AdminPlansRouteImport } from './routes/admin.plans'
+import { Route as AdminVideoRouteImport } from './routes/admin.video'
+import { Route as ApiHealthRouteImport } from './routes/api.health'
+import { Route as AuthMfaRouteImport } from './routes/auth_.mfa'
+import { Route as FamilyIndexRouteImport } from './routes/family.index'
+import { Route as FamilyLiveRouteImport } from './routes/family.live'
+import { Route as FamilyMeetingsRouteImport } from './routes/family.meetings'
+import { Route as FamilyMessagesRouteImport } from './routes/family.messages'
+import { Route as FamilyPaymentsRouteImport } from './routes/family.payments'
+import { Route as FamilyReceiptRouteImport } from './routes/family.receipt'
+import { Route as FamilyReportRouteImport } from './routes/family.report'
+import { Route as FamilyResultsRouteImport } from './routes/family.results'
+import { Route as FamilySubscriptionsRouteImport } from './routes/family.subscriptions'
+import { Route as FamilyTimetableRouteImport } from './routes/family.timetable'
+import { Route as LearnIndexRouteImport } from './routes/learn.index'
+import { Route as LearnHomeworkRouteImport } from './routes/learn.homework'
+import { Route as LearnLiveRouteImport } from './routes/learn.live'
+import { Route as LearnMessagesRouteImport } from './routes/learn.messages'
+import { Route as LearnOfflineRouteImport } from './routes/learn.offline'
+import { Route as LearnProfileRouteImport } from './routes/learn.profile'
+import { Route as LearnReportRouteImport } from './routes/learn.report'
+import { Route as LearnResourcesRouteImport } from './routes/learn.resources'
+import { Route as LearnResultsRouteImport } from './routes/learn.results'
+import { Route as LearnTimetableRouteImport } from './routes/learn.timetable'
+import { Route as LearnTutorRouteImport } from './routes/learn.tutor'
+import { Route as SchoolIndexRouteImport } from './routes/school.index'
+import { Route as SchoolAiRouteImport } from './routes/school.ai'
+import { Route as SchoolAnalyticsRouteImport } from './routes/school.analytics'
+import { Route as SchoolAssessmentsRouteImport } from './routes/school.assessments'
+import { Route as SchoolLibraryRouteImport } from './routes/school.library'
+import { Route as SchoolNoticesRouteImport } from './routes/school.notices'
+import { Route as SchoolPapersRouteImport } from './routes/school.papers'
+import { Route as SchoolParentsRouteImport } from './routes/school.parents'
+import { Route as SchoolPlansRouteImport } from './routes/school.plans'
+import { Route as SchoolQuestionsRouteImport } from './routes/school.questions'
+import { Route as SchoolResourcesRouteImport } from './routes/school.resources'
+import { Route as SchoolSafeguardingRouteImport } from './routes/school.safeguarding'
+import { Route as SchoolSettingsRouteImport } from './routes/school.settings'
+import { Route as SchoolStaffRouteImport } from './routes/school.staff'
+import { Route as SchoolSubjectsRouteImport } from './routes/school.subjects'
+import { Route as SchoolTimetableRouteImport } from './routes/school.timetable'
+import { Route as TeachIndexRouteImport } from './routes/teach.index'
+import { Route as TeachAnalyticsRouteImport } from './routes/teach.analytics'
+import { Route as TeachAssessmentsRouteImport } from './routes/teach.assessments'
+import { Route as TeachAssistantRouteImport } from './routes/teach.assistant'
+import { Route as TeachClassesRouteImport } from './routes/teach.classes'
+import { Route as TeachHomeworkRouteImport } from './routes/teach.homework'
+import { Route as TeachLibraryRouteImport } from './routes/teach.library'
+import { Route as TeachLiveRouteImport } from './routes/teach.live'
+import { Route as TeachMeetingsRouteImport } from './routes/teach.meetings'
+import { Route as TeachMessagesRouteImport } from './routes/teach.messages'
+import { Route as TeachPapersRouteImport } from './routes/teach.papers'
+import { Route as TeachQuestionsRouteImport } from './routes/teach.questions'
+import { Route as TeachQuizDraftsRouteImport } from './routes/teach.quiz-drafts'
+import { Route as TeachResourcesRouteImport } from './routes/teach.resources'
+import { Route as TeachRoomSetupRouteImport } from './routes/teach.room-setup'
+import { Route as TeachTimetableRouteImport } from './routes/teach.timetable'
+import { Route as TeachTutorRouteImport } from './routes/teach.tutor'
+import { Route as TeachWhiteboardRouteImport } from './routes/teach.whiteboard'
+import { Route as VerifyIndexRouteImport } from './routes/verify.index'
+import { Route as VerifyCodeRouteImport } from './routes/verify.$code'
+import { Route as ApiCronBillingRouteImport } from './routes/api.cron.billing'
+import { Route as ApiCronNotificationsRouteImport } from './routes/api.cron.notifications'
+import { Route as ApiPaymentsPayfastRouteImport } from './routes/api.payments.payfast'
+import { Route as ApiWebhooksLivekitRouteImport } from './routes/api.webhooks.livekit'
+import { Route as ApiWebhooksResendRouteImport } from './routes/api.webhooks.resend'
+import { Route as FamilyCertificatesCertificateIdRouteImport } from './routes/family.certificates.$certificateId'
+import { Route as FamilyChildrenLearnerIdRouteImport } from './routes/family.children.$learnerId'
+import { Route as LearnCertificatesCertificateIdRouteImport } from './routes/learn.certificates.$certificateId'
+import { Route as LearnClassroomLessonIdRouteImport } from './routes/learn.classroom.$lessonId'
+import { Route as LearnExamsIndexRouteImport } from './routes/learn.exams.index'
+import { Route as LearnExamsSittingIdRouteImport } from './routes/learn.exams.$sittingId'
+import { Route as SchoolCertificatesIndexRouteImport } from './routes/school.certificates.index'
+import { Route as SchoolCertificatesCertificateIdRouteImport } from './routes/school.certificates.$certificateId'
+import { Route as SchoolClassesIndexRouteImport } from './routes/school.classes.index'
+import { Route as SchoolClassesClassIdRouteImport } from './routes/school.classes.$classId'
+import { Route as SchoolLearnersIndexRouteImport } from './routes/school.learners.index'
+import { Route as SchoolLearnersLearnerIdRouteImport } from './routes/school.learners.$learnerId'
+import { Route as SchoolLearnersImportRouteImport } from './routes/school.learners.import'
+import { Route as SchoolLearnersNewRouteImport } from './routes/school.learners.new'
+import { Route as SchoolReportsLearnerIdRouteImport } from './routes/school.reports.$learnerId'
+import { Route as TeachCertificatesIndexRouteImport } from './routes/teach.certificates.index'
+import { Route as TeachCertificatesCertificateIdRouteImport } from './routes/teach.certificates.$certificateId'
+import { Route as TeachClassroomLessonIdRouteImport } from './routes/teach.classroom.$lessonId'
+import { Route as TeachLearnersLearnerIdRouteImport } from './routes/teach.learners.$learnerId'
+import { Route as TeachReportsLearnerIdRouteImport } from './routes/teach.reports.$learnerId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AccessPendingRoute = AccessPendingRouteImport.update({
+  id: '/access-pending',
+  path: '/access-pending',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AccountRoute = AccountRouteImport.update({
   id: '/account',
   path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountSuspendedRoute = AccountSuspendedRouteImport.update({
+  id: '/account-suspended',
+  path: '/account-suspended',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -38,9 +157,29 @@ const ClassesRoute = ClassesRouteImport.update({
   path: '/classes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DesignSystemRoute = DesignSystemRouteImport.update({
+  id: '/design-system',
+  path: '/design-system',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FamilyRoute = FamilyRouteImport.update({
+  id: '/family',
+  path: '/family',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HomeworkRoute = HomeworkRouteImport.update({
   id: '/homework',
   path: '/homework',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LearnRoute = LearnRouteImport.update({
+  id: '/learn',
+  path: '/learn',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificationsRoute = NotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -53,85 +192,1208 @@ const ResourcesRoute = ResourcesRouteImport.update({
   path: '/resources',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SchoolRoute = SchoolRouteImport.update({
+  id: '/school',
+  path: '/school',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TeachRoute = TeachRouteImport.update({
+  id: '/teach',
+  path: '/teach',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TimetableRoute = TimetableRouteImport.update({
   id: '/timetable',
   path: '/timetable',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AccountDisplayRoute = AccountDisplayRouteImport.update({
+  id: '/account_/display',
+  path: '/account/display',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountSecurityRoute = AccountSecurityRouteImport.update({
+  id: '/account_/security',
+  path: '/account/security',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAiRoute = AdminAiRouteImport.update({
+  id: '/ai',
+  path: '/ai',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAuditRoute = AdminAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminInstitutionsRoute = AdminInstitutionsRouteImport.update({
+  id: '/institutions',
+  path: '/institutions',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminNoticesRoute = AdminNoticesRouteImport.update({
+  id: '/notices',
+  path: '/notices',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPeopleRoute = AdminPeopleRouteImport.update({
+  id: '/people',
+  path: '/people',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPlansRoute = AdminPlansRouteImport.update({
+  id: '/plans',
+  path: '/plans',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminVideoRoute = AdminVideoRouteImport.update({
+  id: '/video',
+  path: '/video',
+  getParentRoute: () => AdminRoute,
+} as any)
+const ApiHealthRoute = ApiHealthRouteImport.update({
+  id: '/api/health',
+  path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthMfaRoute = AuthMfaRouteImport.update({
+  id: '/auth_/mfa',
+  path: '/auth/mfa',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FamilyIndexRoute = FamilyIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => FamilyRoute,
+} as any)
+const FamilyLiveRoute = FamilyLiveRouteImport.update({
+  id: '/live',
+  path: '/live',
+  getParentRoute: () => FamilyRoute,
+} as any)
+const FamilyMeetingsRoute = FamilyMeetingsRouteImport.update({
+  id: '/meetings',
+  path: '/meetings',
+  getParentRoute: () => FamilyRoute,
+} as any)
+const FamilyMessagesRoute = FamilyMessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => FamilyRoute,
+} as any)
+const FamilyPaymentsRoute = FamilyPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => FamilyRoute,
+} as any)
+const FamilyReceiptRoute = FamilyReceiptRouteImport.update({
+  id: '/receipt',
+  path: '/receipt',
+  getParentRoute: () => FamilyRoute,
+} as any)
+const FamilyReportRoute = FamilyReportRouteImport.update({
+  id: '/report',
+  path: '/report',
+  getParentRoute: () => FamilyRoute,
+} as any)
+const FamilyResultsRoute = FamilyResultsRouteImport.update({
+  id: '/results',
+  path: '/results',
+  getParentRoute: () => FamilyRoute,
+} as any)
+const FamilySubscriptionsRoute = FamilySubscriptionsRouteImport.update({
+  id: '/subscriptions',
+  path: '/subscriptions',
+  getParentRoute: () => FamilyRoute,
+} as any)
+const FamilyTimetableRoute = FamilyTimetableRouteImport.update({
+  id: '/timetable',
+  path: '/timetable',
+  getParentRoute: () => FamilyRoute,
+} as any)
+const LearnIndexRoute = LearnIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LearnRoute,
+} as any)
+const LearnHomeworkRoute = LearnHomeworkRouteImport.update({
+  id: '/homework',
+  path: '/homework',
+  getParentRoute: () => LearnRoute,
+} as any)
+const LearnLiveRoute = LearnLiveRouteImport.update({
+  id: '/live',
+  path: '/live',
+  getParentRoute: () => LearnRoute,
+} as any)
+const LearnMessagesRoute = LearnMessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => LearnRoute,
+} as any)
+const LearnOfflineRoute = LearnOfflineRouteImport.update({
+  id: '/offline',
+  path: '/offline',
+  getParentRoute: () => LearnRoute,
+} as any)
+const LearnProfileRoute = LearnProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => LearnRoute,
+} as any)
+const LearnReportRoute = LearnReportRouteImport.update({
+  id: '/report',
+  path: '/report',
+  getParentRoute: () => LearnRoute,
+} as any)
+const LearnResourcesRoute = LearnResourcesRouteImport.update({
+  id: '/resources',
+  path: '/resources',
+  getParentRoute: () => LearnRoute,
+} as any)
+const LearnResultsRoute = LearnResultsRouteImport.update({
+  id: '/results',
+  path: '/results',
+  getParentRoute: () => LearnRoute,
+} as any)
+const LearnTimetableRoute = LearnTimetableRouteImport.update({
+  id: '/timetable',
+  path: '/timetable',
+  getParentRoute: () => LearnRoute,
+} as any)
+const LearnTutorRoute = LearnTutorRouteImport.update({
+  id: '/tutor',
+  path: '/tutor',
+  getParentRoute: () => LearnRoute,
+} as any)
+const SchoolIndexRoute = SchoolIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolAiRoute = SchoolAiRouteImport.update({
+  id: '/ai',
+  path: '/ai',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolAnalyticsRoute = SchoolAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolAssessmentsRoute = SchoolAssessmentsRouteImport.update({
+  id: '/assessments',
+  path: '/assessments',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolLibraryRoute = SchoolLibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolNoticesRoute = SchoolNoticesRouteImport.update({
+  id: '/notices',
+  path: '/notices',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolPapersRoute = SchoolPapersRouteImport.update({
+  id: '/papers',
+  path: '/papers',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolParentsRoute = SchoolParentsRouteImport.update({
+  id: '/parents',
+  path: '/parents',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolPlansRoute = SchoolPlansRouteImport.update({
+  id: '/plans',
+  path: '/plans',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolQuestionsRoute = SchoolQuestionsRouteImport.update({
+  id: '/questions',
+  path: '/questions',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolResourcesRoute = SchoolResourcesRouteImport.update({
+  id: '/resources',
+  path: '/resources',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolSafeguardingRoute = SchoolSafeguardingRouteImport.update({
+  id: '/safeguarding',
+  path: '/safeguarding',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolSettingsRoute = SchoolSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolStaffRoute = SchoolStaffRouteImport.update({
+  id: '/staff',
+  path: '/staff',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolSubjectsRoute = SchoolSubjectsRouteImport.update({
+  id: '/subjects',
+  path: '/subjects',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolTimetableRoute = SchoolTimetableRouteImport.update({
+  id: '/timetable',
+  path: '/timetable',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const TeachIndexRoute = TeachIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachAnalyticsRoute = TeachAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachAssessmentsRoute = TeachAssessmentsRouteImport.update({
+  id: '/assessments',
+  path: '/assessments',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachAssistantRoute = TeachAssistantRouteImport.update({
+  id: '/assistant',
+  path: '/assistant',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachClassesRoute = TeachClassesRouteImport.update({
+  id: '/classes',
+  path: '/classes',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachHomeworkRoute = TeachHomeworkRouteImport.update({
+  id: '/homework',
+  path: '/homework',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachLibraryRoute = TeachLibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachLiveRoute = TeachLiveRouteImport.update({
+  id: '/live',
+  path: '/live',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachMeetingsRoute = TeachMeetingsRouteImport.update({
+  id: '/meetings',
+  path: '/meetings',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachMessagesRoute = TeachMessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachPapersRoute = TeachPapersRouteImport.update({
+  id: '/papers',
+  path: '/papers',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachQuestionsRoute = TeachQuestionsRouteImport.update({
+  id: '/questions',
+  path: '/questions',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachQuizDraftsRoute = TeachQuizDraftsRouteImport.update({
+  id: '/quiz-drafts',
+  path: '/quiz-drafts',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachResourcesRoute = TeachResourcesRouteImport.update({
+  id: '/resources',
+  path: '/resources',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachRoomSetupRoute = TeachRoomSetupRouteImport.update({
+  id: '/room-setup',
+  path: '/room-setup',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachTimetableRoute = TeachTimetableRouteImport.update({
+  id: '/timetable',
+  path: '/timetable',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachTutorRoute = TeachTutorRouteImport.update({
+  id: '/tutor',
+  path: '/tutor',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachWhiteboardRoute = TeachWhiteboardRouteImport.update({
+  id: '/whiteboard',
+  path: '/whiteboard',
+  getParentRoute: () => TeachRoute,
+} as any)
+const VerifyIndexRoute = VerifyIndexRouteImport.update({
+  id: '/verify/',
+  path: '/verify/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyCodeRoute = VerifyCodeRouteImport.update({
+  id: '/verify/$code',
+  path: '/verify/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCronBillingRoute = ApiCronBillingRouteImport.update({
+  id: '/api/cron/billing',
+  path: '/api/cron/billing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCronNotificationsRoute = ApiCronNotificationsRouteImport.update({
+  id: '/api/cron/notifications',
+  path: '/api/cron/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPaymentsPayfastRoute = ApiPaymentsPayfastRouteImport.update({
+  id: '/api/payments/payfast',
+  path: '/api/payments/payfast',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWebhooksLivekitRoute = ApiWebhooksLivekitRouteImport.update({
+  id: '/api/webhooks/livekit',
+  path: '/api/webhooks/livekit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWebhooksResendRoute = ApiWebhooksResendRouteImport.update({
+  id: '/api/webhooks/resend',
+  path: '/api/webhooks/resend',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FamilyCertificatesCertificateIdRoute =
+  FamilyCertificatesCertificateIdRouteImport.update({
+    id: '/certificates/$certificateId',
+    path: '/certificates/$certificateId',
+    getParentRoute: () => FamilyRoute,
+  } as any)
+const FamilyChildrenLearnerIdRoute = FamilyChildrenLearnerIdRouteImport.update({
+  id: '/children/$learnerId',
+  path: '/children/$learnerId',
+  getParentRoute: () => FamilyRoute,
+} as any)
+const LearnCertificatesCertificateIdRoute =
+  LearnCertificatesCertificateIdRouteImport.update({
+    id: '/certificates/$certificateId',
+    path: '/certificates/$certificateId',
+    getParentRoute: () => LearnRoute,
+  } as any)
+const LearnClassroomLessonIdRoute = LearnClassroomLessonIdRouteImport.update({
+  id: '/classroom/$lessonId',
+  path: '/classroom/$lessonId',
+  getParentRoute: () => LearnRoute,
+} as any)
+const LearnExamsIndexRoute = LearnExamsIndexRouteImport.update({
+  id: '/exams/',
+  path: '/exams/',
+  getParentRoute: () => LearnRoute,
+} as any)
+const LearnExamsSittingIdRoute = LearnExamsSittingIdRouteImport.update({
+  id: '/exams/$sittingId',
+  path: '/exams/$sittingId',
+  getParentRoute: () => LearnRoute,
+} as any)
+const SchoolCertificatesIndexRoute = SchoolCertificatesIndexRouteImport.update({
+  id: '/certificates/',
+  path: '/certificates/',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolCertificatesCertificateIdRoute =
+  SchoolCertificatesCertificateIdRouteImport.update({
+    id: '/certificates/$certificateId',
+    path: '/certificates/$certificateId',
+    getParentRoute: () => SchoolRoute,
+  } as any)
+const SchoolClassesIndexRoute = SchoolClassesIndexRouteImport.update({
+  id: '/classes/',
+  path: '/classes/',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolClassesClassIdRoute = SchoolClassesClassIdRouteImport.update({
+  id: '/classes/$classId',
+  path: '/classes/$classId',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolLearnersIndexRoute = SchoolLearnersIndexRouteImport.update({
+  id: '/learners/',
+  path: '/learners/',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolLearnersLearnerIdRoute = SchoolLearnersLearnerIdRouteImport.update({
+  id: '/learners/$learnerId',
+  path: '/learners/$learnerId',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolLearnersImportRoute = SchoolLearnersImportRouteImport.update({
+  id: '/learners/import',
+  path: '/learners/import',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolLearnersNewRoute = SchoolLearnersNewRouteImport.update({
+  id: '/learners/new',
+  path: '/learners/new',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolReportsLearnerIdRoute = SchoolReportsLearnerIdRouteImport.update({
+  id: '/reports/$learnerId',
+  path: '/reports/$learnerId',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const TeachCertificatesIndexRoute = TeachCertificatesIndexRouteImport.update({
+  id: '/certificates/',
+  path: '/certificates/',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachCertificatesCertificateIdRoute =
+  TeachCertificatesCertificateIdRouteImport.update({
+    id: '/certificates/$certificateId',
+    path: '/certificates/$certificateId',
+    getParentRoute: () => TeachRoute,
+  } as any)
+const TeachClassroomLessonIdRoute = TeachClassroomLessonIdRouteImport.update({
+  id: '/classroom/$lessonId',
+  path: '/classroom/$lessonId',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachLearnersLearnerIdRoute = TeachLearnersLearnerIdRouteImport.update({
+  id: '/learners/$learnerId',
+  path: '/learners/$learnerId',
+  getParentRoute: () => TeachRoute,
+} as any)
+const TeachReportsLearnerIdRoute = TeachReportsLearnerIdRouteImport.update({
+  id: '/reports/$learnerId',
+  path: '/reports/$learnerId',
+  getParentRoute: () => TeachRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/access-pending': typeof AccessPendingRoute
   '/account': typeof AccountRoute
+  '/account-suspended': typeof AccountSuspendedRoute
+  '/admin': typeof AdminRouteWithChildren
   '/auth': typeof AuthRoute
   '/classes': typeof ClassesRoute
+  '/design-system': typeof DesignSystemRoute
+  '/family': typeof FamilyRouteWithChildren
   '/homework': typeof HomeworkRoute
+  '/learn': typeof LearnRouteWithChildren
+  '/notifications': typeof NotificationsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/resources': typeof ResourcesRoute
+  '/school': typeof SchoolRouteWithChildren
+  '/teach': typeof TeachRouteWithChildren
   '/timetable': typeof TimetableRoute
+  '/account/display': typeof AccountDisplayRoute
+  '/account/security': typeof AccountSecurityRoute
+  '/admin/ai': typeof AdminAiRoute
+  '/admin/audit': typeof AdminAuditRoute
+  '/admin/institutions': typeof AdminInstitutionsRoute
+  '/admin/notices': typeof AdminNoticesRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/people': typeof AdminPeopleRoute
+  '/admin/plans': typeof AdminPlansRoute
+  '/admin/video': typeof AdminVideoRoute
+  '/api/health': typeof ApiHealthRoute
+  '/auth/mfa': typeof AuthMfaRoute
+  '/family/live': typeof FamilyLiveRoute
+  '/family/meetings': typeof FamilyMeetingsRoute
+  '/family/messages': typeof FamilyMessagesRoute
+  '/family/payments': typeof FamilyPaymentsRoute
+  '/family/receipt': typeof FamilyReceiptRoute
+  '/family/report': typeof FamilyReportRoute
+  '/family/results': typeof FamilyResultsRoute
+  '/family/subscriptions': typeof FamilySubscriptionsRoute
+  '/family/timetable': typeof FamilyTimetableRoute
+  '/learn/homework': typeof LearnHomeworkRoute
+  '/learn/live': typeof LearnLiveRoute
+  '/learn/messages': typeof LearnMessagesRoute
+  '/learn/offline': typeof LearnOfflineRoute
+  '/learn/profile': typeof LearnProfileRoute
+  '/learn/report': typeof LearnReportRoute
+  '/learn/resources': typeof LearnResourcesRoute
+  '/learn/results': typeof LearnResultsRoute
+  '/learn/timetable': typeof LearnTimetableRoute
+  '/learn/tutor': typeof LearnTutorRoute
+  '/school/ai': typeof SchoolAiRoute
+  '/school/analytics': typeof SchoolAnalyticsRoute
+  '/school/assessments': typeof SchoolAssessmentsRoute
+  '/school/library': typeof SchoolLibraryRoute
+  '/school/notices': typeof SchoolNoticesRoute
+  '/school/papers': typeof SchoolPapersRoute
+  '/school/parents': typeof SchoolParentsRoute
+  '/school/plans': typeof SchoolPlansRoute
+  '/school/questions': typeof SchoolQuestionsRoute
+  '/school/resources': typeof SchoolResourcesRoute
+  '/school/safeguarding': typeof SchoolSafeguardingRoute
+  '/school/settings': typeof SchoolSettingsRoute
+  '/school/staff': typeof SchoolStaffRoute
+  '/school/subjects': typeof SchoolSubjectsRoute
+  '/school/timetable': typeof SchoolTimetableRoute
+  '/teach/analytics': typeof TeachAnalyticsRoute
+  '/teach/assessments': typeof TeachAssessmentsRoute
+  '/teach/assistant': typeof TeachAssistantRoute
+  '/teach/classes': typeof TeachClassesRoute
+  '/teach/homework': typeof TeachHomeworkRoute
+  '/teach/library': typeof TeachLibraryRoute
+  '/teach/live': typeof TeachLiveRoute
+  '/teach/meetings': typeof TeachMeetingsRoute
+  '/teach/messages': typeof TeachMessagesRoute
+  '/teach/papers': typeof TeachPapersRoute
+  '/teach/questions': typeof TeachQuestionsRoute
+  '/teach/quiz-drafts': typeof TeachQuizDraftsRoute
+  '/teach/resources': typeof TeachResourcesRoute
+  '/teach/room-setup': typeof TeachRoomSetupRoute
+  '/teach/timetable': typeof TeachTimetableRoute
+  '/teach/tutor': typeof TeachTutorRoute
+  '/teach/whiteboard': typeof TeachWhiteboardRoute
+  '/verify/$code': typeof VerifyCodeRoute
+  '/admin/': typeof AdminIndexRoute
+  '/family/': typeof FamilyIndexRoute
+  '/learn/': typeof LearnIndexRoute
+  '/school/': typeof SchoolIndexRoute
+  '/teach/': typeof TeachIndexRoute
+  '/verify/': typeof VerifyIndexRoute
+  '/api/cron/billing': typeof ApiCronBillingRoute
+  '/api/cron/notifications': typeof ApiCronNotificationsRoute
+  '/api/payments/payfast': typeof ApiPaymentsPayfastRoute
+  '/api/webhooks/livekit': typeof ApiWebhooksLivekitRoute
+  '/api/webhooks/resend': typeof ApiWebhooksResendRoute
+  '/family/certificates/$certificateId': typeof FamilyCertificatesCertificateIdRoute
+  '/family/children/$learnerId': typeof FamilyChildrenLearnerIdRoute
+  '/learn/certificates/$certificateId': typeof LearnCertificatesCertificateIdRoute
+  '/learn/classroom/$lessonId': typeof LearnClassroomLessonIdRoute
+  '/learn/exams/$sittingId': typeof LearnExamsSittingIdRoute
+  '/school/certificates/$certificateId': typeof SchoolCertificatesCertificateIdRoute
+  '/school/classes/$classId': typeof SchoolClassesClassIdRoute
+  '/school/learners/$learnerId': typeof SchoolLearnersLearnerIdRoute
+  '/school/learners/import': typeof SchoolLearnersImportRoute
+  '/school/learners/new': typeof SchoolLearnersNewRoute
+  '/school/reports/$learnerId': typeof SchoolReportsLearnerIdRoute
+  '/teach/certificates/$certificateId': typeof TeachCertificatesCertificateIdRoute
+  '/teach/classroom/$lessonId': typeof TeachClassroomLessonIdRoute
+  '/teach/learners/$learnerId': typeof TeachLearnersLearnerIdRoute
+  '/teach/reports/$learnerId': typeof TeachReportsLearnerIdRoute
+  '/learn/exams/': typeof LearnExamsIndexRoute
+  '/school/certificates/': typeof SchoolCertificatesIndexRoute
+  '/school/classes/': typeof SchoolClassesIndexRoute
+  '/school/learners/': typeof SchoolLearnersIndexRoute
+  '/teach/certificates/': typeof TeachCertificatesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/access-pending': typeof AccessPendingRoute
   '/account': typeof AccountRoute
+  '/account-suspended': typeof AccountSuspendedRoute
   '/auth': typeof AuthRoute
   '/classes': typeof ClassesRoute
+  '/design-system': typeof DesignSystemRoute
   '/homework': typeof HomeworkRoute
+  '/notifications': typeof NotificationsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/resources': typeof ResourcesRoute
   '/timetable': typeof TimetableRoute
+  '/account/display': typeof AccountDisplayRoute
+  '/account/security': typeof AccountSecurityRoute
+  '/admin/ai': typeof AdminAiRoute
+  '/admin/audit': typeof AdminAuditRoute
+  '/admin/institutions': typeof AdminInstitutionsRoute
+  '/admin/notices': typeof AdminNoticesRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/people': typeof AdminPeopleRoute
+  '/admin/plans': typeof AdminPlansRoute
+  '/admin/video': typeof AdminVideoRoute
+  '/api/health': typeof ApiHealthRoute
+  '/auth/mfa': typeof AuthMfaRoute
+  '/family/live': typeof FamilyLiveRoute
+  '/family/meetings': typeof FamilyMeetingsRoute
+  '/family/messages': typeof FamilyMessagesRoute
+  '/family/payments': typeof FamilyPaymentsRoute
+  '/family/receipt': typeof FamilyReceiptRoute
+  '/family/report': typeof FamilyReportRoute
+  '/family/results': typeof FamilyResultsRoute
+  '/family/subscriptions': typeof FamilySubscriptionsRoute
+  '/family/timetable': typeof FamilyTimetableRoute
+  '/learn/homework': typeof LearnHomeworkRoute
+  '/learn/live': typeof LearnLiveRoute
+  '/learn/messages': typeof LearnMessagesRoute
+  '/learn/offline': typeof LearnOfflineRoute
+  '/learn/profile': typeof LearnProfileRoute
+  '/learn/report': typeof LearnReportRoute
+  '/learn/resources': typeof LearnResourcesRoute
+  '/learn/results': typeof LearnResultsRoute
+  '/learn/timetable': typeof LearnTimetableRoute
+  '/learn/tutor': typeof LearnTutorRoute
+  '/school/ai': typeof SchoolAiRoute
+  '/school/analytics': typeof SchoolAnalyticsRoute
+  '/school/assessments': typeof SchoolAssessmentsRoute
+  '/school/library': typeof SchoolLibraryRoute
+  '/school/notices': typeof SchoolNoticesRoute
+  '/school/papers': typeof SchoolPapersRoute
+  '/school/parents': typeof SchoolParentsRoute
+  '/school/plans': typeof SchoolPlansRoute
+  '/school/questions': typeof SchoolQuestionsRoute
+  '/school/resources': typeof SchoolResourcesRoute
+  '/school/safeguarding': typeof SchoolSafeguardingRoute
+  '/school/settings': typeof SchoolSettingsRoute
+  '/school/staff': typeof SchoolStaffRoute
+  '/school/subjects': typeof SchoolSubjectsRoute
+  '/school/timetable': typeof SchoolTimetableRoute
+  '/teach/analytics': typeof TeachAnalyticsRoute
+  '/teach/assessments': typeof TeachAssessmentsRoute
+  '/teach/assistant': typeof TeachAssistantRoute
+  '/teach/classes': typeof TeachClassesRoute
+  '/teach/homework': typeof TeachHomeworkRoute
+  '/teach/library': typeof TeachLibraryRoute
+  '/teach/live': typeof TeachLiveRoute
+  '/teach/meetings': typeof TeachMeetingsRoute
+  '/teach/messages': typeof TeachMessagesRoute
+  '/teach/papers': typeof TeachPapersRoute
+  '/teach/questions': typeof TeachQuestionsRoute
+  '/teach/quiz-drafts': typeof TeachQuizDraftsRoute
+  '/teach/resources': typeof TeachResourcesRoute
+  '/teach/room-setup': typeof TeachRoomSetupRoute
+  '/teach/timetable': typeof TeachTimetableRoute
+  '/teach/tutor': typeof TeachTutorRoute
+  '/teach/whiteboard': typeof TeachWhiteboardRoute
+  '/verify/$code': typeof VerifyCodeRoute
+  '/admin': typeof AdminIndexRoute
+  '/family': typeof FamilyIndexRoute
+  '/learn': typeof LearnIndexRoute
+  '/school': typeof SchoolIndexRoute
+  '/teach': typeof TeachIndexRoute
+  '/verify': typeof VerifyIndexRoute
+  '/api/cron/billing': typeof ApiCronBillingRoute
+  '/api/cron/notifications': typeof ApiCronNotificationsRoute
+  '/api/payments/payfast': typeof ApiPaymentsPayfastRoute
+  '/api/webhooks/livekit': typeof ApiWebhooksLivekitRoute
+  '/api/webhooks/resend': typeof ApiWebhooksResendRoute
+  '/family/certificates/$certificateId': typeof FamilyCertificatesCertificateIdRoute
+  '/family/children/$learnerId': typeof FamilyChildrenLearnerIdRoute
+  '/learn/certificates/$certificateId': typeof LearnCertificatesCertificateIdRoute
+  '/learn/classroom/$lessonId': typeof LearnClassroomLessonIdRoute
+  '/learn/exams/$sittingId': typeof LearnExamsSittingIdRoute
+  '/school/certificates/$certificateId': typeof SchoolCertificatesCertificateIdRoute
+  '/school/classes/$classId': typeof SchoolClassesClassIdRoute
+  '/school/learners/$learnerId': typeof SchoolLearnersLearnerIdRoute
+  '/school/learners/import': typeof SchoolLearnersImportRoute
+  '/school/learners/new': typeof SchoolLearnersNewRoute
+  '/school/reports/$learnerId': typeof SchoolReportsLearnerIdRoute
+  '/teach/certificates/$certificateId': typeof TeachCertificatesCertificateIdRoute
+  '/teach/classroom/$lessonId': typeof TeachClassroomLessonIdRoute
+  '/teach/learners/$learnerId': typeof TeachLearnersLearnerIdRoute
+  '/teach/reports/$learnerId': typeof TeachReportsLearnerIdRoute
+  '/learn/exams': typeof LearnExamsIndexRoute
+  '/school/certificates': typeof SchoolCertificatesIndexRoute
+  '/school/classes': typeof SchoolClassesIndexRoute
+  '/school/learners': typeof SchoolLearnersIndexRoute
+  '/teach/certificates': typeof TeachCertificatesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/access-pending': typeof AccessPendingRoute
   '/account': typeof AccountRoute
+  '/account-suspended': typeof AccountSuspendedRoute
+  '/admin': typeof AdminRouteWithChildren
   '/auth': typeof AuthRoute
   '/classes': typeof ClassesRoute
+  '/design-system': typeof DesignSystemRoute
+  '/family': typeof FamilyRouteWithChildren
   '/homework': typeof HomeworkRoute
+  '/learn': typeof LearnRouteWithChildren
+  '/notifications': typeof NotificationsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/resources': typeof ResourcesRoute
+  '/school': typeof SchoolRouteWithChildren
+  '/teach': typeof TeachRouteWithChildren
   '/timetable': typeof TimetableRoute
+  '/account_/display': typeof AccountDisplayRoute
+  '/account_/security': typeof AccountSecurityRoute
+  '/admin/ai': typeof AdminAiRoute
+  '/admin/audit': typeof AdminAuditRoute
+  '/admin/institutions': typeof AdminInstitutionsRoute
+  '/admin/notices': typeof AdminNoticesRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/people': typeof AdminPeopleRoute
+  '/admin/plans': typeof AdminPlansRoute
+  '/admin/video': typeof AdminVideoRoute
+  '/api/health': typeof ApiHealthRoute
+  '/auth_/mfa': typeof AuthMfaRoute
+  '/family/live': typeof FamilyLiveRoute
+  '/family/meetings': typeof FamilyMeetingsRoute
+  '/family/messages': typeof FamilyMessagesRoute
+  '/family/payments': typeof FamilyPaymentsRoute
+  '/family/receipt': typeof FamilyReceiptRoute
+  '/family/report': typeof FamilyReportRoute
+  '/family/results': typeof FamilyResultsRoute
+  '/family/subscriptions': typeof FamilySubscriptionsRoute
+  '/family/timetable': typeof FamilyTimetableRoute
+  '/learn/homework': typeof LearnHomeworkRoute
+  '/learn/live': typeof LearnLiveRoute
+  '/learn/messages': typeof LearnMessagesRoute
+  '/learn/offline': typeof LearnOfflineRoute
+  '/learn/profile': typeof LearnProfileRoute
+  '/learn/report': typeof LearnReportRoute
+  '/learn/resources': typeof LearnResourcesRoute
+  '/learn/results': typeof LearnResultsRoute
+  '/learn/timetable': typeof LearnTimetableRoute
+  '/learn/tutor': typeof LearnTutorRoute
+  '/school/ai': typeof SchoolAiRoute
+  '/school/analytics': typeof SchoolAnalyticsRoute
+  '/school/assessments': typeof SchoolAssessmentsRoute
+  '/school/library': typeof SchoolLibraryRoute
+  '/school/notices': typeof SchoolNoticesRoute
+  '/school/papers': typeof SchoolPapersRoute
+  '/school/parents': typeof SchoolParentsRoute
+  '/school/plans': typeof SchoolPlansRoute
+  '/school/questions': typeof SchoolQuestionsRoute
+  '/school/resources': typeof SchoolResourcesRoute
+  '/school/safeguarding': typeof SchoolSafeguardingRoute
+  '/school/settings': typeof SchoolSettingsRoute
+  '/school/staff': typeof SchoolStaffRoute
+  '/school/subjects': typeof SchoolSubjectsRoute
+  '/school/timetable': typeof SchoolTimetableRoute
+  '/teach/analytics': typeof TeachAnalyticsRoute
+  '/teach/assessments': typeof TeachAssessmentsRoute
+  '/teach/assistant': typeof TeachAssistantRoute
+  '/teach/classes': typeof TeachClassesRoute
+  '/teach/homework': typeof TeachHomeworkRoute
+  '/teach/library': typeof TeachLibraryRoute
+  '/teach/live': typeof TeachLiveRoute
+  '/teach/meetings': typeof TeachMeetingsRoute
+  '/teach/messages': typeof TeachMessagesRoute
+  '/teach/papers': typeof TeachPapersRoute
+  '/teach/questions': typeof TeachQuestionsRoute
+  '/teach/quiz-drafts': typeof TeachQuizDraftsRoute
+  '/teach/resources': typeof TeachResourcesRoute
+  '/teach/room-setup': typeof TeachRoomSetupRoute
+  '/teach/timetable': typeof TeachTimetableRoute
+  '/teach/tutor': typeof TeachTutorRoute
+  '/teach/whiteboard': typeof TeachWhiteboardRoute
+  '/verify/$code': typeof VerifyCodeRoute
+  '/admin/': typeof AdminIndexRoute
+  '/family/': typeof FamilyIndexRoute
+  '/learn/': typeof LearnIndexRoute
+  '/school/': typeof SchoolIndexRoute
+  '/teach/': typeof TeachIndexRoute
+  '/verify/': typeof VerifyIndexRoute
+  '/api/cron/billing': typeof ApiCronBillingRoute
+  '/api/cron/notifications': typeof ApiCronNotificationsRoute
+  '/api/payments/payfast': typeof ApiPaymentsPayfastRoute
+  '/api/webhooks/livekit': typeof ApiWebhooksLivekitRoute
+  '/api/webhooks/resend': typeof ApiWebhooksResendRoute
+  '/family/certificates/$certificateId': typeof FamilyCertificatesCertificateIdRoute
+  '/family/children/$learnerId': typeof FamilyChildrenLearnerIdRoute
+  '/learn/certificates/$certificateId': typeof LearnCertificatesCertificateIdRoute
+  '/learn/classroom/$lessonId': typeof LearnClassroomLessonIdRoute
+  '/learn/exams/$sittingId': typeof LearnExamsSittingIdRoute
+  '/school/certificates/$certificateId': typeof SchoolCertificatesCertificateIdRoute
+  '/school/classes/$classId': typeof SchoolClassesClassIdRoute
+  '/school/learners/$learnerId': typeof SchoolLearnersLearnerIdRoute
+  '/school/learners/import': typeof SchoolLearnersImportRoute
+  '/school/learners/new': typeof SchoolLearnersNewRoute
+  '/school/reports/$learnerId': typeof SchoolReportsLearnerIdRoute
+  '/teach/certificates/$certificateId': typeof TeachCertificatesCertificateIdRoute
+  '/teach/classroom/$lessonId': typeof TeachClassroomLessonIdRoute
+  '/teach/learners/$learnerId': typeof TeachLearnersLearnerIdRoute
+  '/teach/reports/$learnerId': typeof TeachReportsLearnerIdRoute
+  '/learn/exams/': typeof LearnExamsIndexRoute
+  '/school/certificates/': typeof SchoolCertificatesIndexRoute
+  '/school/classes/': typeof SchoolClassesIndexRoute
+  '/school/learners/': typeof SchoolLearnersIndexRoute
+  '/teach/certificates/': typeof TeachCertificatesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/access-pending'
     | '/account'
+    | '/account-suspended'
+    | '/admin'
     | '/auth'
     | '/classes'
+    | '/design-system'
+    | '/family'
     | '/homework'
+    | '/learn'
+    | '/notifications'
     | '/reset-password'
     | '/resources'
+    | '/school'
+    | '/teach'
     | '/timetable'
+    | '/account/display'
+    | '/account/security'
+    | '/admin/ai'
+    | '/admin/audit'
+    | '/admin/institutions'
+    | '/admin/notices'
+    | '/admin/payments'
+    | '/admin/people'
+    | '/admin/plans'
+    | '/admin/video'
+    | '/api/health'
+    | '/auth/mfa'
+    | '/family/live'
+    | '/family/meetings'
+    | '/family/messages'
+    | '/family/payments'
+    | '/family/receipt'
+    | '/family/report'
+    | '/family/results'
+    | '/family/subscriptions'
+    | '/family/timetable'
+    | '/learn/homework'
+    | '/learn/live'
+    | '/learn/messages'
+    | '/learn/offline'
+    | '/learn/profile'
+    | '/learn/report'
+    | '/learn/resources'
+    | '/learn/results'
+    | '/learn/timetable'
+    | '/learn/tutor'
+    | '/school/ai'
+    | '/school/analytics'
+    | '/school/assessments'
+    | '/school/library'
+    | '/school/notices'
+    | '/school/papers'
+    | '/school/parents'
+    | '/school/plans'
+    | '/school/questions'
+    | '/school/resources'
+    | '/school/safeguarding'
+    | '/school/settings'
+    | '/school/staff'
+    | '/school/subjects'
+    | '/school/timetable'
+    | '/teach/analytics'
+    | '/teach/assessments'
+    | '/teach/assistant'
+    | '/teach/classes'
+    | '/teach/homework'
+    | '/teach/library'
+    | '/teach/live'
+    | '/teach/meetings'
+    | '/teach/messages'
+    | '/teach/papers'
+    | '/teach/questions'
+    | '/teach/quiz-drafts'
+    | '/teach/resources'
+    | '/teach/room-setup'
+    | '/teach/timetable'
+    | '/teach/tutor'
+    | '/teach/whiteboard'
+    | '/verify/$code'
+    | '/admin/'
+    | '/family/'
+    | '/learn/'
+    | '/school/'
+    | '/teach/'
+    | '/verify/'
+    | '/api/cron/billing'
+    | '/api/cron/notifications'
+    | '/api/payments/payfast'
+    | '/api/webhooks/livekit'
+    | '/api/webhooks/resend'
+    | '/family/certificates/$certificateId'
+    | '/family/children/$learnerId'
+    | '/learn/certificates/$certificateId'
+    | '/learn/classroom/$lessonId'
+    | '/learn/exams/$sittingId'
+    | '/school/certificates/$certificateId'
+    | '/school/classes/$classId'
+    | '/school/learners/$learnerId'
+    | '/school/learners/import'
+    | '/school/learners/new'
+    | '/school/reports/$learnerId'
+    | '/teach/certificates/$certificateId'
+    | '/teach/classroom/$lessonId'
+    | '/teach/learners/$learnerId'
+    | '/teach/reports/$learnerId'
+    | '/learn/exams/'
+    | '/school/certificates/'
+    | '/school/classes/'
+    | '/school/learners/'
+    | '/teach/certificates/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/access-pending'
     | '/account'
+    | '/account-suspended'
     | '/auth'
     | '/classes'
+    | '/design-system'
     | '/homework'
+    | '/notifications'
     | '/reset-password'
     | '/resources'
     | '/timetable'
+    | '/account/display'
+    | '/account/security'
+    | '/admin/ai'
+    | '/admin/audit'
+    | '/admin/institutions'
+    | '/admin/notices'
+    | '/admin/payments'
+    | '/admin/people'
+    | '/admin/plans'
+    | '/admin/video'
+    | '/api/health'
+    | '/auth/mfa'
+    | '/family/live'
+    | '/family/meetings'
+    | '/family/messages'
+    | '/family/payments'
+    | '/family/receipt'
+    | '/family/report'
+    | '/family/results'
+    | '/family/subscriptions'
+    | '/family/timetable'
+    | '/learn/homework'
+    | '/learn/live'
+    | '/learn/messages'
+    | '/learn/offline'
+    | '/learn/profile'
+    | '/learn/report'
+    | '/learn/resources'
+    | '/learn/results'
+    | '/learn/timetable'
+    | '/learn/tutor'
+    | '/school/ai'
+    | '/school/analytics'
+    | '/school/assessments'
+    | '/school/library'
+    | '/school/notices'
+    | '/school/papers'
+    | '/school/parents'
+    | '/school/plans'
+    | '/school/questions'
+    | '/school/resources'
+    | '/school/safeguarding'
+    | '/school/settings'
+    | '/school/staff'
+    | '/school/subjects'
+    | '/school/timetable'
+    | '/teach/analytics'
+    | '/teach/assessments'
+    | '/teach/assistant'
+    | '/teach/classes'
+    | '/teach/homework'
+    | '/teach/library'
+    | '/teach/live'
+    | '/teach/meetings'
+    | '/teach/messages'
+    | '/teach/papers'
+    | '/teach/questions'
+    | '/teach/quiz-drafts'
+    | '/teach/resources'
+    | '/teach/room-setup'
+    | '/teach/timetable'
+    | '/teach/tutor'
+    | '/teach/whiteboard'
+    | '/verify/$code'
+    | '/admin'
+    | '/family'
+    | '/learn'
+    | '/school'
+    | '/teach'
+    | '/verify'
+    | '/api/cron/billing'
+    | '/api/cron/notifications'
+    | '/api/payments/payfast'
+    | '/api/webhooks/livekit'
+    | '/api/webhooks/resend'
+    | '/family/certificates/$certificateId'
+    | '/family/children/$learnerId'
+    | '/learn/certificates/$certificateId'
+    | '/learn/classroom/$lessonId'
+    | '/learn/exams/$sittingId'
+    | '/school/certificates/$certificateId'
+    | '/school/classes/$classId'
+    | '/school/learners/$learnerId'
+    | '/school/learners/import'
+    | '/school/learners/new'
+    | '/school/reports/$learnerId'
+    | '/teach/certificates/$certificateId'
+    | '/teach/classroom/$lessonId'
+    | '/teach/learners/$learnerId'
+    | '/teach/reports/$learnerId'
+    | '/learn/exams'
+    | '/school/certificates'
+    | '/school/classes'
+    | '/school/learners'
+    | '/teach/certificates'
   id:
     | '__root__'
     | '/'
+    | '/access-pending'
     | '/account'
+    | '/account-suspended'
+    | '/admin'
     | '/auth'
     | '/classes'
+    | '/design-system'
+    | '/family'
     | '/homework'
+    | '/learn'
+    | '/notifications'
     | '/reset-password'
     | '/resources'
+    | '/school'
+    | '/teach'
     | '/timetable'
+    | '/account_/display'
+    | '/account_/security'
+    | '/admin/ai'
+    | '/admin/audit'
+    | '/admin/institutions'
+    | '/admin/notices'
+    | '/admin/payments'
+    | '/admin/people'
+    | '/admin/plans'
+    | '/admin/video'
+    | '/api/health'
+    | '/auth_/mfa'
+    | '/family/live'
+    | '/family/meetings'
+    | '/family/messages'
+    | '/family/payments'
+    | '/family/receipt'
+    | '/family/report'
+    | '/family/results'
+    | '/family/subscriptions'
+    | '/family/timetable'
+    | '/learn/homework'
+    | '/learn/live'
+    | '/learn/messages'
+    | '/learn/offline'
+    | '/learn/profile'
+    | '/learn/report'
+    | '/learn/resources'
+    | '/learn/results'
+    | '/learn/timetable'
+    | '/learn/tutor'
+    | '/school/ai'
+    | '/school/analytics'
+    | '/school/assessments'
+    | '/school/library'
+    | '/school/notices'
+    | '/school/papers'
+    | '/school/parents'
+    | '/school/plans'
+    | '/school/questions'
+    | '/school/resources'
+    | '/school/safeguarding'
+    | '/school/settings'
+    | '/school/staff'
+    | '/school/subjects'
+    | '/school/timetable'
+    | '/teach/analytics'
+    | '/teach/assessments'
+    | '/teach/assistant'
+    | '/teach/classes'
+    | '/teach/homework'
+    | '/teach/library'
+    | '/teach/live'
+    | '/teach/meetings'
+    | '/teach/messages'
+    | '/teach/papers'
+    | '/teach/questions'
+    | '/teach/quiz-drafts'
+    | '/teach/resources'
+    | '/teach/room-setup'
+    | '/teach/timetable'
+    | '/teach/tutor'
+    | '/teach/whiteboard'
+    | '/verify/$code'
+    | '/admin/'
+    | '/family/'
+    | '/learn/'
+    | '/school/'
+    | '/teach/'
+    | '/verify/'
+    | '/api/cron/billing'
+    | '/api/cron/notifications'
+    | '/api/payments/payfast'
+    | '/api/webhooks/livekit'
+    | '/api/webhooks/resend'
+    | '/family/certificates/$certificateId'
+    | '/family/children/$learnerId'
+    | '/learn/certificates/$certificateId'
+    | '/learn/classroom/$lessonId'
+    | '/learn/exams/$sittingId'
+    | '/school/certificates/$certificateId'
+    | '/school/classes/$classId'
+    | '/school/learners/$learnerId'
+    | '/school/learners/import'
+    | '/school/learners/new'
+    | '/school/reports/$learnerId'
+    | '/teach/certificates/$certificateId'
+    | '/teach/classroom/$lessonId'
+    | '/teach/learners/$learnerId'
+    | '/teach/reports/$learnerId'
+    | '/learn/exams/'
+    | '/school/certificates/'
+    | '/school/classes/'
+    | '/school/learners/'
+    | '/teach/certificates/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccessPendingRoute: typeof AccessPendingRoute
   AccountRoute: typeof AccountRoute
+  AccountSuspendedRoute: typeof AccountSuspendedRoute
+  AdminRoute: typeof AdminRouteWithChildren
   AuthRoute: typeof AuthRoute
   ClassesRoute: typeof ClassesRoute
+  DesignSystemRoute: typeof DesignSystemRoute
+  FamilyRoute: typeof FamilyRouteWithChildren
   HomeworkRoute: typeof HomeworkRoute
+  LearnRoute: typeof LearnRouteWithChildren
+  NotificationsRoute: typeof NotificationsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ResourcesRoute: typeof ResourcesRoute
+  SchoolRoute: typeof SchoolRouteWithChildren
+  TeachRoute: typeof TeachRouteWithChildren
   TimetableRoute: typeof TimetableRoute
+  AccountDisplayRoute: typeof AccountDisplayRoute
+  AccountSecurityRoute: typeof AccountSecurityRoute
+  ApiHealthRoute: typeof ApiHealthRoute
+  AuthMfaRoute: typeof AuthMfaRoute
+  VerifyCodeRoute: typeof VerifyCodeRoute
+  VerifyIndexRoute: typeof VerifyIndexRoute
+  ApiCronBillingRoute: typeof ApiCronBillingRoute
+  ApiCronNotificationsRoute: typeof ApiCronNotificationsRoute
+  ApiPaymentsPayfastRoute: typeof ApiPaymentsPayfastRoute
+  ApiWebhooksLivekitRoute: typeof ApiWebhooksLivekitRoute
+  ApiWebhooksResendRoute: typeof ApiWebhooksResendRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -143,11 +1405,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/access-pending': {
+      id: '/access-pending'
+      path: '/access-pending'
+      fullPath: '/access-pending'
+      preLoaderRoute: typeof AccessPendingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/account': {
       id: '/account'
       path: '/account'
       fullPath: '/account'
       preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account-suspended': {
+      id: '/account-suspended'
+      path: '/account-suspended'
+      fullPath: '/account-suspended'
+      preLoaderRoute: typeof AccountSuspendedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -164,11 +1447,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ClassesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/design-system': {
+      id: '/design-system'
+      path: '/design-system'
+      fullPath: '/design-system'
+      preLoaderRoute: typeof DesignSystemRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/family': {
+      id: '/family'
+      path: '/family'
+      fullPath: '/family'
+      preLoaderRoute: typeof FamilyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/homework': {
       id: '/homework'
       path: '/homework'
       fullPath: '/homework'
       preLoaderRoute: typeof HomeworkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/learn': {
+      id: '/learn'
+      path: '/learn'
+      fullPath: '/learn'
+      preLoaderRoute: typeof LearnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notifications': {
+      id: '/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof NotificationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -185,6 +1496,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResourcesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/school': {
+      id: '/school'
+      path: '/school'
+      fullPath: '/school'
+      preLoaderRoute: typeof SchoolRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teach': {
+      id: '/teach'
+      path: '/teach'
+      fullPath: '/teach'
+      preLoaderRoute: typeof TeachRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/timetable': {
       id: '/timetable'
       path: '/timetable'
@@ -192,18 +1517,913 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TimetableRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/account_/display': {
+      id: '/account_/display'
+      path: '/account/display'
+      fullPath: '/account/display'
+      preLoaderRoute: typeof AccountDisplayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account_/security': {
+      id: '/account_/security'
+      path: '/account/security'
+      fullPath: '/account/security'
+      preLoaderRoute: typeof AccountSecurityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/ai': {
+      id: '/admin/ai'
+      path: '/ai'
+      fullPath: '/admin/ai'
+      preLoaderRoute: typeof AdminAiRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/audit': {
+      id: '/admin/audit'
+      path: '/audit'
+      fullPath: '/admin/audit'
+      preLoaderRoute: typeof AdminAuditRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/institutions': {
+      id: '/admin/institutions'
+      path: '/institutions'
+      fullPath: '/admin/institutions'
+      preLoaderRoute: typeof AdminInstitutionsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/notices': {
+      id: '/admin/notices'
+      path: '/notices'
+      fullPath: '/admin/notices'
+      preLoaderRoute: typeof AdminNoticesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/payments': {
+      id: '/admin/payments'
+      path: '/payments'
+      fullPath: '/admin/payments'
+      preLoaderRoute: typeof AdminPaymentsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/people': {
+      id: '/admin/people'
+      path: '/people'
+      fullPath: '/admin/people'
+      preLoaderRoute: typeof AdminPeopleRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/plans': {
+      id: '/admin/plans'
+      path: '/plans'
+      fullPath: '/admin/plans'
+      preLoaderRoute: typeof AdminPlansRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/video': {
+      id: '/admin/video'
+      path: '/video'
+      fullPath: '/admin/video'
+      preLoaderRoute: typeof AdminVideoRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth_/mfa': {
+      id: '/auth_/mfa'
+      path: '/auth/mfa'
+      fullPath: '/auth/mfa'
+      preLoaderRoute: typeof AuthMfaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/family/': {
+      id: '/family/'
+      path: '/'
+      fullPath: '/family/'
+      preLoaderRoute: typeof FamilyIndexRouteImport
+      parentRoute: typeof FamilyRoute
+    }
+    '/family/live': {
+      id: '/family/live'
+      path: '/live'
+      fullPath: '/family/live'
+      preLoaderRoute: typeof FamilyLiveRouteImport
+      parentRoute: typeof FamilyRoute
+    }
+    '/family/meetings': {
+      id: '/family/meetings'
+      path: '/meetings'
+      fullPath: '/family/meetings'
+      preLoaderRoute: typeof FamilyMeetingsRouteImport
+      parentRoute: typeof FamilyRoute
+    }
+    '/family/messages': {
+      id: '/family/messages'
+      path: '/messages'
+      fullPath: '/family/messages'
+      preLoaderRoute: typeof FamilyMessagesRouteImport
+      parentRoute: typeof FamilyRoute
+    }
+    '/family/payments': {
+      id: '/family/payments'
+      path: '/payments'
+      fullPath: '/family/payments'
+      preLoaderRoute: typeof FamilyPaymentsRouteImport
+      parentRoute: typeof FamilyRoute
+    }
+    '/family/receipt': {
+      id: '/family/receipt'
+      path: '/receipt'
+      fullPath: '/family/receipt'
+      preLoaderRoute: typeof FamilyReceiptRouteImport
+      parentRoute: typeof FamilyRoute
+    }
+    '/family/report': {
+      id: '/family/report'
+      path: '/report'
+      fullPath: '/family/report'
+      preLoaderRoute: typeof FamilyReportRouteImport
+      parentRoute: typeof FamilyRoute
+    }
+    '/family/results': {
+      id: '/family/results'
+      path: '/results'
+      fullPath: '/family/results'
+      preLoaderRoute: typeof FamilyResultsRouteImport
+      parentRoute: typeof FamilyRoute
+    }
+    '/family/subscriptions': {
+      id: '/family/subscriptions'
+      path: '/subscriptions'
+      fullPath: '/family/subscriptions'
+      preLoaderRoute: typeof FamilySubscriptionsRouteImport
+      parentRoute: typeof FamilyRoute
+    }
+    '/family/timetable': {
+      id: '/family/timetable'
+      path: '/timetable'
+      fullPath: '/family/timetable'
+      preLoaderRoute: typeof FamilyTimetableRouteImport
+      parentRoute: typeof FamilyRoute
+    }
+    '/learn/': {
+      id: '/learn/'
+      path: '/'
+      fullPath: '/learn/'
+      preLoaderRoute: typeof LearnIndexRouteImport
+      parentRoute: typeof LearnRoute
+    }
+    '/learn/homework': {
+      id: '/learn/homework'
+      path: '/homework'
+      fullPath: '/learn/homework'
+      preLoaderRoute: typeof LearnHomeworkRouteImport
+      parentRoute: typeof LearnRoute
+    }
+    '/learn/live': {
+      id: '/learn/live'
+      path: '/live'
+      fullPath: '/learn/live'
+      preLoaderRoute: typeof LearnLiveRouteImport
+      parentRoute: typeof LearnRoute
+    }
+    '/learn/messages': {
+      id: '/learn/messages'
+      path: '/messages'
+      fullPath: '/learn/messages'
+      preLoaderRoute: typeof LearnMessagesRouteImport
+      parentRoute: typeof LearnRoute
+    }
+    '/learn/offline': {
+      id: '/learn/offline'
+      path: '/offline'
+      fullPath: '/learn/offline'
+      preLoaderRoute: typeof LearnOfflineRouteImport
+      parentRoute: typeof LearnRoute
+    }
+    '/learn/profile': {
+      id: '/learn/profile'
+      path: '/profile'
+      fullPath: '/learn/profile'
+      preLoaderRoute: typeof LearnProfileRouteImport
+      parentRoute: typeof LearnRoute
+    }
+    '/learn/report': {
+      id: '/learn/report'
+      path: '/report'
+      fullPath: '/learn/report'
+      preLoaderRoute: typeof LearnReportRouteImport
+      parentRoute: typeof LearnRoute
+    }
+    '/learn/resources': {
+      id: '/learn/resources'
+      path: '/resources'
+      fullPath: '/learn/resources'
+      preLoaderRoute: typeof LearnResourcesRouteImport
+      parentRoute: typeof LearnRoute
+    }
+    '/learn/results': {
+      id: '/learn/results'
+      path: '/results'
+      fullPath: '/learn/results'
+      preLoaderRoute: typeof LearnResultsRouteImport
+      parentRoute: typeof LearnRoute
+    }
+    '/learn/timetable': {
+      id: '/learn/timetable'
+      path: '/timetable'
+      fullPath: '/learn/timetable'
+      preLoaderRoute: typeof LearnTimetableRouteImport
+      parentRoute: typeof LearnRoute
+    }
+    '/learn/tutor': {
+      id: '/learn/tutor'
+      path: '/tutor'
+      fullPath: '/learn/tutor'
+      preLoaderRoute: typeof LearnTutorRouteImport
+      parentRoute: typeof LearnRoute
+    }
+    '/school/': {
+      id: '/school/'
+      path: '/'
+      fullPath: '/school/'
+      preLoaderRoute: typeof SchoolIndexRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/ai': {
+      id: '/school/ai'
+      path: '/ai'
+      fullPath: '/school/ai'
+      preLoaderRoute: typeof SchoolAiRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/analytics': {
+      id: '/school/analytics'
+      path: '/analytics'
+      fullPath: '/school/analytics'
+      preLoaderRoute: typeof SchoolAnalyticsRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/assessments': {
+      id: '/school/assessments'
+      path: '/assessments'
+      fullPath: '/school/assessments'
+      preLoaderRoute: typeof SchoolAssessmentsRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/library': {
+      id: '/school/library'
+      path: '/library'
+      fullPath: '/school/library'
+      preLoaderRoute: typeof SchoolLibraryRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/notices': {
+      id: '/school/notices'
+      path: '/notices'
+      fullPath: '/school/notices'
+      preLoaderRoute: typeof SchoolNoticesRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/papers': {
+      id: '/school/papers'
+      path: '/papers'
+      fullPath: '/school/papers'
+      preLoaderRoute: typeof SchoolPapersRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/parents': {
+      id: '/school/parents'
+      path: '/parents'
+      fullPath: '/school/parents'
+      preLoaderRoute: typeof SchoolParentsRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/plans': {
+      id: '/school/plans'
+      path: '/plans'
+      fullPath: '/school/plans'
+      preLoaderRoute: typeof SchoolPlansRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/questions': {
+      id: '/school/questions'
+      path: '/questions'
+      fullPath: '/school/questions'
+      preLoaderRoute: typeof SchoolQuestionsRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/resources': {
+      id: '/school/resources'
+      path: '/resources'
+      fullPath: '/school/resources'
+      preLoaderRoute: typeof SchoolResourcesRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/safeguarding': {
+      id: '/school/safeguarding'
+      path: '/safeguarding'
+      fullPath: '/school/safeguarding'
+      preLoaderRoute: typeof SchoolSafeguardingRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/settings': {
+      id: '/school/settings'
+      path: '/settings'
+      fullPath: '/school/settings'
+      preLoaderRoute: typeof SchoolSettingsRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/staff': {
+      id: '/school/staff'
+      path: '/staff'
+      fullPath: '/school/staff'
+      preLoaderRoute: typeof SchoolStaffRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/subjects': {
+      id: '/school/subjects'
+      path: '/subjects'
+      fullPath: '/school/subjects'
+      preLoaderRoute: typeof SchoolSubjectsRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/timetable': {
+      id: '/school/timetable'
+      path: '/timetable'
+      fullPath: '/school/timetable'
+      preLoaderRoute: typeof SchoolTimetableRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/teach/': {
+      id: '/teach/'
+      path: '/'
+      fullPath: '/teach/'
+      preLoaderRoute: typeof TeachIndexRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/analytics': {
+      id: '/teach/analytics'
+      path: '/analytics'
+      fullPath: '/teach/analytics'
+      preLoaderRoute: typeof TeachAnalyticsRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/assessments': {
+      id: '/teach/assessments'
+      path: '/assessments'
+      fullPath: '/teach/assessments'
+      preLoaderRoute: typeof TeachAssessmentsRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/assistant': {
+      id: '/teach/assistant'
+      path: '/assistant'
+      fullPath: '/teach/assistant'
+      preLoaderRoute: typeof TeachAssistantRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/classes': {
+      id: '/teach/classes'
+      path: '/classes'
+      fullPath: '/teach/classes'
+      preLoaderRoute: typeof TeachClassesRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/homework': {
+      id: '/teach/homework'
+      path: '/homework'
+      fullPath: '/teach/homework'
+      preLoaderRoute: typeof TeachHomeworkRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/library': {
+      id: '/teach/library'
+      path: '/library'
+      fullPath: '/teach/library'
+      preLoaderRoute: typeof TeachLibraryRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/live': {
+      id: '/teach/live'
+      path: '/live'
+      fullPath: '/teach/live'
+      preLoaderRoute: typeof TeachLiveRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/meetings': {
+      id: '/teach/meetings'
+      path: '/meetings'
+      fullPath: '/teach/meetings'
+      preLoaderRoute: typeof TeachMeetingsRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/messages': {
+      id: '/teach/messages'
+      path: '/messages'
+      fullPath: '/teach/messages'
+      preLoaderRoute: typeof TeachMessagesRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/papers': {
+      id: '/teach/papers'
+      path: '/papers'
+      fullPath: '/teach/papers'
+      preLoaderRoute: typeof TeachPapersRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/questions': {
+      id: '/teach/questions'
+      path: '/questions'
+      fullPath: '/teach/questions'
+      preLoaderRoute: typeof TeachQuestionsRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/quiz-drafts': {
+      id: '/teach/quiz-drafts'
+      path: '/quiz-drafts'
+      fullPath: '/teach/quiz-drafts'
+      preLoaderRoute: typeof TeachQuizDraftsRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/resources': {
+      id: '/teach/resources'
+      path: '/resources'
+      fullPath: '/teach/resources'
+      preLoaderRoute: typeof TeachResourcesRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/room-setup': {
+      id: '/teach/room-setup'
+      path: '/room-setup'
+      fullPath: '/teach/room-setup'
+      preLoaderRoute: typeof TeachRoomSetupRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/timetable': {
+      id: '/teach/timetable'
+      path: '/timetable'
+      fullPath: '/teach/timetable'
+      preLoaderRoute: typeof TeachTimetableRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/tutor': {
+      id: '/teach/tutor'
+      path: '/tutor'
+      fullPath: '/teach/tutor'
+      preLoaderRoute: typeof TeachTutorRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/whiteboard': {
+      id: '/teach/whiteboard'
+      path: '/whiteboard'
+      fullPath: '/teach/whiteboard'
+      preLoaderRoute: typeof TeachWhiteboardRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/verify/': {
+      id: '/verify/'
+      path: '/verify'
+      fullPath: '/verify/'
+      preLoaderRoute: typeof VerifyIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify/$code': {
+      id: '/verify/$code'
+      path: '/verify/$code'
+      fullPath: '/verify/$code'
+      preLoaderRoute: typeof VerifyCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cron/billing': {
+      id: '/api/cron/billing'
+      path: '/api/cron/billing'
+      fullPath: '/api/cron/billing'
+      preLoaderRoute: typeof ApiCronBillingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cron/notifications': {
+      id: '/api/cron/notifications'
+      path: '/api/cron/notifications'
+      fullPath: '/api/cron/notifications'
+      preLoaderRoute: typeof ApiCronNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/payments/payfast': {
+      id: '/api/payments/payfast'
+      path: '/api/payments/payfast'
+      fullPath: '/api/payments/payfast'
+      preLoaderRoute: typeof ApiPaymentsPayfastRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/webhooks/livekit': {
+      id: '/api/webhooks/livekit'
+      path: '/api/webhooks/livekit'
+      fullPath: '/api/webhooks/livekit'
+      preLoaderRoute: typeof ApiWebhooksLivekitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/webhooks/resend': {
+      id: '/api/webhooks/resend'
+      path: '/api/webhooks/resend'
+      fullPath: '/api/webhooks/resend'
+      preLoaderRoute: typeof ApiWebhooksResendRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/family/certificates/$certificateId': {
+      id: '/family/certificates/$certificateId'
+      path: '/certificates/$certificateId'
+      fullPath: '/family/certificates/$certificateId'
+      preLoaderRoute: typeof FamilyCertificatesCertificateIdRouteImport
+      parentRoute: typeof FamilyRoute
+    }
+    '/family/children/$learnerId': {
+      id: '/family/children/$learnerId'
+      path: '/children/$learnerId'
+      fullPath: '/family/children/$learnerId'
+      preLoaderRoute: typeof FamilyChildrenLearnerIdRouteImport
+      parentRoute: typeof FamilyRoute
+    }
+    '/learn/certificates/$certificateId': {
+      id: '/learn/certificates/$certificateId'
+      path: '/certificates/$certificateId'
+      fullPath: '/learn/certificates/$certificateId'
+      preLoaderRoute: typeof LearnCertificatesCertificateIdRouteImport
+      parentRoute: typeof LearnRoute
+    }
+    '/learn/classroom/$lessonId': {
+      id: '/learn/classroom/$lessonId'
+      path: '/classroom/$lessonId'
+      fullPath: '/learn/classroom/$lessonId'
+      preLoaderRoute: typeof LearnClassroomLessonIdRouteImport
+      parentRoute: typeof LearnRoute
+    }
+    '/learn/exams/': {
+      id: '/learn/exams/'
+      path: '/exams'
+      fullPath: '/learn/exams/'
+      preLoaderRoute: typeof LearnExamsIndexRouteImport
+      parentRoute: typeof LearnRoute
+    }
+    '/learn/exams/$sittingId': {
+      id: '/learn/exams/$sittingId'
+      path: '/exams/$sittingId'
+      fullPath: '/learn/exams/$sittingId'
+      preLoaderRoute: typeof LearnExamsSittingIdRouteImport
+      parentRoute: typeof LearnRoute
+    }
+    '/school/certificates/': {
+      id: '/school/certificates/'
+      path: '/certificates'
+      fullPath: '/school/certificates/'
+      preLoaderRoute: typeof SchoolCertificatesIndexRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/certificates/$certificateId': {
+      id: '/school/certificates/$certificateId'
+      path: '/certificates/$certificateId'
+      fullPath: '/school/certificates/$certificateId'
+      preLoaderRoute: typeof SchoolCertificatesCertificateIdRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/classes/': {
+      id: '/school/classes/'
+      path: '/classes'
+      fullPath: '/school/classes/'
+      preLoaderRoute: typeof SchoolClassesIndexRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/classes/$classId': {
+      id: '/school/classes/$classId'
+      path: '/classes/$classId'
+      fullPath: '/school/classes/$classId'
+      preLoaderRoute: typeof SchoolClassesClassIdRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/learners/': {
+      id: '/school/learners/'
+      path: '/learners'
+      fullPath: '/school/learners/'
+      preLoaderRoute: typeof SchoolLearnersIndexRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/learners/$learnerId': {
+      id: '/school/learners/$learnerId'
+      path: '/learners/$learnerId'
+      fullPath: '/school/learners/$learnerId'
+      preLoaderRoute: typeof SchoolLearnersLearnerIdRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/learners/import': {
+      id: '/school/learners/import'
+      path: '/learners/import'
+      fullPath: '/school/learners/import'
+      preLoaderRoute: typeof SchoolLearnersImportRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/learners/new': {
+      id: '/school/learners/new'
+      path: '/learners/new'
+      fullPath: '/school/learners/new'
+      preLoaderRoute: typeof SchoolLearnersNewRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/school/reports/$learnerId': {
+      id: '/school/reports/$learnerId'
+      path: '/reports/$learnerId'
+      fullPath: '/school/reports/$learnerId'
+      preLoaderRoute: typeof SchoolReportsLearnerIdRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/teach/certificates/': {
+      id: '/teach/certificates/'
+      path: '/certificates'
+      fullPath: '/teach/certificates/'
+      preLoaderRoute: typeof TeachCertificatesIndexRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/certificates/$certificateId': {
+      id: '/teach/certificates/$certificateId'
+      path: '/certificates/$certificateId'
+      fullPath: '/teach/certificates/$certificateId'
+      preLoaderRoute: typeof TeachCertificatesCertificateIdRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/classroom/$lessonId': {
+      id: '/teach/classroom/$lessonId'
+      path: '/classroom/$lessonId'
+      fullPath: '/teach/classroom/$lessonId'
+      preLoaderRoute: typeof TeachClassroomLessonIdRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/learners/$learnerId': {
+      id: '/teach/learners/$learnerId'
+      path: '/learners/$learnerId'
+      fullPath: '/teach/learners/$learnerId'
+      preLoaderRoute: typeof TeachLearnersLearnerIdRouteImport
+      parentRoute: typeof TeachRoute
+    }
+    '/teach/reports/$learnerId': {
+      id: '/teach/reports/$learnerId'
+      path: '/reports/$learnerId'
+      fullPath: '/teach/reports/$learnerId'
+      preLoaderRoute: typeof TeachReportsLearnerIdRouteImport
+      parentRoute: typeof TeachRoute
+    }
   }
 }
 
+interface AdminRouteChildren {
+  AdminAiRoute: typeof AdminAiRoute
+  AdminAuditRoute: typeof AdminAuditRoute
+  AdminInstitutionsRoute: typeof AdminInstitutionsRoute
+  AdminNoticesRoute: typeof AdminNoticesRoute
+  AdminPaymentsRoute: typeof AdminPaymentsRoute
+  AdminPeopleRoute: typeof AdminPeopleRoute
+  AdminPlansRoute: typeof AdminPlansRoute
+  AdminVideoRoute: typeof AdminVideoRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminAiRoute: AdminAiRoute,
+  AdminAuditRoute: AdminAuditRoute,
+  AdminInstitutionsRoute: AdminInstitutionsRoute,
+  AdminNoticesRoute: AdminNoticesRoute,
+  AdminPaymentsRoute: AdminPaymentsRoute,
+  AdminPeopleRoute: AdminPeopleRoute,
+  AdminPlansRoute: AdminPlansRoute,
+  AdminVideoRoute: AdminVideoRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
+interface FamilyRouteChildren {
+  FamilyLiveRoute: typeof FamilyLiveRoute
+  FamilyMeetingsRoute: typeof FamilyMeetingsRoute
+  FamilyMessagesRoute: typeof FamilyMessagesRoute
+  FamilyPaymentsRoute: typeof FamilyPaymentsRoute
+  FamilyReceiptRoute: typeof FamilyReceiptRoute
+  FamilyReportRoute: typeof FamilyReportRoute
+  FamilyResultsRoute: typeof FamilyResultsRoute
+  FamilySubscriptionsRoute: typeof FamilySubscriptionsRoute
+  FamilyTimetableRoute: typeof FamilyTimetableRoute
+  FamilyIndexRoute: typeof FamilyIndexRoute
+  FamilyCertificatesCertificateIdRoute: typeof FamilyCertificatesCertificateIdRoute
+  FamilyChildrenLearnerIdRoute: typeof FamilyChildrenLearnerIdRoute
+}
+
+const FamilyRouteChildren: FamilyRouteChildren = {
+  FamilyLiveRoute: FamilyLiveRoute,
+  FamilyMeetingsRoute: FamilyMeetingsRoute,
+  FamilyMessagesRoute: FamilyMessagesRoute,
+  FamilyPaymentsRoute: FamilyPaymentsRoute,
+  FamilyReceiptRoute: FamilyReceiptRoute,
+  FamilyReportRoute: FamilyReportRoute,
+  FamilyResultsRoute: FamilyResultsRoute,
+  FamilySubscriptionsRoute: FamilySubscriptionsRoute,
+  FamilyTimetableRoute: FamilyTimetableRoute,
+  FamilyIndexRoute: FamilyIndexRoute,
+  FamilyCertificatesCertificateIdRoute: FamilyCertificatesCertificateIdRoute,
+  FamilyChildrenLearnerIdRoute: FamilyChildrenLearnerIdRoute,
+}
+
+const FamilyRouteWithChildren =
+  FamilyRoute._addFileChildren(FamilyRouteChildren)
+
+interface LearnRouteChildren {
+  LearnHomeworkRoute: typeof LearnHomeworkRoute
+  LearnLiveRoute: typeof LearnLiveRoute
+  LearnMessagesRoute: typeof LearnMessagesRoute
+  LearnOfflineRoute: typeof LearnOfflineRoute
+  LearnProfileRoute: typeof LearnProfileRoute
+  LearnReportRoute: typeof LearnReportRoute
+  LearnResourcesRoute: typeof LearnResourcesRoute
+  LearnResultsRoute: typeof LearnResultsRoute
+  LearnTimetableRoute: typeof LearnTimetableRoute
+  LearnTutorRoute: typeof LearnTutorRoute
+  LearnIndexRoute: typeof LearnIndexRoute
+  LearnCertificatesCertificateIdRoute: typeof LearnCertificatesCertificateIdRoute
+  LearnClassroomLessonIdRoute: typeof LearnClassroomLessonIdRoute
+  LearnExamsSittingIdRoute: typeof LearnExamsSittingIdRoute
+  LearnExamsIndexRoute: typeof LearnExamsIndexRoute
+}
+
+const LearnRouteChildren: LearnRouteChildren = {
+  LearnHomeworkRoute: LearnHomeworkRoute,
+  LearnLiveRoute: LearnLiveRoute,
+  LearnMessagesRoute: LearnMessagesRoute,
+  LearnOfflineRoute: LearnOfflineRoute,
+  LearnProfileRoute: LearnProfileRoute,
+  LearnReportRoute: LearnReportRoute,
+  LearnResourcesRoute: LearnResourcesRoute,
+  LearnResultsRoute: LearnResultsRoute,
+  LearnTimetableRoute: LearnTimetableRoute,
+  LearnTutorRoute: LearnTutorRoute,
+  LearnIndexRoute: LearnIndexRoute,
+  LearnCertificatesCertificateIdRoute: LearnCertificatesCertificateIdRoute,
+  LearnClassroomLessonIdRoute: LearnClassroomLessonIdRoute,
+  LearnExamsSittingIdRoute: LearnExamsSittingIdRoute,
+  LearnExamsIndexRoute: LearnExamsIndexRoute,
+}
+
+const LearnRouteWithChildren = LearnRoute._addFileChildren(LearnRouteChildren)
+
+interface SchoolRouteChildren {
+  SchoolAiRoute: typeof SchoolAiRoute
+  SchoolAnalyticsRoute: typeof SchoolAnalyticsRoute
+  SchoolAssessmentsRoute: typeof SchoolAssessmentsRoute
+  SchoolLibraryRoute: typeof SchoolLibraryRoute
+  SchoolNoticesRoute: typeof SchoolNoticesRoute
+  SchoolPapersRoute: typeof SchoolPapersRoute
+  SchoolParentsRoute: typeof SchoolParentsRoute
+  SchoolPlansRoute: typeof SchoolPlansRoute
+  SchoolQuestionsRoute: typeof SchoolQuestionsRoute
+  SchoolResourcesRoute: typeof SchoolResourcesRoute
+  SchoolSafeguardingRoute: typeof SchoolSafeguardingRoute
+  SchoolSettingsRoute: typeof SchoolSettingsRoute
+  SchoolStaffRoute: typeof SchoolStaffRoute
+  SchoolSubjectsRoute: typeof SchoolSubjectsRoute
+  SchoolTimetableRoute: typeof SchoolTimetableRoute
+  SchoolIndexRoute: typeof SchoolIndexRoute
+  SchoolCertificatesCertificateIdRoute: typeof SchoolCertificatesCertificateIdRoute
+  SchoolClassesClassIdRoute: typeof SchoolClassesClassIdRoute
+  SchoolLearnersLearnerIdRoute: typeof SchoolLearnersLearnerIdRoute
+  SchoolLearnersImportRoute: typeof SchoolLearnersImportRoute
+  SchoolLearnersNewRoute: typeof SchoolLearnersNewRoute
+  SchoolReportsLearnerIdRoute: typeof SchoolReportsLearnerIdRoute
+  SchoolCertificatesIndexRoute: typeof SchoolCertificatesIndexRoute
+  SchoolClassesIndexRoute: typeof SchoolClassesIndexRoute
+  SchoolLearnersIndexRoute: typeof SchoolLearnersIndexRoute
+}
+
+const SchoolRouteChildren: SchoolRouteChildren = {
+  SchoolAiRoute: SchoolAiRoute,
+  SchoolAnalyticsRoute: SchoolAnalyticsRoute,
+  SchoolAssessmentsRoute: SchoolAssessmentsRoute,
+  SchoolLibraryRoute: SchoolLibraryRoute,
+  SchoolNoticesRoute: SchoolNoticesRoute,
+  SchoolPapersRoute: SchoolPapersRoute,
+  SchoolParentsRoute: SchoolParentsRoute,
+  SchoolPlansRoute: SchoolPlansRoute,
+  SchoolQuestionsRoute: SchoolQuestionsRoute,
+  SchoolResourcesRoute: SchoolResourcesRoute,
+  SchoolSafeguardingRoute: SchoolSafeguardingRoute,
+  SchoolSettingsRoute: SchoolSettingsRoute,
+  SchoolStaffRoute: SchoolStaffRoute,
+  SchoolSubjectsRoute: SchoolSubjectsRoute,
+  SchoolTimetableRoute: SchoolTimetableRoute,
+  SchoolIndexRoute: SchoolIndexRoute,
+  SchoolCertificatesCertificateIdRoute: SchoolCertificatesCertificateIdRoute,
+  SchoolClassesClassIdRoute: SchoolClassesClassIdRoute,
+  SchoolLearnersLearnerIdRoute: SchoolLearnersLearnerIdRoute,
+  SchoolLearnersImportRoute: SchoolLearnersImportRoute,
+  SchoolLearnersNewRoute: SchoolLearnersNewRoute,
+  SchoolReportsLearnerIdRoute: SchoolReportsLearnerIdRoute,
+  SchoolCertificatesIndexRoute: SchoolCertificatesIndexRoute,
+  SchoolClassesIndexRoute: SchoolClassesIndexRoute,
+  SchoolLearnersIndexRoute: SchoolLearnersIndexRoute,
+}
+
+const SchoolRouteWithChildren =
+  SchoolRoute._addFileChildren(SchoolRouteChildren)
+
+interface TeachRouteChildren {
+  TeachAnalyticsRoute: typeof TeachAnalyticsRoute
+  TeachAssessmentsRoute: typeof TeachAssessmentsRoute
+  TeachAssistantRoute: typeof TeachAssistantRoute
+  TeachClassesRoute: typeof TeachClassesRoute
+  TeachHomeworkRoute: typeof TeachHomeworkRoute
+  TeachLibraryRoute: typeof TeachLibraryRoute
+  TeachLiveRoute: typeof TeachLiveRoute
+  TeachMeetingsRoute: typeof TeachMeetingsRoute
+  TeachMessagesRoute: typeof TeachMessagesRoute
+  TeachPapersRoute: typeof TeachPapersRoute
+  TeachQuestionsRoute: typeof TeachQuestionsRoute
+  TeachQuizDraftsRoute: typeof TeachQuizDraftsRoute
+  TeachResourcesRoute: typeof TeachResourcesRoute
+  TeachRoomSetupRoute: typeof TeachRoomSetupRoute
+  TeachTimetableRoute: typeof TeachTimetableRoute
+  TeachTutorRoute: typeof TeachTutorRoute
+  TeachWhiteboardRoute: typeof TeachWhiteboardRoute
+  TeachIndexRoute: typeof TeachIndexRoute
+  TeachCertificatesCertificateIdRoute: typeof TeachCertificatesCertificateIdRoute
+  TeachClassroomLessonIdRoute: typeof TeachClassroomLessonIdRoute
+  TeachLearnersLearnerIdRoute: typeof TeachLearnersLearnerIdRoute
+  TeachReportsLearnerIdRoute: typeof TeachReportsLearnerIdRoute
+  TeachCertificatesIndexRoute: typeof TeachCertificatesIndexRoute
+}
+
+const TeachRouteChildren: TeachRouteChildren = {
+  TeachAnalyticsRoute: TeachAnalyticsRoute,
+  TeachAssessmentsRoute: TeachAssessmentsRoute,
+  TeachAssistantRoute: TeachAssistantRoute,
+  TeachClassesRoute: TeachClassesRoute,
+  TeachHomeworkRoute: TeachHomeworkRoute,
+  TeachLibraryRoute: TeachLibraryRoute,
+  TeachLiveRoute: TeachLiveRoute,
+  TeachMeetingsRoute: TeachMeetingsRoute,
+  TeachMessagesRoute: TeachMessagesRoute,
+  TeachPapersRoute: TeachPapersRoute,
+  TeachQuestionsRoute: TeachQuestionsRoute,
+  TeachQuizDraftsRoute: TeachQuizDraftsRoute,
+  TeachResourcesRoute: TeachResourcesRoute,
+  TeachRoomSetupRoute: TeachRoomSetupRoute,
+  TeachTimetableRoute: TeachTimetableRoute,
+  TeachTutorRoute: TeachTutorRoute,
+  TeachWhiteboardRoute: TeachWhiteboardRoute,
+  TeachIndexRoute: TeachIndexRoute,
+  TeachCertificatesCertificateIdRoute: TeachCertificatesCertificateIdRoute,
+  TeachClassroomLessonIdRoute: TeachClassroomLessonIdRoute,
+  TeachLearnersLearnerIdRoute: TeachLearnersLearnerIdRoute,
+  TeachReportsLearnerIdRoute: TeachReportsLearnerIdRoute,
+  TeachCertificatesIndexRoute: TeachCertificatesIndexRoute,
+}
+
+const TeachRouteWithChildren = TeachRoute._addFileChildren(TeachRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccessPendingRoute: AccessPendingRoute,
   AccountRoute: AccountRoute,
+  AccountSuspendedRoute: AccountSuspendedRoute,
+  AdminRoute: AdminRouteWithChildren,
   AuthRoute: AuthRoute,
   ClassesRoute: ClassesRoute,
+  DesignSystemRoute: DesignSystemRoute,
+  FamilyRoute: FamilyRouteWithChildren,
   HomeworkRoute: HomeworkRoute,
+  LearnRoute: LearnRouteWithChildren,
+  NotificationsRoute: NotificationsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ResourcesRoute: ResourcesRoute,
+  SchoolRoute: SchoolRouteWithChildren,
+  TeachRoute: TeachRouteWithChildren,
   TimetableRoute: TimetableRoute,
+  AccountDisplayRoute: AccountDisplayRoute,
+  AccountSecurityRoute: AccountSecurityRoute,
+  ApiHealthRoute: ApiHealthRoute,
+  AuthMfaRoute: AuthMfaRoute,
+  VerifyCodeRoute: VerifyCodeRoute,
+  VerifyIndexRoute: VerifyIndexRoute,
+  ApiCronBillingRoute: ApiCronBillingRoute,
+  ApiCronNotificationsRoute: ApiCronNotificationsRoute,
+  ApiPaymentsPayfastRoute: ApiPaymentsPayfastRoute,
+  ApiWebhooksLivekitRoute: ApiWebhooksLivekitRoute,
+  ApiWebhooksResendRoute: ApiWebhooksResendRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

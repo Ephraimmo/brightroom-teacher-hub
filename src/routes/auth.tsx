@@ -1,13 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { ArrowLeft, GraduationCap, LoaderCircle, Mail, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { lovable } from "@/integrations/lovable/index";
-import { supabase } from "@/integrations/supabase/client";
+import { sendPasswordReset, signInWithGoogle, signInWithPassword, signUp } from "@/lib/auth-client";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -23,13 +21,17 @@ export const Route = createFileRoute("/auth")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
+  // `/auth?mode=sign-up` opens the create-account tab (used by the landing page).
+  validateSearch: (search: Record<string, unknown>): { mode?: "sign-up" } =>
+    search["mode"] === "sign-up" ? { mode: "sign-up" } : {},
   component: AuthPage,
 });
 
 type AuthMode = "sign-in" | "sign-up" | "reset";
 
 function AuthPage() {
-  const [mode, setMode] = useState<AuthMode>("sign-in");
+  const search = Route.useSearch();
+  const [mode, setMode] = useState<AuthMode>(search.mode === "sign-up" ? "sign-up" : "sign-in");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -52,10 +54,7 @@ function AuthPage() {
 
     try {
       if (mode === "reset") {
-        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: `${window.location.origin}/reset-password`,
-        });
-        if (resetError) {
+        if (!(await sendPasswordReset(email.trim()))) {
           setError("The reset email could not be sent. Please try again.");
         } else {
           setSuccess("If an account uses that email, a password reset link will arrive shortly.");
@@ -64,15 +63,7 @@ function AuthPage() {
       }
 
       if (mode === "sign-up") {
-        const { error: signUpError } = await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-          options: {
-            data: { full_name: fullName.trim() },
-            emailRedirectTo: window.location.origin,
-          },
-        });
-        if (signUpError) {
+        if (!(await signUp(email.trim(), password, fullName.trim()))) {
           setError("The account could not be created. Check your details or try signing in.");
         } else {
           setSuccess(
@@ -82,15 +73,22 @@ function AuthPage() {
         return;
       }
 
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-      if (signInError) {
-        setError("Email or password was not accepted. Please try again.");
+      const result = await signInWithPassword(email.trim(), password);
+      if (!result.ok) {
+        if (result.reason === "mfa") {
+          await navigate({ to: "/auth/mfa" });
+          return;
+        }
+        setError(
+          result.reason === "unconfirmed"
+            ? "Confirm your email first: we've sent the link again. Then sign in."
+            : result.reason === "rate-limited"
+              ? "Too many attempts. Wait a few minutes, then try again."
+              : "Email or password was not accepted. Please try again.",
+        );
         return;
       }
-      await navigate({ to: "/account" });
+      await navigate({ to: "/" });
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
@@ -98,20 +96,24 @@ function AuthPage() {
     }
   }
 
-  async function handleSocialSignIn(provider: "google" | "lovable") {
+  async function handleGoogleSignIn() {
     setBusy(true);
     setError("");
     try {
-      const result = await lovable.auth.signInWithOAuth(provider, {
-        redirect_uri: window.location.origin,
+      const started = await signInWithGoogle().catch(async (e: unknown) => {
+        if ((e as { code?: string }).code === "mfa_required") {
+          await navigate({ to: "/auth/mfa" });
+          return null;
+        }
+        return false;
       });
-      if (result.error) {
+      if (started === null) return;
+      if (!started) {
         setError("Sign-in could not start. Please try again.");
         setBusy(false);
         return;
       }
-      if (result.redirected) return;
-      await navigate({ to: "/account" });
+      await navigate({ to: "/" });
     } catch {
       setError("Sign-in could not start. Please try again.");
       setBusy(false);
@@ -132,7 +134,7 @@ function AuthPage() {
         </Link>
         <Button variant="ghost" size="sm" asChild>
           <Link to="/">
-            <ArrowLeft aria-hidden="true" /> Back to dashboard
+            <ArrowLeft aria-hidden="true" /> Back to home
           </Link>
         </Button>
       </div>
@@ -266,7 +268,7 @@ function AuthPage() {
                   variant="outline"
                   type="button"
                   disabled={busy}
-                  onClick={() => void handleSocialSignIn("google")}
+                  onClick={() => void handleGoogleSignIn()}
                 >
                   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
                     <path
@@ -287,15 +289,6 @@ function AuthPage() {
                     />
                   </svg>
                   Continue with Google
-                </Button>
-                <Button
-                  className="provider-button"
-                  variant="outline"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void handleSocialSignIn("lovable")}
-                >
-                  <LovableMark /> Continue with Lovable
                 </Button>
               </div>
             </>
