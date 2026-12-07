@@ -20,7 +20,7 @@ The web app still runs on Lovable's hosting (Cloudflare Workers).
 | **Development**       | Your computer (`npm run dev`)                                  | The Firebase project in `.env`, or the emulators | Works                             |
 | **CI**                | GitHub Actions, on every push to `main` and every pull request | None (unit tests mock the backend)               | Works                             |
 | **Preview / staging** | Lovable preview                                                | Should be a separate Firebase project            | **Not separated yet** (see below) |
-| **Production**        | Lovable published app (Cloudflare)                             | Firebase project `dating-app-85c99`              | Works once F10 is deployed        |
+| **Production**        | Lovable published app (Cloudflare)                             | Firebase project `rfidproject-e2225`              | Works once F10 is deployed        |
 
 ### ⚠️ Development and production share one Firebase project today
 

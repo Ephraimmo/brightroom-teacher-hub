@@ -2,7 +2,7 @@
 
 **Decision (2026-12-03):** the product owner chose Firebase, with **Cloud Firestore** as the database, in place of Supabase / Lovable Cloud. This replaces the "Database", "Authentication" and "File storage" rows of [Technology stack](06-technology-stack.md).
 
-Firebase project: `dating-app-85c99`. Its name suggests it was made for another app. If so, create a dedicated LearnBridge project and change the `VITE_FIREBASE_*` values and `.firebaserc`. Don't share one project between two products.
+Firebase project: `rfidproject-e2225`. Its name suggests it was made for another app. If so, create a dedicated LearnBridge project and change the `VITE_FIREBASE_*` values and `.firebaserc`. Don't share one project between two products.
 
 ## What changes
 
