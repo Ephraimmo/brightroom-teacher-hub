@@ -49,7 +49,7 @@ function HomePage() {
       <StatusPage
         kind="error"
         title="We couldn't open your workspace"
-        description="Check your connection and try again."
+        description="Check your connection and try again. If it keeps happening, the LearnBridge service (the server functions) may not be deployed to this Firebase project yet."
         actions={<Button onClick={() => void rolesQuery.refetch()}>Try again</Button>}
       />
     );
