@@ -84,6 +84,7 @@ export function onAuthChange(cb: (change: AuthChange, user: AuthUser | null) => 
 let pendingMfa: MultiFactorResolver | null = null;
 
 export async function signInWithPassword(email: string, password: string): Promise<SignInResult> {
+  if (!firebaseConfigured()) return { ok: false, reason: "unavailable" };
   const auth = firebaseAuth();
   try {
     const cred = await signInWithEmailAndPassword(auth, email, password);

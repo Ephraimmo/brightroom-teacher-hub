@@ -14,8 +14,8 @@ export type AuthChange = "SIGNED_IN" | "SIGNED_OUT" | "USER_UPDATED";
 
 export type SignInResult =
   | { ok: true }
-  /** invalid: wrong email/password; unconfirmed: email not confirmed yet; mfa: go to /auth/mfa. */
-  | { ok: false; reason: "invalid" | "unconfirmed" | "rate-limited" | "mfa" };
+  /** invalid: wrong email/password; unconfirmed: email not confirmed yet; mfa: go to /auth/mfa; unavailable: this copy of the app has no sign-in service configured. */
+  | { ok: false; reason: "invalid" | "unconfirmed" | "rate-limited" | "mfa" | "unavailable" };
 
 export interface MfaFactor {
   id: string;

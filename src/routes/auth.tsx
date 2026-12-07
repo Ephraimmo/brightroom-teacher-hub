@@ -84,7 +84,9 @@ function AuthPage() {
             ? "Confirm your email first: we've sent the link again. Then sign in."
             : result.reason === "rate-limited"
               ? "Too many attempts. Wait a few minutes, then try again."
-              : "Email or password was not accepted. Please try again.",
+              : result.reason === "unavailable"
+                ? "Sign-in isn't set up in this copy of the app (the Firebase settings are missing). Ask whoever runs it to add them."
+                : "Email or password was not accepted. Please try again.",
         );
         return;
       }
